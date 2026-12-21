@@ -19,7 +19,9 @@ def correr_tareas():
     from cuentas.servicios import reactivar_suspensiones_terminadas
     from panel.views_lugares import levantar_sanciones_vencidas
     from reservas.servicios import expirar_sin_comprobante
+    from fichas.calidad import suspender_por_calificacion  # equipo B: términos para prestadores, punto 16
     return {
+        'suspendidas_por_calificacion': suspender_por_calificacion(),
         'cuentas_reactivadas': reactivar_suspensiones_terminadas(),
         'reservas_vencidas': expirar_sin_comprobante(),
         'sanciones_terminadas': levantar_sanciones_vencidas(),

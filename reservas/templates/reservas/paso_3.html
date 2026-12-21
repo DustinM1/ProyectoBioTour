@@ -32,7 +32,7 @@
       </section>
       <form method="post" class="box" novalidate>{% csrf_token %}
         <h2>Pago por transferencia</h2>
-        <p style="margin:0">Al confirmar, verás los datos de la cuenta de {{ lugar.nombre_lugar }}. Tienes {{ horas_plazo }} horas para transferir y subir el comprobante. Si no, la reserva se cancela sola y las fechas quedan libres.</p>
+        <p style="margin:0">Al confirmar, verás los datos de la cuenta de {{ lugar.nombre_lugar }}. Tienes {{ texto_plazo }} para transferir y subir el comprobante. Si no, la reserva se cancela sola y las fechas quedan libres.</p>
         {% if datos.tipo == 'u' %}
         <div class="cupon-fila">
           {% include "includes/campo.html" with campo=form.cupon %}

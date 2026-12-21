@@ -146,7 +146,7 @@ class PruebasFlujoDeReserva(TestCase):
         reserva = self.reservar_cabana()
         self.assertEqual(servicios.expirar_sin_comprobante(timezone.now() + datetime.timedelta(days=3)), 1)
         reserva.refresh_from_db()
-        self.assertEqual(reserva.estado_reserva, E.CANCELADA)
+        self.assertEqual(reserva.estado_reserva, E.EXPIRADA)  # v11: una reserva sin pago a tiempo queda "expirada"
 
     def test_evaluar_despues_de_la_estadia_y_publicar(self):
         pasada = timezone.localdate() - datetime.timedelta(days=5)

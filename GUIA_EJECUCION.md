@@ -255,7 +255,7 @@ Las contraseñas: `@ejemplo.cl` usan `Ejemplo.2026` y las de `cargar_demo` usan 
 | 89 | Como `administradora@ejemplo.cl`: Panel → Contenido del portal → Evaluaciones | Lista de evaluaciones por revisar con "Publicar" y "No publicar" (pide motivo) |
 | 90 | Correr `python manage.py actualizar_programados` | Además de las cuentas, dice cuántas reservas se cancelaron por no subir el comprobante a tiempo |
 
-Los plazos (24 horas para subir el comprobante y 30 días para evaluar) están en el `.env` y están **por confirmar con Catalina**.
+Los plazos: el de 24 horas para subir el comprobante (y la tasa de IVA) los cambia la administradora en Panel › Pymes › Reservas y publicidad; los 30 días para evaluar están en el `.env` (`BIOTOUR_DIAS_PARA_EVALUAR`).
 
 ### Bloque 7: Catalina hace todo en su panel (20 dic)
 

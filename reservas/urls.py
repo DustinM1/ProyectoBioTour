@@ -17,6 +17,7 @@ urlpatterns = [
     path('<str:codigo>/', views.detalle, name='detalle'),
     path('<str:codigo>/comprobante/', views.subir_comprobante, name='comprobante'),
     path('<str:codigo>/cancelar/', views.cancelar, name='cancelar'),
+    path('<str:codigo>/otra-fecha/', views.responder_reprogramacion, name='responder_reprogramacion'),
     path('<str:codigo>/evaluar/', views.evaluar, name='evaluar'),
     path('<str:codigo>/aviso-evaluacion/', views.aviso_evaluacion, name='aviso_evaluacion'),
 ]

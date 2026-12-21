@@ -1,0 +1,13 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Reservas y publicidad{% endblock %}
+{% block ruta %}Pymes › Reservas y publicidad{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Reservas y publicidad</h1><p>Reglas que valen para todas las reservas. Los precios que publican las pymes son precios finales, con IVA incluido; en cada reserva se muestra cuánto es neto y cuánto es IVA. Un cambio aquí vale solo para las reservas nuevas.</p></div></div>
+<section class="card" style="max-width:760px"><div class="bd">
+<form method="post" class="form">{% csrf_token %}
+  {% include "includes/formulario_panel.html" with formulario=formulario %}
+  <div><button type="submit" class="btn pri" data-confirmar="El cambio vale para las reservas nuevas. ¿Guardar?">Guardar</button></div>
+</form>
+</div></section>
+{% endblock %}

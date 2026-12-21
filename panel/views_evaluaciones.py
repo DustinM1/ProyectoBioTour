@@ -5,6 +5,7 @@ Una evaluación nueva queda "por revisar". Al publicarla, se ve en la ficha del 
 Al no publicarla, el motivo es obligatorio.
 """
 from django.contrib import messages
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -27,7 +28,36 @@ def lista_evaluaciones(request):
         'evaluaciones': base.filter(estado_evaluacion=EV.POR_REVISAR).order_by('fecha_hora_evaluacion'),
         'respuestas': base.filter(estado_respuesta_emprendedor=RE.POR_REVISAR).order_by('fecha_hora_respuesta_emprendedor'),
         'recientes': base.exclude(estado_evaluacion=EV.POR_REVISAR).order_by('-fecha_hora_revision_evaluacion')[:20],
+        # Equipo B: evaluaciones publicadas que la pyme pidió revisar (prestadores 15.5)
+        'reportadas': base.filter(estado_evaluacion=EV.PUBLICADA, fecha_hora_reporte_evaluacion__isnull=False).filter(
+            Q(fecha_hora_revision_evaluacion__isnull=True) | Q(fecha_hora_revision_evaluacion__lt=F('fecha_hora_reporte_evaluacion'))
+        ).order_by('fecha_hora_reporte_evaluacion'),
     })
+
+
+@solo_administradora
+@require_POST
+def revisar_reporte(request, id_evaluacion):
+    """Equipo B: mantener o retirar una evaluación que la pyme reportó. Retirar exige el motivo."""
+    evaluacion = get_object_or_404(Evaluacion, pk=id_evaluacion, estado_evaluacion=EV.PUBLICADA, fecha_hora_reporte_evaluacion__isnull=False)
+    accion, motivo = request.POST.get('accion'), request.POST.get('motivo', '').strip()
+    if not motivo:
+        messages.error(request, 'Escribe la respuesta para la pyme.')
+        return redirect('panel:evaluaciones')
+    if accion == 'retirar':
+        evaluacion.estado_evaluacion = EV.RETIRADA_TRAS_REPORTE
+        evaluacion.motivo_no_publicacion = motivo
+    evaluacion.administradora_revision_evaluacion = request.user
+    evaluacion.fecha_hora_revision_evaluacion = timezone.now()
+    evaluacion.save()
+    HistorialDeAccion.registrar(request.user, 'Retiró una evaluación reportada' if accion == 'retirar' else 'Mantuvo una evaluación reportada',
+                                evaluacion, motivo, seccion='Evaluaciones')
+    crear_aviso(evaluacion.reserva.lugar.emprendedor.usuario, 'reporte_resuelto',
+                (f'BioTour retiró la evaluación que reportaste de {evaluacion.reserva.lugar}. {motivo}' if accion == 'retirar'
+                 else f'BioTour revisó la evaluación que reportaste de {evaluacion.reserva.lugar} y se mantiene publicada. {motivo}'),
+                lugar=evaluacion.reserva.lugar)
+    messages.success(request, 'La evaluación se retiró.' if accion == 'retirar' else 'La evaluación se mantiene publicada.')
+    return redirect('panel:evaluaciones')
 
 
 @solo_administradora

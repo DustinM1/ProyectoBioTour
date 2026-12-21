@@ -89,6 +89,11 @@ class LugarEnCampana(models.Model):
     id_lugar_en_campana = models.AutoField(primary_key=True)
     campana_descuento = models.ForeignKey('contenido.CampanaDescuento', on_delete=models.CASCADE, db_column='id_campana_descuento', related_name='lugares_en_campana')
     lugar = models.ForeignKey('fichas.LugarTuristico', on_delete=models.CASCADE, db_column='id_lugar', related_name='campanas')
+    # Equipo B: el descuento lo asume la pyme, así que el lugar entra solo cuando ella acepta.
+    # Si la administradora lo marca en el panel queda "invitada"; si la pyme se suma sola, queda "aceptada".
+    estado_participacion = models.CharField(
+        max_length=20, choices=opciones.ParticipacionCampana.choices, default=opciones.ParticipacionCampana.ACEPTADA)
+    fecha_hora_respuesta_pyme = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         db_table = 'lugares_en_campana'
@@ -113,6 +118,9 @@ class Cupon(models.Model):
         'fichas.UnidadReservable', on_delete=models.PROTECT, db_column='id_unidad_reservable', related_name='cupones', blank=True, null=True,
     )
     nota_acuerdo_pyme = models.TextField(blank=True, null=True)
+    # Equipo B: el cupón funciona solo cuando la pyme lo acepta en su panel (el descuento sale de lo que ella recibe).
+    # Si la administradora cambia el descuento, las fechas o a quién sirve, se vuelve a pedir la aceptación.
+    fecha_hora_aceptacion_pyme = models.DateTimeField(blank=True, null=True)
     fecha_hora_inicio_cupon = models.DateTimeField()
     fecha_hora_fin_cupon = models.DateTimeField(blank=True, null=True)
     usos_maximos_cupon = models.IntegerField(blank=True, null=True, help_text='Vacío = sin límite')
@@ -129,6 +137,23 @@ class Cupon(models.Model):
 
     def __str__(self):
         return self.codigo_cupon
+
+    @property
+    def emprendedor_del_cupon(self):
+        """La pyme que asume el descuento (la que tiene que aceptarlo)."""
+        if self.alcance_cupon == opciones.AlcanceCupon.UNA_SOLA_UNIDAD and self.unidad_reservable_id:
+            return self.unidad_reservable.lugar.emprendedor
+        return self.emprendedor
+
+    @property
+    def aceptado_por_la_pyme(self):
+        return self.fecha_hora_aceptacion_pyme is not None
+
+    @property
+    def etiqueta(self):
+        if self.tipo_descuento == opciones.TipoDescuento.PORCENTAJE:
+            return f'−{self.valor_descuento} %'
+        return f'−${self.valor_descuento:,}'.replace(',', '.')
 
 
 # ---------------------------------------------------------------------------

@@ -100,7 +100,7 @@ def ofertas(request):
     for campana in CampanaDescuento.objects.filter(
         campana_activa=True, fecha_hora_inicio_campana__lte=ahora, fecha_hora_fin_campana__gte=ahora,
     ).prefetch_related("lugares_en_campana").order_by("fecha_hora_fin_campana"):
-        lugares = [_datos_tarjeta(visibles[e.lugar_id]) for e in campana.lugares_en_campana.all() if e.lugar_id in visibles]
+        lugares = [_datos_tarjeta(visibles[e.lugar_id]) for e in campana.lugares_en_campana.all() if e.lugar_id in visibles and e.estado_participacion == "aceptada"]  # equipo B
         campanas.append({"campana": campana, "lugares": lugares})
     return render(request, "portal/ofertas.html", {
         "anuncios": Anuncio.vigentes().select_related("campana_descuento"),
@@ -148,7 +148,8 @@ def _disponible(lugar, llegada, salida, personas):
             dias = (salida - llegada).days or 1
             for n in range(dias):
                 dia = llegada + datetime.timedelta(days=n)
-                if not actividad.bloqueos.filter(fecha_inicio_bloqueo__lte=dia, fecha_fin_bloqueo__gte=dia).exists():
+                if not actividad.bloqueos.filter(fecha_inicio_bloqueo__lte=dia, fecha_fin_bloqueo__gte=dia,
+                                                 hora_inicio_bloqueo__isnull=True).exists():  # un cierre de unas horas no la saca del día
                     return True
     return False
 

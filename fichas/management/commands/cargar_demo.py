@@ -24,7 +24,7 @@ from contenido.opciones import PublicoDeTerminos
 from cuentas.models import Emprendedor, Usuario, Viajero
 from cuentas.opciones import CategoriaTributaria, EstadoPermisos, TratamientoIva
 from fichas.models import (
-    CategoriaDelLugar, FotoDelLugar, LugarTuristico, ServicioComplementario,
+    CategoriaDelLugar, CuentaBancaria, FotoDelLugar, LugarTuristico, ServicioComplementario,
     ServicioComplementarioCompatible, ServicioRecreativo, UnidadReservable,
 )
 from reservas.models import CalificacionPorCriterio, Evaluacion, Reserva
@@ -110,14 +110,20 @@ class Command(BaseCommand):
             fecha_hora_aceptacion_aviso_sin_formalizar=ahora, publicidad_autorizada=True, **comun,
         )
 
+        # Cuentas bancarias (v11: una por pyme, tabla cuentas_bancarias)
+        CuentaBancaria.objects.update_or_create(emprendedor=pilar, defaults=dict(
+            banco_cuenta='BancoEstado', tipo_cuenta_bancaria='CuentaRUT', numero_cuenta_bancaria='14567890',
+            titular_cuenta_bancaria='Pilar Meneses Vega', rut_titular_cuenta='14567890-0'))
+        CuentaBancaria.objects.update_or_create(emprendedor=claudia, defaults=dict(
+            banco_cuenta='Banco de Chile', tipo_cuenta_bancaria='Cuenta Vista', numero_cuenta_bancaria='98765432',
+            titular_cuenta_bancaria='Turismo Huicalafquén SpA', rut_titular_cuenta='76123456-0'))
+
         # ---------------- Lugar 1: Complejo Turístico Nativo
         nativo = LugarTuristico.objects.create(
             emprendedor=pilar, nombre_lugar='Complejo Turístico Nativo', comuna=santa_barbara, sector_lugar='Camino a Ralco km 12',
             descripcion_lugar='Complejo familiar rodeado de bosque nativo, con cabañas equipadas, tinaja caliente y caminatas guiadas al mirador.',
             direccion_lugar='Parcela 8, Camino a Ralco km 12, Santa Bárbara', telefono_lugar='+56987654321', whatsapp_lugar='56987654321',
             latitud_lugar='-37.663000', longitud_lugar='-72.021000', reservas_habilitadas=True, politica_cancelacion=flexible,
-            banco_cuenta='BancoEstado', tipo_cuenta_bancaria='CuentaRUT', numero_cuenta_bancaria='14567890',
-            titular_cuenta_bancaria='Pilar Meneses Vega', rut_titular_cuenta='14567890-0',
             estado_lugar=opciones.EstadoLugar.PUBLICADO, verificado_en_visita=True,
             calificacion_google='4.7', total_resenas_google=38, fecha_hora_primera_publicacion=ahora,
         )
@@ -167,8 +173,7 @@ class Command(BaseCommand):
         huica = LugarTuristico.objects.create(
             emprendedor=claudia, nombre_lugar='Complejo Turístico Huicalafquén', comuna=santa_barbara, sector_lugar='Sector Huicalafquén',
             descripcion_lugar='Espacio junto al río con cabañas, canopy y senderos.', telefono_lugar='+56976543210',
-            reservas_habilitadas=True, politica_cancelacion=moderada, banco_cuenta='Banco de Chile', tipo_cuenta_bancaria='Cuenta Vista',
-            numero_cuenta_bancaria='98765432', titular_cuenta_bancaria='Turismo Huicalafquén SpA', rut_titular_cuenta='76123456-0',
+            reservas_habilitadas=True, politica_cancelacion=moderada,
             estado_lugar=opciones.EstadoLugar.PUBLICADO, fecha_hora_primera_publicacion=ahora - datetime.timedelta(days=2),
         )
         CategoriaDelLugar.objects.create(lugar=huica, categoria=categoria['Aventura'])

@@ -5,6 +5,7 @@
   <a href="{% url 'fichas:calendario' %}" {% if u == 'calendario' %}aria-current="page"{% endif %}><span data-i="cal"></span>Calendario</a>
   <a href="{% url 'fichas:bloqueos' %}" {% if u == 'bloqueos' %}aria-current="page"{% endif %}><span data-i="x"></span>Cerrar fechas</a>
   <a href="{% url 'fichas:evaluaciones' %}" {% if u == 'evaluaciones' %}aria-current="page"{% endif %}><span data-i="heart"></span>Evaluaciones</a>
+  <a href="{% url 'fichas:campanas_y_cupones' %}" {% if u == 'campanas_y_cupones' %}aria-current="page"{% endif %}><span data-i="tag"></span>Campañas y cupones</a>
   <a href="{% url 'pagos:mi_plan' %}" {% if u == 'mi_plan' %}aria-current="page"{% endif %}><span data-i="tag"></span>Mi plan</a>
 </nav>
 {% endwith %}

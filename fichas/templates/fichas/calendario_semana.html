@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Calendario de la semana{% endblock %}
+{% block contenido %}
+{# Vista por semana (aporte de Seba, equipo B), con las clases del calendario mensual del equipo A. #}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  <h1>Calendario</h1>
+  <p class="cal-vistas"><a class="btn b-line b-pill" href="{% url 'fichas:calendario' %}">Por mes</a> <span class="btn b-solid b-pill" aria-current="page">Por semana</span></p>
+
+  <section class="box">
+    <h2>Hoy, {{ hoy|date:"l j \d\e F" }}</h2>
+    <ul class="items">
+      <li><div class="it-tx"><b>Llegan hoy ({{ hoy_llegan|length }})</b>
+        <span>{% for r in hoy_llegan %}<a class="lnk" href="{% url 'reservas:detalle' r.codigo_reserva %}">{{ r.codigo_reserva }}</a> · {{ r.unidad_reservable.nombre_unidad }} · {{ r.viajero.nombre_viajero }}, desde las {{ r.hora_ingreso_reserva|time:"H:i" }}{% if not forloop.last %}<br>{% endif %}{% empty %}Nadie llega hoy.{% endfor %}</span></div></li>
+      <li><div class="it-tx"><b>Se van hoy ({{ hoy_salen|length }})</b>
+        <span>{% for r in hoy_salen %}<a class="lnk" href="{% url 'reservas:detalle' r.codigo_reserva %}">{{ r.codigo_reserva }}</a> · {{ r.unidad_reservable.nombre_unidad }} · {{ r.viajero.nombre_viajero }}, hasta las {{ r.hora_salida_reserva|time:"H:i" }}{% if not forloop.last %}<br>{% endif %}{% empty %}Nadie se va hoy.{% endfor %}</span></div></li>
+      <li><div class="it-tx"><b>Actividades de hoy ({{ hoy_actividades|length }})</b>
+        <span>{% for r in hoy_actividades %}<a class="lnk" href="{% url 'reservas:detalle' r.codigo_reserva %}">{{ r.codigo_reserva }}</a> · {{ r.servicio_recreativo.nombre_servicio_recreativo }} a las {{ r.hora_inicio_actividad|time:"H:i" }} · {{ r.total_personas }} persona{{ r.total_personas|pluralize }}{% if not forloop.last %}<br>{% endif %}{% empty %}No hay actividades reservadas hoy.{% endfor %}</span></div></li>
+    </ul>
+  </section>
+
+  <div class="cal-cab">
+    <a class="btn b-line b-pill" href="?vista=semana&semana={{ anterior }}"><span data-i="left"></span>Semana anterior</a>
+    <h2>Del {{ inicio|date:"j \d\e F" }} al {{ fin|date:"j \d\e F" }}</h2>
+    <a class="btn b-line b-pill" href="?vista=semana&semana={{ siguiente }}">Semana siguiente<span data-i="right"></span></a>
+  </div>
+  <p class="cal-leyenda"><span class="cd libre">Libre</span><span class="cd reservado">Reservado</span><span class="cd cerrado">Cerrado</span></p>
+  <div class="cal-w"><table class="cal-mes cal-semana" aria-label="Disponibilidad de cada cabaña y actividad en la semana">
+    <thead><tr><th scope="col">Cabaña o actividad</th>{% for d in dias %}<th scope="col">{{ d|date:"D j"|capfirst }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for fila in filas %}<tr><th scope="row">{{ fila.nombre }}</th>{% for c in fila.celdas %}
+      <td class="cd {{ c.estado }}{% if c.fecha == hoy %} hoy{% endif %}"><span>{{ c.texto }}</span>{% for h in c.horas_cerradas %}<span>Cerrado {{ h }}</span>{% endfor %}
+        {% for r in c.reservas %}<a href="{% url 'reservas:detalle' r.codigo_reserva %}">{{ r.codigo_reserva }}</a>{% endfor %}</td>
+    {% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

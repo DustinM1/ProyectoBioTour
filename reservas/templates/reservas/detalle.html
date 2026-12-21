@@ -15,22 +15,45 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
     <div style="display:grid;gap:20px;min-width:0">
 
       {# ---------- Lo que tiene que hacer ahora el viajero ---------- #}
-      {% if rol == 'viajero' and reserva.estado_reserva == 'esperando_pago' %}
+      {% if rol == 'viajero' and reserva.espera_comprobante %}
       <section class="box paso-ahora no-print">
+        {% if reserva.estado_reserva == 'pago_observado' %}
+        <h2>El lugar te pide revisar tu pago</h2>
+        <div class="msg bad" role="alert"><span data-i="alert"></span><span>{{ reserva.comprobante_actual.nota_revision_comprobante|default:"Revisa la transferencia y sube un nuevo comprobante." }}</span></div>
+        <p style="margin:0">Revisa que la transferencia de <strong>{{ reserva.precio_total_pesos|pesos }}</strong> se haya hecho a esta cuenta y sube un nuevo comprobante antes del <strong>{{ reserva.plazo_subir_comprobante|date:"l j \d\e F, H:i" }}</strong>. Tus fechas siguen apartadas.</p>
+        {% else %}
         <h2>Ahora, haz la transferencia</h2>
         <p style="margin:0">Transfiere <strong>{{ reserva.precio_total_pesos|pesos }}</strong> a esta cuenta y sube el comprobante antes del <strong>{{ reserva.plazo_subir_comprobante|date:"l j \d\e F, H:i" }}</strong>.</p>
+        {% endif %}
         <dl class="kv2 banco">
-          <div><dt>Banco</dt><dd>{{ lugar.banco_cuenta }}</dd></div>
-          <div><dt>Tipo de cuenta</dt><dd>{{ lugar.tipo_cuenta_bancaria }}</dd></div>
-          <div><dt>Número</dt><dd>{{ lugar.numero_cuenta_bancaria }}</dd></div>
-          <div><dt>Titular</dt><dd>{{ lugar.titular_cuenta_bancaria }}</dd></div>
-          <div><dt>RUT</dt><dd>{{ lugar.rut_titular_cuenta }}</dd></div>
+          <div><dt>Banco</dt><dd>{{ cuenta.banco|default:"-" }}</dd></div>
+          <div><dt>Tipo de cuenta</dt><dd>{{ cuenta.tipo_cuenta|default:"-" }}</dd></div>
+          <div><dt>Número</dt><dd>{{ cuenta.numero|default:"-" }}</dd></div>
+          <div><dt>Titular</dt><dd>{{ cuenta.titular|default:"-" }}</dd></div>
+          <div><dt>RUT</dt><dd>{{ cuenta.rut|default:"-" }}</dd></div>
           <div><dt>Mensaje de la transferencia</dt><dd>{{ reserva.codigo_reserva }}</dd></div>
         </dl>
         <form method="post" action="{% url 'reservas:comprobante' reserva.codigo_reserva %}" enctype="multipart/form-data" style="display:grid;gap:12px" novalidate>{% csrf_token %}
           {% include "includes/campo.html" with campo=form_comprobante.comprobante %}
-          <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content"><span data-i="upload"></span>Subir el comprobante</button>
+          <div class="form2">
+            {% include "includes/campo.html" with campo=form_comprobante.numero_operacion %}
+            {% include "includes/campo.html" with campo=form_comprobante.titular_transferencia %}
+          </div>
+          <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content"><span data-i="upload"></span>{% if reserva.estado_reserva == 'pago_observado' %}Subir el nuevo comprobante{% else %}Subir el comprobante{% endif %}</button>
         </form>
+      </section>
+      {% endif %}
+
+      {% if rol == 'viajero' and reprogramacion %}
+      <section class="box paso-ahora no-print">
+        <h2>El lugar te propone otra fecha</h2>
+        <p style="margin:0"><strong>Nueva fecha:</strong> {% if reprogramacion.nueva_fecha_llegada %}del {{ reprogramacion.nueva_fecha_llegada|date:"l j \d\e F" }} al {{ reprogramacion.nueva_fecha_salida|date:"l j \d\e F \d\e Y" }}{% else %}{{ reprogramacion.nueva_fecha_actividad|date:"l j \d\e F \d\e Y" }}, a las {{ reprogramacion.nueva_hora_inicio_actividad|time:"H:i" }}{% endif %}</p>
+        <p style="margin:0"><strong>Motivo:</strong> {{ reprogramacion.motivo_reprogramacion }}</p>
+        <p style="margin:0;color:var(--muted)">El precio no cambia. No estás obligado a aceptar: si la rechazas, la reserva se cancela y el lugar te devuelve el 100 %{% if reserva.estado_reserva != 'esperando_pago' %} ({{ reserva.precio_total_pesos|pesos }}){% endif %}.</p>
+        <div class="fila-btn">
+          <form method="post" action="{% url 'reservas:responder_reprogramacion' reserva.codigo_reserva %}">{% csrf_token %}<button type="submit" name="accion" value="aceptar" class="btn b-solid pbtn"><span data-i="check"></span>Aceptar la nueva fecha</button></form>
+          <form method="post" action="{% url 'reservas:responder_reprogramacion' reserva.codigo_reserva %}" data-confirmar="¿Rechazar la nueva fecha? La reserva se cancela y te devuelven el 100 %.">{% csrf_token %}<button type="submit" name="accion" value="rechazar" class="btn b-line b-peligro">Rechazar y pedir la devolución</button></form>
+        </div>
       </section>
       {% endif %}
 
@@ -48,10 +71,28 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
       <section class="box paso-ahora no-print">
         <h2>El viajero subió el comprobante</h2>
         <p style="margin:0">Revisa que la transferencia de <strong>{{ reserva.precio_total_pesos|pesos }}</strong> llegó a tu cuenta y acepta la reserva.</p>
+        {% with c=reserva.comprobante_actual %}{% if c %}<p style="margin:0">Operación: <strong>{{ c.numero_operacion }}</strong> · Transferido por: <strong>{{ c.titular_transferencia }}</strong></p>{% endif %}{% endwith %}
         {% if reserva.archivo_comprobante_transferencia %}<a class="lnk" href="{{ reserva.archivo_comprobante_transferencia.url }}" target="_blank" rel="noopener">Ver el comprobante</a>{% endif %}
         <form method="post" action="{% url 'fichas:aceptar_reserva' reserva.codigo_reserva %}">{% csrf_token %}
           <button type="submit" class="btn b-solid b-big pbtn"><span data-i="check"></span>Aceptar la reserva</button>
         </form>
+        <button type="button" class="btn b-line" data-abrir="revisarPago" style="width:max-content">No recibí el pago o no calza</button>
+      </section>
+      <form method="post" action="{% url 'fichas:observar_pago' reserva.codigo_reserva %}" class="box no-print" id="revisarPago" hidden novalidate>{% csrf_token %}
+        <h2>¿Qué pasó con el pago?</h2>
+        <p style="margin:0">Si todavía no te llega o algo no calza, pídele al viajero que lo revise: sube otro comprobante y sus fechas siguen apartadas. Si estás seguro de que el pago no se hizo, puedes rechazarlo y las fechas quedan libres.</p>
+        {% include "includes/campo.html" with campo=form_observar.nota %}
+        <div class="fila-btn">
+          <button type="submit" name="accion" value="observar" class="btn b-solid pbtn">Pedir que revise y suba otro comprobante</button>
+          <button type="submit" name="accion" value="rechazar" class="btn b-line b-peligro" data-confirmar="¿Rechazar el pago? La reserva termina y las fechas quedan libres.">Rechazar el pago</button>
+        </div>
+      </form>
+      {% endif %}
+      {% if reprogramacion %}
+      <section class="box no-print">
+        <h2>Propusiste otra fecha</h2>
+        <p style="margin:0">{% if reprogramacion.nueva_fecha_llegada %}Del {{ reprogramacion.nueva_fecha_llegada|date:"l j \d\e F" }} al {{ reprogramacion.nueva_fecha_salida|date:"l j \d\e F" }}{% else %}{{ reprogramacion.nueva_fecha_actividad|date:"l j \d\e F" }}, a las {{ reprogramacion.nueva_hora_inicio_actividad|time:"H:i" }}{% endif %}. Esperando la respuesta del viajero. Si la rechaza, la reserva se cancela con devolución del 100 %.</p>
+        <form method="post" action="{% url 'fichas:anular_reprogramacion' reserva.codigo_reserva %}" data-confirmar="¿Retirar la propuesta? La reserva sigue con su fecha original.">{% csrf_token %}<button type="submit" class="btn b-line">Retirar la propuesta</button></form>
       </section>
       {% endif %}
       {% if puede_devolver %}
@@ -77,7 +118,7 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
       {% endif %}
 
       {# ---------- Voucher (se imprime) ---------- #}
-      <section class="box voucher{% if reserva.estado_reserva == 'cancelada' %} anulado{% endif %}" id="voucher">
+      <section class="box voucher{% if reserva.estado_reserva in 'cancelada expirada pago_rechazado' %} anulado{% endif %}" id="voucher">
         <div class="voucher-cab">
           <span class="logo" style="color:var(--tacc)"><span class="m" data-i="mount"></span>BioTour</span>
           <span>{% if reserva.estado_reserva == 'aceptada' %}Voucher{% elif reserva.estado_reserva == 'pendiente_confirmacion' %}Pago recibido, pendiente de confirmación de la pyme{% elif reserva.estado_reserva == 'cancelada' %}Reserva cancelada{% else %}Reserva {{ reserva.get_estado_reserva_display|lower }}{% endif %}</span>
@@ -105,10 +146,11 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
           <tr><td>{{ reserva.modalidad }}</td><td>{{ precio_base|pesos }}</td></tr>
           {% for a in adicionales %}<tr class="sub"><td>{{ a.servicio_complementario.nombre_servicio_complementario }}</td><td>{{ a.subtotal_pesos|pesos }}</td></tr>{% endfor %}
           {% if reserva.descuento_aplicado_pesos %}<tr class="desc"><td>Descuento{% if reserva.campana_descuento %} {{ reserva.campana_descuento }}{% elif reserva.cupon %} (cupón {{ reserva.cupon }}){% endif %}</td><td>−{{ reserva.descuento_aplicado_pesos|pesos }}</td></tr>{% endif %}
-          <tr class="fila-total"><td>{% if reserva.estado_reserva == 'esperando_pago' %}Total a pagar{% else %}Total pagado{% endif %}</td><td>{{ reserva.precio_total_pesos|pesos }}</td></tr>
+          <tr class="fila-total"><td>{% if reserva.espera_comprobante %}Total a pagar{% else %}Total{% endif %}</td><td>{{ reserva.precio_total_pesos|pesos }}</td></tr>
+          {% if reserva.iva_pesos %}<tr class="sub"><td>Incluye IVA ({{ reserva.tasa_iva_aplicada|floatformat:"-2" }} %) · neto {{ reserva.precio_neto_pesos|pesos }}</td><td>{{ reserva.iva_pesos|pesos }}</td></tr>{% endif %}
           {% if reserva.estado_reserva == 'cancelada' %}<tr class="desc"><td>Devolución ({{ reserva.porcentaje_devolucion_aplicado|default:0 }} %){% if reserva.fecha_hora_devolucion %} · devuelta el {{ reserva.fecha_hora_devolucion|date:"j-m-Y" }}{% endif %}</td><td>{{ reserva.monto_devolucion_pesos|default:0|pesos }}</td></tr>{% endif %}
         </table>
-        {% if reserva.estado_reserva == 'cancelada' and reserva.motivo_cancelacion %}<p style="margin:0"><strong>Motivo de la cancelación:</strong> {{ reserva.motivo_cancelacion }}</p>{% endif %}
+        {% if reserva.estado_reserva in 'cancelada expirada' and reserva.motivo_cancelacion %}<p style="margin:0"><strong>Motivo de la cancelación:</strong> {{ reserva.motivo_cancelacion }}</p>{% endif %}
         <p class="voucher-pie">Política de cancelación: {{ reserva.politica_cancelacion_al_reservar|default:"-" }}. Este voucher no es un documento tributario. La boleta o factura la emite el prestador.</p>
       </section>
 
@@ -119,7 +161,18 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
           {% else %}<button type="button" class="btn b-line b-peligro" data-abrir="cancelarPyme">Cancelar esta reserva</button>{% endif %}
         {% endif %}
         {% if rol == 'pyme' and puede_no_se_presento %}<button type="button" class="btn b-line" data-abrir="noVino">El viajero no llegó</button>{% endif %}
+        {% if rol == 'pyme' and puede_reprogramar %}<button type="button" class="btn b-line" data-abrir="otraFecha">Proponer otra fecha</button>{% endif %}
       </div>
+
+      {% if rol == 'pyme' and puede_reprogramar %}
+      <form method="post" action="{% url 'fichas:proponer_reprogramacion' reserva.codigo_reserva %}" class="box no-print" id="otraFecha" hidden novalidate>{% csrf_token %}
+        <h2>Proponer otra fecha</h2>
+        <p style="margin:0">Si no puedes cumplir esta fecha (lluvia, camino cortado, mantención), propón otra. El precio no cambia. El viajero decide: si la rechaza, la reserva se cancela y le devuelves el 100 %.</p>
+        <div class="form2">{% for campo in form_reprogramar %}{% if campo.name != 'motivo' %}{% include "includes/campo.html" with campo=campo %}{% endif %}{% endfor %}</div>
+        {% include "includes/campo.html" with campo=form_reprogramar.motivo %}
+        <button type="submit" class="btn b-solid pbtn" style="width:max-content">Enviar la propuesta al viajero</button>
+      </form>
+      {% endif %}
 
       {% if rol == 'pyme' and puede_cancelar %}
       <form method="post" action="{% url 'fichas:cancelar_reserva' reserva.codigo_reserva %}" class="box no-print" id="cancelarPyme" hidden data-confirmar="¿Seguro que quieres cancelar esta reserva? El viajero recibe el 100 % de vuelta." novalidate>{% csrf_token %}
@@ -143,11 +196,15 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
       <section class="box">
         <h2>Historia de la reserva</h2>
         <ul class="linea">
+          {% if eventos %}
+          {% for e in eventos %}<li><b>{{ e.accion_reserva }}</b><span>{{ e.fecha_hora_evento_reserva|date:"j-m-Y H:i" }}{% if e.detalle_evento_reserva %} · {{ e.detalle_evento_reserva }}{% endif %}</span></li>{% endfor %}
+          {% else %}
           <li><b>Reservada</b><span>{{ reserva.fecha_hora_solicitud_reserva|date:"j-m-Y H:i" }}</span></li>
           {% if reserva.fecha_hora_subida_comprobante %}<li><b>Comprobante subido</b><span>{{ reserva.fecha_hora_subida_comprobante|date:"j-m-Y H:i" }}</span></li>{% endif %}
           {% if reserva.fecha_hora_respuesta_pyme %}<li><b>Aceptada por el lugar</b><span>{{ reserva.fecha_hora_respuesta_pyme|date:"j-m-Y H:i" }}</span></li>{% endif %}
           {% if reserva.fecha_hora_solicitud_cancelacion %}<li><b>Cancelada{% if reserva.cancelada_por %} por {{ reserva.get_cancelada_por_display|lower }}{% endif %}</b><span>{{ reserva.fecha_hora_solicitud_cancelacion|date:"j-m-Y H:i" }}</span></li>{% endif %}
           {% if reserva.fecha_hora_devolucion %}<li><b>Devolución registrada</b><span>{{ reserva.fecha_hora_devolucion|date:"j-m-Y H:i" }}</span></li>{% endif %}
+          {% endif %}
         </ul>
       </section>
       {% if reserva.politica_cancelacion_al_reservar %}

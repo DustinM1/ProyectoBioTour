@@ -9,7 +9,7 @@ from django.utils import timezone
 from catalogos import opciones
 from catalogos.models import Categoria, PlanSuscripcion, PoliticaCancelacion
 from contenido.models import CampanaDescuento
-from cuentas.models import Usuario
+from cuentas.models import Emprendedor, Usuario
 from fichas.models import LugarTuristico
 from gestion.models import Cupon, SancionDeLugar, SolicitudReincorporacion
 
@@ -56,7 +56,9 @@ class PruebasPanelSinDjango(TestCase):
     def test_crear_cupon(self):
         self.client.post(reverse('panel:contenido_crear', args=['cupones']), {
             'codigo_cupon': 'verano27', 'tipo_descuento': 'porcentaje', 'valor_descuento': 10,
-            'alcance_cupon': 'todas_las_cabanas_de_biotour', 'fecha_hora_inicio_cupon': '2026-12-01T00:00', 'cupon_activo': 'on',
+            # Equipo B: ya no existe "todas las cabañas de BioTour"; un cupón es de una pyme, que lo acepta en su panel
+            'alcance_cupon': 'todas_las_cabanas_de_un_emprendedor', 'emprendedor': Emprendedor.objects.filter(estado_postulacion='aprobada').first().pk,
+            'fecha_hora_inicio_cupon': '2026-12-01T00:00', 'cupon_activo': 'on',
         })
         cupon = Cupon.objects.get(codigo_cupon='VERANO27')
         self.assertEqual(cupon.administradora, self.admin)
@@ -78,6 +80,9 @@ class PruebasPanelSinDjango(TestCase):
         })
         campana = CampanaDescuento.objects.get(nombre_campana='Verano en el Biobío')
         self.assertTrue(campana.lugares_en_campana.filter(lugar=self.lugar).exists())
+        # Equipo B: marcarlo en el panel es una invitación; el lugar aparece cuando la pyme acepta (el descuento lo asume ella)
+        self.assertNotContains(self.client.get(reverse('portal:ofertas')), self.lugar.nombre_lugar)
+        campana.lugares_en_campana.filter(lugar=self.lugar).update(estado_participacion='aceptada')
         respuesta = self.client.get(reverse('portal:ofertas'))
         self.assertContains(respuesta, 'Verano en el Biobío')
         self.assertContains(respuesta, self.lugar.nombre_lugar)

@@ -17,7 +17,7 @@
         {% for e in form.politica_cancelacion.errors %}<p class="err" style="margin:0;color:var(--bad)">{{ e }}</p>{% endfor %}
       </fieldset>
       <fieldset class="criterios"><legend>Cuenta para las transferencias</legend>
-        <p style="margin:0;color:var(--muted)">El viajero la ve solo después de reservar. BioTour no la ve.</p>
+        <p style="margin:0;color:var(--muted)">El viajero la ve solo después de reservar. BioTour no la ve. Es la misma cuenta para todos tus lugares: si la cambias, las reservas que ya tienes mantienen la cuenta que tenían.</p>
         <div class="form2">
           {% include "includes/campo.html" with campo=form.banco_cuenta %}
           {% include "includes/campo.html" with campo=form.tipo_cuenta_bancaria %}

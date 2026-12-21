@@ -19,12 +19,7 @@
       {% include "includes/campo.html" with campo=form.whatsapp_lugar %}
     </div>
     {% include "includes/campo.html" with campo=form.categorias %}
-    <fieldset class="criterios"><legend>Ubicación en el mapa (opcional)</legend>
-      <div class="form2">
-        {% include "includes/campo.html" with campo=form.latitud_lugar %}
-        {% include "includes/campo.html" with campo=form.longitud_lugar %}
-      </div>
-    </fieldset>
+    {% include "fichas/_mapa_ubicacion.html" %}
     <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content">Guardar y seguir al paso 2</button>
   </form>
 </div>

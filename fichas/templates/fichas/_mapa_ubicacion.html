@@ -1,0 +1,38 @@
+{% load static %}{% comment %}
+Mapa para marcar dónde está el lugar (paso 1 de la ficha). Aporte del equipo B, con las clases del diseño del equipo A.
+Usa Leaflet con los mapas gratuitos de OpenStreetMap (static/js/mapa_lugar.js). Tocar el mapa, arrastrar la marca,
+buscar un sector o usar la ubicación del celular llena latitud_lugar y longitud_lugar.
+Sin JavaScript o sin internet para el mapa, las coordenadas se escriben a mano (quedan siempre disponibles abajo).
+{% endcomment %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" defer></script>
+<script src="{% static 'js/mapa_lugar.js' %}" defer></script>
+<fieldset class="criterios mapa-ubicacion" data-mapa-lugar aria-describedby="mapa-ayuda">
+  <legend>¿Dónde está tu lugar? (opcional, pero ayuda mucho a los viajeros)</legend>
+  <div class="mapa-interactivo" data-mapa-interactivo hidden>
+    <span class="ayuda" id="mapa-ayuda">Toca el mapa justo donde está tu lugar. Para acercarte usa los botones + y −. Si la marca no quedó en el punto exacto, arrástrala.</span>
+    <div class="mapa-herramientas">
+      <button type="button" class="btn b-line b-pill" data-mapa-mi-ubicacion>Estoy en mi lugar: usar mi ubicación</button>
+      <div class="field">
+        <label for="mapa-buscar">O busca el sector o el pueblo</label>
+        <div class="mapa-busqueda-fila">
+          <input type="search" id="mapa-buscar" placeholder="Ej.: Villucura, Santa Bárbara" autocomplete="off">
+          <button type="button" class="btn b-line b-pill" data-mapa-buscar>Buscar</button>
+        </div>
+      </div>
+      <div data-mapa-resultados aria-live="polite"></div>
+    </div>
+    <div class="mapa" data-mapa role="application" aria-label="Mapa para marcar dónde está tu lugar"></div>
+    <div class="mapa-pie">
+      <p class="mapa-estado" data-mapa-estado aria-live="polite"></p>
+      <button type="button" class="btn b-line b-pill" data-mapa-quitar hidden>Quitar la marca</button>
+    </div>
+  </div>
+  <details class="mapa-coordenadas"{% if form.latitud_lugar.errors or form.longitud_lugar.errors %} open{% endif %} data-mapa-coordenadas>
+    <summary>Escribir las coordenadas a mano</summary>
+    <div class="form2">
+      {% include "includes/campo.html" with campo=form.latitud_lugar %}
+      {% include "includes/campo.html" with campo=form.longitud_lugar %}
+    </div>
+  </details>
+</fieldset>

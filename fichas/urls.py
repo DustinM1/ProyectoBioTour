@@ -30,6 +30,9 @@ urlpatterns = [
     path('reservas/', views.reservas_recibidas, name='reservas_recibidas'),
     path('reservas/<str:codigo>/aceptar/', views.aceptar_reserva, name='aceptar_reserva'),
     path('reservas/<str:codigo>/cancelar/', views.cancelar_reserva, name='cancelar_reserva'),
+    path('reservas/<str:codigo>/revisar-pago/', views.observar_pago, name='observar_pago'),
+    path('reservas/<str:codigo>/otra-fecha/', views.proponer_reprogramacion, name='proponer_reprogramacion'),
+    path('reservas/<str:codigo>/otra-fecha/retirar/', views.anular_reprogramacion, name='anular_reprogramacion'),
     path('reservas/<str:codigo>/no-se-presento/', views.no_se_presento, name='no_se_presento'),
     path('reservas/<str:codigo>/devolucion/', views.registrar_devolucion, name='registrar_devolucion'),
     path('reservas/<str:codigo>/evaluar-viajero/', views.evaluar_viajero, name='evaluar_viajero'),
@@ -38,4 +41,9 @@ urlpatterns = [
     path('calendario/', views.calendario, name='calendario'),
     path('evaluaciones/', views.evaluaciones, name='evaluaciones'),
     path('evaluaciones/<int:id_evaluacion>/responder/', views.responder_evaluacion, name='responder_evaluacion'),
+    path('evaluaciones/<int:id_evaluacion>/pedir-revision/', views.reportar_evaluacion, name='reportar_evaluacion'),
+    # Equipo B: campañas y cupones (la pyme decide si asume el descuento)
+    path('campanas-y-cupones/', views.campanas_y_cupones, name='campanas_y_cupones'),
+    path('campanas-y-cupones/campana/<int:id_campana>/<int:id_lugar>/', views.participar_campana, name='participar_campana'),
+    path('campanas-y-cupones/cupon/<int:id_cupon>/', views.responder_cupon, name='responder_cupon'),
 ]

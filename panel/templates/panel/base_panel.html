@@ -32,6 +32,7 @@ CSS copiado tal cual en static/css/panel.css. Las páginas llenan los bloques "t
         <a href="{% url 'panel:lugares' %}" {% if u == 'lugares' or u == 'detalle_lugar' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-store"/></svg><span>Lugares</span>{% if n_solic %}<span class="cnt">{{ n_solic }}</span>{% endif %}</a>
         <a href="{% url 'panel:contenido_lista' 'planes' %}" {% if s == 'planes' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><span>Planes y precios</span></a>
         <a href="{% url 'panel:configuracion_planes' %}" {% if u == 'configuracion_planes' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg><span>Prueba gratis y pagos</span></a>
+        <a href="{% url 'panel:configuracion_reservas' %}" {% if u == 'configuracion_reservas' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg><span>Reservas y publicidad</span></a>
       </div>
       <button type="button" class="nav-g" data-g="Contenido del portal" aria-expanded="true"><span>Contenido del portal</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
       <div class="nav-i">

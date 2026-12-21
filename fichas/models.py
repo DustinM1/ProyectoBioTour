@@ -22,11 +22,18 @@ from catalogos import opciones
 
 class LugarTuristicoQuerySet(models.QuerySet):
     def visibles_en_portal(self):
-        """Regla 4: publicado y con la cuenta del emprendedor activa."""
-        return self.filter(
+        """Regla 4: publicado y con la cuenta del emprendedor activa.
+        Regla 17 (equipo B): una pyme no formalizada se ve solo como publicidad, y solo si BioTour autorizó su publicidad
+        y la opción general "pymes de solo publicidad" está activa en el panel (configuracion_reservas)."""
+        from reservas.models import ConfiguracionReservas
+        lugares = self.filter(
             estado_lugar=opciones.EstadoLugar.PUBLICADO,
             emprendedor__usuario__estado_cuenta=opciones.EstadoCuenta.ACTIVA,
         )
+        sin_formalizar = Q(emprendedor__situacion_tributaria=opciones.SituacionTributaria.NO_FORMALIZADO)
+        if not ConfiguracionReservas.obtener().publicaciones_informativas_habilitadas:
+            return lugares.exclude(sin_formalizar)
+        return lugares.exclude(sin_formalizar & Q(emprendedor__publicidad_autorizada=False))
 
     def con_calificacion(self):
         """Agrega promedio_biotour y total_evaluaciones (solo evaluaciones publicadas del viajero al lugar)."""
@@ -38,6 +45,41 @@ class LugarTuristicoQuerySet(models.QuerySet):
             promedio_biotour=Avg('reservas__evaluaciones__estrellas_generales', filter=filtro),
             total_evaluaciones=Count('reservas__evaluaciones', filter=filtro),
         )
+
+
+class CuentaBancaria(models.Model):
+    """
+    Cuenta donde el viajero transfiere (tabla cuentas_bancarias de la v11). Una por pyme.
+    La administradora no la ve (regla 34). Antes estaba repetida en cada lugar (lugares_turisticos).
+    """
+    id_cuenta_bancaria = models.AutoField(primary_key=True)
+    emprendedor = models.OneToOneField('cuentas.Emprendedor', on_delete=models.PROTECT, db_column='id_emprendedor',
+                                       related_name='cuenta_bancaria')
+    titular_cuenta_bancaria = models.CharField(max_length=150)
+    rut_titular_cuenta = models.CharField(max_length=16)
+    banco_cuenta = models.CharField(max_length=80)
+    tipo_cuenta_bancaria = models.CharField(max_length=40)
+    numero_cuenta_bancaria = models.CharField(max_length=35)
+    cuenta_validada = models.BooleanField(default=False, help_text='Una cuenta nueva o modificada queda sin validar. Quién la valida está por definir (v11).')
+    fecha_hora_actualizacion_cuenta = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'cuentas_bancarias'
+        verbose_name = 'cuenta bancaria'
+        verbose_name_plural = 'cuentas bancarias'
+
+    def __str__(self):
+        return f'{self.banco_cuenta} · {self.tipo_cuenta_bancaria}'
+
+    @property
+    def completa(self):
+        return all([self.banco_cuenta, self.tipo_cuenta_bancaria, self.numero_cuenta_bancaria,
+                    self.titular_cuenta_bancaria, self.rut_titular_cuenta])
+
+    def como_datos(self):
+        """Copia que se congela en la reserva (reservas.datos_cuenta_bancaria_al_reservar)."""
+        return {'banco': self.banco_cuenta, 'tipo_cuenta': self.tipo_cuenta_bancaria, 'numero': self.numero_cuenta_bancaria,
+                'titular': self.titular_cuenta_bancaria, 'rut': self.rut_titular_cuenta}
 
 
 class LugarTuristico(models.Model):
@@ -57,11 +99,7 @@ class LugarTuristico(models.Model):
         'catalogos.PoliticaCancelacion', on_delete=models.PROTECT, db_column='id_politica_cancelacion',
         related_name='lugares', blank=True, null=True,
     )
-    banco_cuenta = models.CharField(max_length=80, blank=True, null=True)
-    tipo_cuenta_bancaria = models.CharField(max_length=40, blank=True, null=True)
-    numero_cuenta_bancaria = models.CharField(max_length=40, blank=True, null=True)
-    titular_cuenta_bancaria = models.CharField(max_length=100, blank=True, null=True)
-    rut_titular_cuenta = models.CharField(max_length=12, blank=True, null=True)
+    # La cuenta bancaria ya no está aquí: en la v11 es una por pyme (tabla cuentas_bancarias, modelo CuentaBancaria)
     estado_lugar = models.CharField(max_length=40, choices=opciones.EstadoLugar.choices, default=opciones.EstadoLugar.BORRADOR)
     verificado_en_visita = models.BooleanField(default=False)
     id_lugar_en_google_maps = models.CharField(max_length=120, blank=True, null=True)
@@ -93,9 +131,14 @@ class LugarTuristico(models.Model):
         return self.nombre_lugar
 
     @property
+    def cuenta_bancaria(self):
+        """La cuenta de la pyme dueña del lugar (v11: una por pyme), o None."""
+        return CuentaBancaria.objects.filter(emprendedor_id=self.emprendedor_id).first()
+
+    @property
     def datos_bancarios_completos(self):
-        return all([self.banco_cuenta, self.tipo_cuenta_bancaria, self.numero_cuenta_bancaria,
-                    self.titular_cuenta_bancaria, self.rut_titular_cuenta])
+        cuenta = self.cuenta_bancaria
+        return bool(cuenta and cuenta.completa)
 
     @property
     def foto_principal(self):
@@ -379,6 +422,9 @@ class FechaBloqueada(models.Model):
     )
     fecha_inicio_bloqueo = models.DateField()
     fecha_fin_bloqueo = models.DateField()
+    # Cierre por horas (equipo B, regla 32 de la v11): solo para actividades. Vacías = el día completo.
+    hora_inicio_bloqueo = models.TimeField(blank=True, null=True)
+    hora_fin_bloqueo = models.TimeField(blank=True, null=True)
     motivo_bloqueo = models.CharField(max_length=150, blank=True, null=True)
     id_evento_google_calendar = models.CharField(max_length=255, blank=True, null=True)
     fecha_hora_registro_bloqueo = models.DateTimeField(default=timezone.now)
@@ -403,7 +449,26 @@ class FechaBloqueada(models.Model):
                 condition=Q(fecha_fin_bloqueo__gte=models.F('fecha_inicio_bloqueo')),
                 name='bloqueo_fechas_validas',
             ),
+            # Sin horas (día completo), o con las dos horas, el término después del inicio y solo en actividades
+            models.CheckConstraint(
+                condition=(
+                    Q(hora_inicio_bloqueo__isnull=True, hora_fin_bloqueo__isnull=True)
+                    | Q(hora_inicio_bloqueo__isnull=False, hora_fin_bloqueo__isnull=False,
+                        hora_fin_bloqueo__gt=models.F('hora_inicio_bloqueo'), servicio_recreativo__isnull=False)
+                ),
+                name='bloqueo_horas_validas',
+            ),
         ]
+
+    @property
+    def es_por_horas(self):
+        return self.hora_inicio_bloqueo is not None
+
+    @property
+    def texto_horas(self):
+        if not self.es_por_horas:
+            return 'todo el día'
+        return f'de {self.hora_inicio_bloqueo:%H:%M} a {self.hora_fin_bloqueo:%H:%M}'
 
 
 # ---------------------------------------------------------------------------

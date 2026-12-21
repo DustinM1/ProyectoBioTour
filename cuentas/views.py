@@ -2,10 +2,14 @@
 Cuentas: ingresar, salir y registro de viajeros.
 A cargo del INTEGRANTE 1 del equipo B (ver GUIA_EQUIPO_B.md).
 """
+import hashlib
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
+from django.core.cache import cache
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -27,17 +31,56 @@ from .verificacion import enviar_verificacion, generador_verificacion
 from .models import Usuario, Viajero
 
 
+# ---------------------------------------------------------------------------
+# Bloqueo después de varios intentos fallidos (aporte de Javier, equipo B)
+# 5 intentos malos con el mismo correo bloquean el ingreso por 15 minutos, aunque después
+# se escriba la contraseña correcta. Se cuenta por correo, así una persona no bloquea a otra.
+# ---------------------------------------------------------------------------
+def _clave_intentos(correo):
+    correo = (correo or '').strip().lower()
+    return 'biotour_ingreso_' + hashlib.sha256(correo.encode()).hexdigest()
+
+
+def _mensaje_bloqueo():
+    minutos = max(1, settings.BIOTOUR_SEGUNDOS_BLOQUEO_INGRESO // 60)
+    return (f'Demasiados intentos fallidos con este correo. Por tu seguridad, espera {minutos} minutos '
+            'y vuelve a intentarlo, o usa "¿Olvidaste tu contraseña?".')
+
+
 class IngresarView(LoginView):
     template_name = 'cuentas/ingresar.html'
     authentication_form = IngresoForm
     redirect_authenticated_user = True
 
+    def post(self, request, *args, **kwargs):
+        correo = request.POST.get('username', '')
+        if cache.get(_clave_intentos(correo), 0) >= settings.BIOTOUR_MAX_INTENTOS_INGRESO:
+            # Formulario SIN los datos enviados (solo el correo como valor inicial): así no se valida
+            # la contraseña, ni se consulta la base ni se calcula el cifrado mientras dura el bloqueo.
+            form = self.get_form_class()(request, initial={'username': correo})
+            form.cleaned_data = {}  # un formulario sin datos no lo tiene, y add_error lo necesita
+            form.add_error(None, _mensaje_bloqueo())
+            return self.render_to_response(self.get_context_data(form=form))
+        return super().post(request, *args, **kwargs)
+
     def form_valid(self, form):
+        cache.delete(_clave_intentos(form.cleaned_data.get('username')))
         respuesta = super().form_valid(form)
         if not form.cleaned_data.get('recordarme'):
             # Sin "recordarme", la sesión se cierra al cerrar el navegador.
             self.request.session.set_expiry(0)
         return respuesta
+
+    def form_invalid(self, form):
+        correo = self.request.POST.get('username')
+        if correo:
+            clave = _clave_intentos(correo)
+            intentos = cache.get(clave, 0) + 1
+            cache.set(clave, intentos, settings.BIOTOUR_SEGUNDOS_BLOQUEO_INGRESO)
+            if intentos >= settings.BIOTOUR_MAX_INTENTOS_INGRESO:
+                form.errors.clear()
+                form.add_error(None, _mensaje_bloqueo())
+        return super().form_invalid(form)
 
 
 class SalirView(LogoutView):

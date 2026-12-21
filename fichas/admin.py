@@ -36,8 +36,7 @@ class LugarTuristicoAdmin(admin.ModelAdmin):
     search_fields = ('nombre_lugar', 'emprendedor__nombre_emprendimiento')
     inlines = [CategoriaInline, UnidadInline, ActividadInline, FotoInline]
     # UNIÓN, regla 34 (base v11): la administradora no ve la cuenta bancaria de la pyme.
-    exclude = ('banco_cuenta', 'tipo_cuenta_bancaria', 'numero_cuenta_bancaria',
-               'titular_cuenta_bancaria', 'rut_titular_cuenta')
+    # Ahora la cuenta está en la tabla cuentas_bancarias (CuentaBancaria), que no se registra en el administrador.
 
 
 class CompatibleInline(admin.TabularInline):

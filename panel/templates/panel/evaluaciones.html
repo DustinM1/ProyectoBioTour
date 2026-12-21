@@ -33,6 +33,21 @@
   {% empty %}<div class="empty"><b>No hay respuestas por revisar</b></div>{% endfor %}
 </div></section>
 
+{# Equipo B: evaluaciones que la pyme pidió revisar. Se ven con el mismo diseño del panel. #}
+<section class="card"><div class="hd"><h2>Reportadas por la pyme ({{ reportadas|length }})</h2></div><div class="bd" style="display:grid;gap:12px">
+  {% for e in reportadas %}
+  <article class="okbox">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>{{ e.reserva.lugar }}</b><span class="st {% if e.estrellas_generales >= 4 %}ok{% elif e.estrellas_generales >= 3 %}warn{% else %}bad{% endif %}">{{ e.estrellas_generales }} de 5 estrellas</span></div>
+    {% if e.texto_evaluacion %}<p style="margin:0">{{ e.texto_evaluacion }}</p>{% else %}<p style="margin:0;color:var(--muted)">(sin texto)</p>{% endif %}
+    <p class="sub" style="margin:0"><b>Motivo de la pyme ({{ e.fecha_hora_reporte_evaluacion|date:"d-m-Y H:i" }}):</b> {{ e.motivo_reporte_evaluacion }}</p>
+    <form method="post" action="{% url 'panel:revisar_reporte' e.pk %}" class="form">{% csrf_token %}
+      <div class="f"><label for="rep{{ e.pk }}">Respuesta para la pyme (obligatoria)</label><input id="rep{{ e.pk }}" name="motivo" type="text"></div>
+      <div class="acts-f"><button type="submit" name="accion" value="mantener" class="btn pri"><svg class="ico"><use href="#i-check"/></svg>Mantener publicada</button><button type="submit" name="accion" value="retirar" class="btn dan-ghost">Retirar la evaluación</button></div>
+    </form>
+  </article>
+  {% empty %}<div class="empty"><b>No hay evaluaciones reportadas</b></div>{% endfor %}
+</div></section>
+
 {% if recientes %}
 <section class="card"><div class="hd"><h2>Revisadas hace poco</h2></div>
 <div class="tw" style="border:0;border-radius:0"><table class="t">

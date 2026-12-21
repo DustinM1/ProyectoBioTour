@@ -8,6 +8,7 @@ venv/
 
 # Django
 *.log
+logs/
 *.sqlite3
 media/
 staticfiles/
@@ -22,7 +23,3 @@ credenciales*.json
 Thumbs.db
 .DS_Store
 capturas_diseno/
-
-# Respaldos SQL y logs
-*.sql
-logs/

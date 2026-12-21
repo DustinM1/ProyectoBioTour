@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Campañas y cupones{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  <h1>Campañas y cupones</h1>
+  <p class="bajada">El viajero te transfiere directo a ti, así que el descuento sale de lo que recibes. Por eso tú decides: nada se descuenta sin tu aceptación. A cambio, tu lugar se destaca con la etiqueta del descuento y aparece en Ofertas mientras dure la campaña.</p>
+
+  <h2 style="margin-top:28px">Campañas de BioTour</h2>
+  {% if not puede_sumarse %}
+    <div class="msg"><span data-i="alert"></span><span>Para sumarte a una campaña necesitas un lugar publicado que reciba reservas por la página.</span></div>
+  {% endif %}
+  <div class="reservas-l">
+  {% for item in campanas %}
+    {% with c=item.campana %}
+    <article class="box">
+      <div class="box-cab"><div><b>{{ c.nombre_campana }}</b> · {{ c.etiqueta }}</div>
+        <span class="st">{% if c.esta_vigente %}En curso{% else %}Empieza el {{ c.fecha_hora_inicio_campana|date:"j \d\e F" }}{% endif %}</span></div>
+      <p style="margin:0;color:var(--muted)">Del {{ c.fecha_hora_inicio_campana|date:"j \d\e F" }} al {{ c.fecha_hora_fin_campana|date:"j \d\e F \d\e Y" }}.</p>
+      {% for fila in item.lugares %}
+        <div class="fila-btn" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px">
+          <div>
+            <b>{{ fila.lugar }}</b>
+            {% if fila.estado == 'aceptada' %} · <span style="color:var(--ok, inherit)">Estás en la campaña</span>
+            {% elif fila.estado == 'invitada' %} · BioTour te invitó{% endif %}
+            {% if fila.ejemplo %}<br><small style="color:var(--muted)">Ej.: {{ fila.ejemplo.nombre }}, {{ fila.ejemplo.precio|pesos }} → <b>{{ fila.ejemplo.con_descuento|pesos }}</b>, que es lo que recibirías (IVA incluido).</small>{% endif %}
+          </div>
+          <form method="post" action="{% url 'fichas:participar_campana' c.pk fila.lugar.pk %}">{% csrf_token %}
+            {% if fila.estado == 'aceptada' %}
+              <button type="submit" name="accion" value="salir" class="btn b-line b-pill" data-confirmar="¿Sacar {{ fila.lugar }} de la campaña? Las reservas que ya se hicieron mantienen su precio.">Salir de la campaña</button>
+            {% else %}
+              {% if fila.estado == 'invitada' %}<button type="submit" name="accion" value="salir" class="btn b-line b-pill">No, gracias</button>{% endif %}
+              <button type="submit" name="accion" value="sumar" class="btn b-solid b-pill" data-confirmar="El descuento de {{ c.etiqueta }} saldrá de lo que recibes en {{ fila.lugar }} mientras dure la campaña. ¿Sumarte?">{% if fila.estado == 'invitada' %}Aceptar la invitación{% else %}Sumar mi lugar{% endif %}</button>
+            {% endif %}
+          </form>
+        </div>
+      {% endfor %}
+    </article>
+    {% endwith %}
+  {% empty %}
+    <div class="box vacio-grande"><span data-i="tag"></span><h2>Por ahora no hay campañas abiertas</h2><p>Cuando BioTour abra una (por ejemplo, Black Friday), aparecerá aquí y te avisaremos.</p></div>
+  {% endfor %}
+  </div>
+
+  <h2 style="margin-top:32px">Cupones para tu pyme</h2>
+  <div class="reservas-l">
+  {% for cupon in cupones %}
+    <article class="box">
+      <div class="box-cab"><div><b>{{ cupon.codigo_cupon }}</b> · {{ cupon.etiqueta }}</div>
+        <span class="st">{% if cupon.fecha_hora_aceptacion_pyme %}Aceptado{% else %}Falta tu respuesta{% endif %}</span></div>
+      <p style="margin:0">{% if cupon.descripcion_cupon %}{{ cupon.descripcion_cupon }}. {% endif %}Sirve para {% if cupon.unidad_reservable %}{{ cupon.unidad_reservable }}{% else %}todas tus cabañas y espacios{% endif %}, desde el {{ cupon.fecha_hora_inicio_cupon|date:"j \d\e F" }}{% if cupon.fecha_hora_fin_cupon %} hasta el {{ cupon.fecha_hora_fin_cupon|date:"j \d\e F \d\e Y" }}{% endif %}{% if cupon.usos_maximos_cupon %}, {{ cupon.usos_maximos_cupon }} veces como máximo{% endif %}.</p>
+      {% if cupon.nota_acuerdo_pyme %}<p style="margin:0;color:var(--muted)">Nota de BioTour: {{ cupon.nota_acuerdo_pyme }}</p>{% endif %}
+      {% if not cupon.fecha_hora_aceptacion_pyme %}
+      <form method="post" action="{% url 'fichas:responder_cupon' cupon.pk %}" class="fila-btn" style="display:flex;gap:12px;flex-wrap:wrap">{% csrf_token %}
+        <button type="submit" name="accion" value="aceptar" class="btn b-solid b-pill" data-confirmar="El descuento de {{ cupon.etiqueta }} saldrá de lo que recibes en cada reserva que use este cupón. ¿Aceptar?">Aceptar el cupón</button>
+        <button type="submit" name="accion" value="rechazar" class="btn b-line b-pill" data-confirmar="El cupón quedará desactivado y le avisaremos a BioTour. ¿No aceptarlo?">No aceptar</button>
+      </form>
+      {% endif %}
+    </article>
+  {% empty %}
+    <div class="box vacio-grande"><span data-i="tag"></span><h2>No tienes cupones</h2><p>Si BioTour te propone uno, aparecerá aquí y solo funcionará cuando lo aceptes.</p></div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

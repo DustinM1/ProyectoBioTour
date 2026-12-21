@@ -19,6 +19,16 @@
           <div class="field"><label for="r{{ e.pk }}">Tu respuesta pública</label><textarea id="r{{ e.pk }}" name="respuesta" rows="3">{{ e.respuesta_emprendedor|default:"" }}</textarea><span class="ayuda">La verá cualquier persona en la ficha, después de que BioTour la revise.</span></div>
           <button type="submit" class="btn b-solid" style="width:max-content">Guardar mi respuesta</button>
         </form></details>
+      {% if e.reporte_pendiente %}
+        <p style="margin:0;font-size:14px;color:var(--muted)">Pediste revisar esta evaluación el {{ e.fecha_hora_reporte_evaluacion|date:"j \d\e F" }}. BioTour te avisará cuando la revise.</p>
+      {% else %}
+      <details><summary class="btn b-line b-pill" style="width:max-content">Pedir revisión a BioTour</summary>
+        <form method="post" action="{% url 'fichas:reportar_evaluacion' e.pk %}" style="display:grid;gap:12px;margin-top:12px" novalidate>{% csrf_token %}
+          <div class="field"><label for="p{{ e.pk }}">¿Por qué crees que no cumple los términos?</label><textarea id="p{{ e.pk }}" name="motivo" rows="3"></textarea>
+            <span class="ayuda">Por ejemplo: es falsa, el viajero no usó el servicio, tiene insultos o datos privados. Una opinión negativa, por sí sola, no es motivo para retirarla.</span></div>
+          <button type="submit" class="btn b-line" style="width:max-content">Enviar a BioTour</button>
+        </form></details>
+      {% endif %}
     </article>
   {% empty %}
     <div class="box vacio-grande"><span data-i="heart"></span><h2>Todavía no hay evaluaciones publicadas</h2></div>

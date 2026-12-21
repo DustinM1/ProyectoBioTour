@@ -28,7 +28,7 @@ from .forms import (
     AdicionalesForm, CancelarForm, ComprobanteForm, EvaluacionForm, FechaActividadForm, FechasUnidadForm,
     RevisarForm, buscar_cupon,
 )
-from .models import CalificacionPorCriterio, Evaluacion, Reserva
+from .models import CalificacionPorCriterio, ConfiguracionReservas, Evaluacion, Reserva
 
 E = opciones.EstadoReserva
 CLAVE = 'reserva_en_curso'
@@ -189,7 +189,7 @@ def paso_revisar(request):
     calculo = reglas.calcular_total(modalidad, personas, datos['noches'], datos['adicionales'], cupon, CampanaDescuento.vigente_para(lugar))
     return render(request, 'reservas/paso_3.html', {
         'form': form, 'datos': datos, 'lugar': lugar, 'calculo': calculo, 'cupon': cupon, 'error_cupon': error_cupon,
-        'horas_plazo': servicios.settings.BIOTOUR_HORAS_PARA_SUBIR_COMPROBANTE,
+        'texto_plazo': ConfiguracionReservas.obtener().texto_plazo_pago,
     })
 
 
@@ -242,15 +242,23 @@ def detalle(request, codigo):
         'reserva': reserva, 'rol': rol, 'lugar': reserva.lugar, 'adicionales': adicionales,
         'precio_base': reserva.precio_total_pesos + reserva.descuento_aplicado_pesos - sum(a.subtotal_pesos for a in adicionales),
         'puede_cancelar': servicios.puede_cancelar(reserva),
-        'form_comprobante': ComprobanteForm() if rol == 'viajero' and reserva.estado_reserva == E.ESPERANDO_PAGO else None,
+        'form_comprobante': ComprobanteForm() if rol == 'viajero' and reserva.espera_comprobante else None,
+        'cuenta': reserva.datos_cuenta_bancaria_al_reservar or (reserva.lugar.cuenta_bancaria.como_datos() if reserva.lugar.cuenta_bancaria else None),
+        'eventos': list(reserva.eventos.select_related('usuario_que_actuo')),
+        'comprobantes': list(reserva.comprobantes.all()),
+        'reprogramacion': reserva.reprogramacion_pendiente,
         'puede_evaluar': rol == 'viajero' and _puede_evaluar(reserva, hoy) and not _ya_evaluo(reserva, opciones.TipoEvaluacion.VIAJERO_A_LUGAR),
         'evaluaciones': reserva.evaluaciones.all(),
     }
     if rol == 'pyme':
         from fichas.forms import DevolucionForm, MotivoForm
         terminado = servicios.servicio_terminado(reserva)
+        from fichas.forms import ObservarPagoForm, ReprogramarForm
         contexto.update({
             'puede_aceptar': reserva.estado_reserva == E.PENDIENTE_CONFIRMACION,
+            'form_observar': ObservarPagoForm(),
+            'puede_reprogramar': servicios.puede_reprogramar(reserva),
+            'form_reprogramar': ReprogramarForm(reserva=reserva, prefix='rp'),
             'puede_no_se_presento': reserva.estado_reserva == E.ACEPTADA and reglas.inicio_del_servicio(reserva) <= timezone.now(),
             'puede_devolver': reserva.estado_reserva == E.CANCELADA and reserva.monto_devolucion_pesos and not reserva.fecha_hora_devolucion,
             'puede_evaluar_viajero': reserva.estado_reserva == E.ACEPTADA and terminado
@@ -268,12 +276,30 @@ def subir_comprobante(request, codigo):
     form = ComprobanteForm(request.POST, request.FILES)
     if form.is_valid():
         try:
-            servicios.subir_comprobante(reserva, form.cleaned_data['comprobante'])
+            servicios.subir_comprobante(reserva, form.cleaned_data['comprobante'], form.cleaned_data['numero_operacion'],
+                                        form.cleaned_data['titular_transferencia'], request.user)
             messages.success(request, 'Recibimos tu comprobante. El lugar lo revisará y te avisaremos cuando acepte tu reserva.')
         except servicios.NoSePuede as error:
             messages.error(request, str(error))
     else:
         messages.error(request, ' '.join(form.errors.get('comprobante', ['Elige un archivo.'])))
+    return redirect('reservas:detalle', codigo)
+
+
+@solo_viajeros
+@require_POST
+def responder_reprogramacion(request, codigo):
+    """El viajero acepta o rechaza la nueva fecha que propuso la pyme. Si la rechaza, se cancela con el 100 %."""
+    reserva, rol = _reserva_visible(request, codigo)
+    try:
+        if request.POST.get('accion') == 'aceptar':
+            servicios.aceptar_reprogramacion(reserva, request.user)
+            messages.success(request, 'Listo, tu reserva quedó con la nueva fecha. Le avisamos al lugar.')
+        else:
+            servicios.rechazar_reprogramacion(reserva, request.user)
+            messages.success(request, 'Rechazaste la nueva fecha. La reserva quedó cancelada y el lugar te devolverá el 100 %.')
+    except servicios.NoSePuede as error:
+        messages.error(request, str(error))
     return redirect('reservas:detalle', codigo)
 
 
