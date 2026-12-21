@@ -106,8 +106,10 @@ def buscar_cupon(codigo, modalidad):
     cupon = Cupon.objects.filter(codigo_cupon__iexact=codigo, cupon_activo=True, fecha_hora_inicio_cupon__lte=ahora).filter(
         Q(fecha_hora_fin_cupon__isnull=True) | Q(fecha_hora_fin_cupon__gte=ahora),
     ).first()
-    if cupon is None:
+    if cupon is None or cupon.alcance_cupon == opciones.AlcanceCupon.TODAS_LAS_CABANAS_DE_BIOTOUR:
         return None, 'Ese cupón no existe o ya no está vigente.'
+    if cupon.fecha_hora_aceptacion_pyme is None:  # la pyme todavía no acepta asumir el descuento
+        return None, 'Ese cupón todavía no está activo.'
     if not hasattr(modalidad, 'nombre_unidad'):
         return None, 'Los cupones son para cabañas y espacios, no para actividades.'
     alcance = cupon.alcance_cupon
@@ -116,7 +118,9 @@ def buscar_cupon(codigo, modalidad):
     if alcance == opciones.AlcanceCupon.UNA_SOLA_UNIDAD and cupon.unidad_reservable_id != modalidad.pk:
         return None, 'Ese cupón no sirve para esta cabaña.'
     if cupon.usos_maximos_cupon is not None:
-        usados = cupon.reservas.exclude(estado_reserva=opciones.EstadoReserva.CANCELADA).count()
+        # No cuentan las reservas que nunca se pagaron o que terminaron sin usarse (v11)
+        E = opciones.EstadoReserva
+        usados = cupon.reservas.exclude(estado_reserva__in=(E.CANCELADA, E.EXPIRADA, E.PAGO_RECHAZADO)).count()
         if usados >= cupon.usos_maximos_cupon:
             return None, 'Ese cupón ya se usó todas las veces que permitía.'
     return cupon, None
@@ -130,14 +134,33 @@ class RevisarForm(forms.Form):
     )
 
 
+# Firmas de los tipos de archivo que se aceptan como comprobante (se revisa el contenido, no solo el nombre)
+FIRMAS_COMPROBANTE = (b'%PDF', b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n')
+TAMANO_MAXIMO_COMPROBANTE = 8 * 1024 * 1024
+
+
 class ComprobanteForm(forms.Form):
     comprobante = forms.FileField(label='Comprobante de la transferencia', help_text='Foto o PDF. Puedes sacarle una foto con el celular.')
+    numero_operacion = forms.CharField(
+        label='Número de operación (opcional)', max_length=80, required=False,
+        help_text='Aparece en el comprobante del banco. Ayuda al lugar a encontrar tu transferencia.')
+    titular_transferencia = forms.CharField(
+        label='¿A nombre de quién salió la transferencia? (opcional)', max_length=150, required=False,
+        help_text='Si la hizo otra persona, escribe su nombre.')
 
     def clean_comprobante(self):
         archivo = self.cleaned_data['comprobante']
         nombre = archivo.name.lower()
         if not nombre.endswith(('.jpg', '.jpeg', '.png', '.pdf', '.webp', '.heic')):
             raise forms.ValidationError('El archivo tiene que ser una foto (JPG o PNG) o un PDF.')
+        if archivo.size > TAMANO_MAXIMO_COMPROBANTE:
+            raise forms.ValidationError('El archivo pesa más de 8 MB. Sácale una foto con menos resolución o súbelo como PDF.')
+        inicio = archivo.read(12)
+        archivo.seek(0)
+        es_webp = inicio[:4] == b'RIFF' and inicio[8:12] == b'WEBP'
+        es_heic = inicio[4:8] == b'ftyp'
+        if not (inicio.startswith(FIRMAS_COMPROBANTE) or es_webp or es_heic):
+            raise forms.ValidationError('Ese archivo no parece una foto ni un PDF. Sube el comprobante que te dio el banco.')
         return archivo
 
 

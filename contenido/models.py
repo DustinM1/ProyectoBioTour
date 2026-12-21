@@ -103,6 +103,7 @@ class CampanaDescuento(models.Model):
         campanas = list(cls.objects.filter(
             campana_activa=True, fecha_hora_inicio_campana__lte=ahora, fecha_hora_fin_campana__gte=ahora,
             lugares_en_campana__lugar=lugar,
+            lugares_en_campana__estado_participacion="aceptada",  # equipo B: solo si la pyme aceptó
         ))
         if not campanas:
             return None

@@ -134,7 +134,7 @@ const condicionales=()=>$$('[data-mostrar-si],[data-mostrar-si-no]').forEach(bl=
   let ver=bl.hasAttribute('data-mostrar-si')?c.checked:!c.checked;if(bl.querySelector('.err'))ver=true;bl.hidden=!ver});
 document.addEventListener('change',condicionales);condicionales();
 /* confirmación antes de acciones que no se pueden deshacer (equipo B) */
-document.addEventListener('submit',e=>{const m=e.target.getAttribute('data-confirmar');if(m&&!window.confirm(m))e.preventDefault()});
+document.addEventListener('submit',e=>{const m=(e.submitter&&e.submitter.getAttribute('data-confirmar'))||e.target.getAttribute('data-confirmar');if(m&&!window.confirm(m))e.preventDefault()});/* equipo B: también un botón puede pedir confirmar */
 /* ficha: la modalidad elegida cambia el precio y el botón Reservar */
 const mods=$('#modL');
 if(mods){const upd=()=>{const r=$('input[name=mod]:checked',mods);if(!r)return;$('#fPrice').textContent=r.dataset.precio;$('#fUnidad').textContent=r.dataset.unidad;$('#fMod').textContent=r.dataset.nombre;const go=$('#toStep2');if(go&&r.dataset.url)go.href=r.dataset.url};

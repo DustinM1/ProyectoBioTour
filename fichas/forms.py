@@ -7,13 +7,14 @@ Formularios del panel del emprendedor (equipo B).
 Son ModelForm de Django: cada formulario revisa sus datos y muestra errores en palabras simples.
 """
 from django import forms
+from django.utils import timezone
 
 from catalogos import opciones
 from catalogos.models import Categoria, Comodidad, GrupoTipoServicio, PoliticaCancelacion, TipoServicio
 from cuentas.validadores import normalizar_rut
 
 from .models import (
-    FechaBloqueada, FotoDelLugar, LugarTuristico, ServicioComplementario, ServicioRecreativo, UnidadReservable,
+    CuentaBancaria, FechaBloqueada, FotoDelLugar, LugarTuristico, ServicioComplementario, ServicioRecreativo, UnidadReservable,
 )
 
 HORA = forms.TimeInput(attrs={'type': 'time'}, format='%H:%M')
@@ -47,7 +48,7 @@ class LugarForm(forms.ModelForm):
             'descripcion_lugar': 'Cuenta qué hace especial a tu lugar, en pocas líneas.',
             'sector_lugar': 'Ej.: Ralco, Huicalafquén.',
             'direccion_lugar': 'Solo la ven los viajeros con sesión iniciada.',
-            'whatsapp_lugar': 'Con código de país, sin espacios. Ej.: 56912345678',
+            'whatsapp_lugar': 'Con código de país, sin espacios. Ej.: 56912345678. Es el número de tu pyme: ahí te escriben los viajeros. Si tu pyme es de solo publicidad, escribe al menos el teléfono o el WhatsApp.',
             'latitud_lugar': 'Para el mapa. En Google Maps, mantén presionado tu lugar y copia el primer número. Ej.: -37.6800',
             'longitud_lugar': 'El segundo número. Ej.: -71.7700',
         }
@@ -94,7 +95,7 @@ class UnidadForm(forms.ModelForm):
         help_texts = {
             'nombre_unidad': 'Ej.: Cabaña Los Robles.',
             'tipo_ocupacion': '"Espacio completo": se arrienda entera a un grupo. "Por cupos": cada persona paga su cupo (ej.: camping).',
-            'precio_base_pesos': 'Si es por cupos, es el precio por persona y por noche. Solo números.',
+            'precio_base_pesos': 'Precio final que paga el viajero, con IVA incluido. Si es por cupos, es por persona y por noche. Solo números.',
         }
         widgets = {'hora_ingreso': HORA, 'hora_salida': HORA, 'descripcion_unidad': forms.Textarea(attrs={'rows': 3})}
 
@@ -141,7 +142,7 @@ class ActividadForm(forms.ModelForm):
             'tipo_ocupacion': '"Espacio completo": un solo grupo a la vez. "Por cupos": varias personas comparten la salida.',
             'duracion_minutos': 'Ej.: 120 para dos horas.',
             'hora_fin_operacion': 'La actividad tiene que terminar antes de esta hora.',
-            'precio_base_pesos': 'Si es por cupos, es el precio por persona. Si es espacio completo, el precio del grupo.',
+            'precio_base_pesos': 'Precio final que paga el viajero, con IVA incluido. Si es por cupos, es por persona; si es espacio completo, del grupo.',
             'requisitos_participacion': 'Ej.: edad mínima 12 años, buena condición física.',
         }
         widgets = {
@@ -249,18 +250,22 @@ class AdicionalForm(forms.ModelForm):
 # ---------------------------------------------------------------------------
 
 class PoliticaYPagoForm(forms.ModelForm):
+    """
+    Paso 5: la política de cancelación es del lugar; la cuenta para las transferencias es de la pyme
+    (v11: tabla cuentas_bancarias, una por pyme, la misma para todos sus lugares).
+    """
+    CAMPOS_CUENTA = ['banco_cuenta', 'tipo_cuenta_bancaria', 'numero_cuenta_bancaria', 'titular_cuenta_bancaria', 'rut_titular_cuenta']
+    banco_cuenta = forms.CharField(label='Banco', max_length=80, required=False)
+    tipo_cuenta_bancaria = forms.CharField(label='Tipo de cuenta', max_length=40, required=False,
+                                           help_text='Ej.: Cuenta corriente, Cuenta vista, CuentaRUT.')
+    numero_cuenta_bancaria = forms.CharField(label='Número de cuenta', max_length=35, required=False)
+    titular_cuenta_bancaria = forms.CharField(label='Nombre del titular', max_length=150, required=False)
+    rut_titular_cuenta = forms.CharField(label='RUT del titular', max_length=16, required=False, help_text='Ej.: 12.345.678-5')
+
     class Meta:
         model = LugarTuristico
-        fields = [
-            'politica_cancelacion', 'banco_cuenta', 'tipo_cuenta_bancaria', 'numero_cuenta_bancaria',
-            'titular_cuenta_bancaria', 'rut_titular_cuenta',
-        ]
-        labels = {
-            'politica_cancelacion': 'Política de cancelación', 'banco_cuenta': 'Banco',
-            'tipo_cuenta_bancaria': 'Tipo de cuenta', 'numero_cuenta_bancaria': 'Número de cuenta',
-            'titular_cuenta_bancaria': 'Nombre del titular', 'rut_titular_cuenta': 'RUT del titular',
-        }
-        help_texts = {'tipo_cuenta_bancaria': 'Ej.: Cuenta corriente, Cuenta vista, CuentaRUT.'}
+        fields = ['politica_cancelacion']
+        labels = {'politica_cancelacion': 'Política de cancelación'}
         widgets = {'politica_cancelacion': forms.RadioSelect}
 
     def __init__(self, *args, **kwargs):
@@ -268,10 +273,35 @@ class PoliticaYPagoForm(forms.ModelForm):
         self.fields['politica_cancelacion'].queryset = PoliticaCancelacion.objects.filter(politica_activa=True).prefetch_related('tramos')
         self.fields['politica_cancelacion'].empty_label = None
         self.fields['politica_cancelacion'].required = False
+        cuenta = self.instance.cuenta_bancaria if self.instance.pk else None
+        if cuenta and not self.is_bound:
+            for campo in self.CAMPOS_CUENTA:
+                self.initial[campo] = getattr(cuenta, campo)
 
     def clean_rut_titular_cuenta(self):
         rut = (self.cleaned_data.get('rut_titular_cuenta') or '').strip()
-        return normalizar_rut(rut) if rut else None
+        return normalizar_rut(rut) if rut else ''  # revisa el dígito verificador y lo deja como 12345678-5
+
+    def clean(self):
+        datos = super().clean()
+        llenos = [c for c in self.CAMPOS_CUENTA if datos.get(c)]
+        if llenos and len(llenos) < len(self.CAMPOS_CUENTA):
+            for campo in self.CAMPOS_CUENTA:
+                if not datos.get(campo) and campo not in self.errors:
+                    self.add_error(campo, 'Completa este dato: la cuenta necesita los cinco datos para recibir transferencias.')
+        return datos
+
+    def save(self, commit=True):
+        lugar = super().save(commit=commit)
+        datos = {c: self.cleaned_data.get(c) for c in self.CAMPOS_CUENTA}
+        if commit and all(datos.values()):
+            cuenta = CuentaBancaria.objects.filter(emprendedor_id=lugar.emprendedor_id).first()
+            cambio = cuenta is None or any(getattr(cuenta, c) != v for c, v in datos.items())
+            if cambio:
+                # Una cuenta nueva o modificada queda sin validar (v11). Las reservas ya hechas guardan su propia copia.
+                CuentaBancaria.objects.update_or_create(emprendedor_id=lugar.emprendedor_id, defaults={
+                    **datos, 'cuenta_validada': False, 'fecha_hora_actualizacion_cuenta': timezone.now()})
+        return lugar
 
 
 class FotoForm(forms.ModelForm):
@@ -288,20 +318,28 @@ class FotoForm(forms.ModelForm):
 
 class BloqueoForm(forms.ModelForm):
     que = forms.ChoiceField(label='¿Qué quieres cerrar?')
+    field_order = ['que', 'fecha_inicio_bloqueo', 'fecha_fin_bloqueo', 'hora_inicio_bloqueo', 'hora_fin_bloqueo', 'motivo_bloqueo']
 
     class Meta:
         model = FechaBloqueada
-        fields = ['fecha_inicio_bloqueo', 'fecha_fin_bloqueo', 'motivo_bloqueo']
-        labels = {'fecha_inicio_bloqueo': 'Desde', 'fecha_fin_bloqueo': 'Hasta (incluido)', 'motivo_bloqueo': 'Motivo'}
-        help_texts = {'motivo_bloqueo': 'Ej.: mantención, uso familiar. Solo lo ves tú.'}
-        widgets = {'fecha_inicio_bloqueo': FECHA, 'fecha_fin_bloqueo': FECHA}
+        fields = ['fecha_inicio_bloqueo', 'fecha_fin_bloqueo', 'hora_inicio_bloqueo', 'hora_fin_bloqueo', 'motivo_bloqueo']
+        labels = {'fecha_inicio_bloqueo': 'Desde', 'fecha_fin_bloqueo': 'Hasta (incluido)',
+                  'hora_inicio_bloqueo': 'Desde la hora (opcional)', 'hora_fin_bloqueo': 'Hasta la hora (opcional)',
+                  'motivo_bloqueo': 'Motivo'}
+        help_texts = {
+            'motivo_bloqueo': 'Ej.: mantención, uso familiar. Solo lo ves tú.',
+            'hora_inicio_bloqueo': 'Solo para actividades. Déjalo vacío para cerrar el día completo. Ej.: 10:00',
+            'hora_fin_bloqueo': 'Ej.: 12:00. El resto del día se puede seguir reservando.',
+        }
+        widgets = {'fecha_inicio_bloqueo': FECHA, 'fecha_fin_bloqueo': FECHA,
+                   'hora_inicio_bloqueo': HORA, 'hora_fin_bloqueo': HORA}
 
     def __init__(self, *args, emprendedor=None, **kwargs):
         super().__init__(*args, **kwargs)
         opciones_que = []
         for lugar in emprendedor.lugares.prefetch_related('unidades', 'actividades'):
             grupo = [(f'u{u.pk}', u.nombre_unidad) for u in lugar.unidades.all()]
-            grupo += [(f'a{a.pk}', a.nombre_servicio_recreativo) for a in lugar.actividades.all()]
+            grupo += [(f'a{a.pk}', f'{a.nombre_servicio_recreativo} (actividad)') for a in lugar.actividades.all()]
             if grupo:
                 opciones_que.append((lugar.nombre_lugar, grupo))
         self.fields['que'].choices = opciones_que
@@ -312,6 +350,17 @@ class BloqueoForm(forms.ModelForm):
         inicio, fin = datos.get('fecha_inicio_bloqueo'), datos.get('fecha_fin_bloqueo')
         if inicio and fin and fin < inicio:
             self.add_error('fecha_fin_bloqueo', 'La fecha "Hasta" no puede ser anterior a "Desde".')
+        # Cierre por horas (equipo B): las dos horas, en una actividad, y el término después del inicio
+        h_inicio, h_fin = datos.get('hora_inicio_bloqueo'), datos.get('hora_fin_bloqueo')
+        if h_inicio or h_fin:
+            if not (h_inicio and h_fin):
+                self.add_error('hora_fin_bloqueo' if h_inicio else 'hora_inicio_bloqueo',
+                               'Escribe las dos horas, o deja las dos vacías para cerrar el día completo.')
+            elif h_fin <= h_inicio:
+                self.add_error('hora_fin_bloqueo', 'La hora "Hasta" tiene que ser después de la hora "Desde".')
+            if not str(datos.get('que', '')).startswith('a'):
+                self.add_error('hora_inicio_bloqueo', 'Las cabañas y espacios se cierran por días completos. '
+                                                      'Las horas son solo para actividades.')
         return datos
 
 
@@ -320,6 +369,46 @@ class MotivoForm(forms.Form):
         label='Motivo', widget=forms.Textarea(attrs={'rows': 3}),
         error_messages={'required': 'Escribe el motivo. El viajero lo va a ver.'},
     )
+
+
+class ObservarPagoForm(forms.Form):
+    nota = forms.CharField(
+        label='¿Qué pasó con el pago?', widget=forms.Textarea(attrs={'rows': 3}),
+        help_text='Ej.: "Todavía no me llega la transferencia" o "el monto no calza". El viajero lo va a ver.',
+        error_messages={'required': 'Cuéntale al viajero qué pasó con el pago.'},
+    )
+
+
+class ReprogramarForm(forms.Form):
+    """La pyme propone otra fecha. Una cabaña se mueve con las mismas noches; una actividad, al mismo número de personas."""
+    nueva_fecha_llegada = forms.DateField(label='Nueva llegada', required=False, widget=FECHA)
+    nueva_fecha_salida = forms.DateField(label='Nueva salida', required=False, widget=FECHA)
+    nueva_fecha_actividad = forms.DateField(label='Nuevo día', required=False, widget=FECHA)
+    nueva_hora_inicio_actividad = forms.TypedChoiceField(label='Nueva hora', required=False, coerce=str, empty_value='')
+    motivo = forms.CharField(label='¿Por qué propones otra fecha?', widget=forms.Textarea(attrs={'rows': 3}),
+                             help_text='Ej.: "Se cortó el camino por la lluvia". El viajero lo va a ver.',
+                             error_messages={'required': 'Cuéntale al viajero por qué propones otra fecha.'})
+
+    def __init__(self, *args, reserva=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if reserva is not None and reserva.es_de_unidad:
+            for campo in ('nueva_fecha_actividad', 'nueva_hora_inicio_actividad'):
+                del self.fields[campo]
+            noches = (reserva.fecha_salida - reserva.fecha_llegada).days
+            self.fields['nueva_fecha_salida'].help_text = f'Tienen que ser {noches} noche{"s" if noches != 1 else ""}, igual que la reserva.'
+        elif reserva is not None:
+            from reservas.reglas import horas_de_inicio_validas
+            for campo in ('nueva_fecha_llegada', 'nueva_fecha_salida'):
+                del self.fields[campo]
+            self.fields['nueva_hora_inicio_actividad'].choices = [('', 'Elige la hora')] + [
+                (h.strftime('%H:%M'), h.strftime('%H:%M')) for h in horas_de_inicio_validas(reserva.servicio_recreativo)]
+
+    def hora(self):
+        valor = self.cleaned_data.get('nueva_hora_inicio_actividad')
+        if not valor:
+            return None
+        import datetime
+        return datetime.datetime.strptime(valor, '%H:%M').time()
 
 
 class DevolucionForm(forms.Form):

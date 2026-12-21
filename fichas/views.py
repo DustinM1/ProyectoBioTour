@@ -21,13 +21,17 @@ from django.views.decorators.http import require_POST
 
 from catalogos import opciones
 from cuentas.decoradores import solo_emprendedores
-from reservas import servicios
+from cuentas.avisos import crear_aviso
+from reservas import plazos, servicios
+
+from . import promociones
 from reservas.forms import EvaluacionForm, RespuestaForm
 from reservas.models import Evaluacion, Reserva
 from reservas.reglas import ESTADOS_QUE_OCUPAN
 
 from .forms import (
-    ActividadForm, AdicionalForm, BloqueoForm, DevolucionForm, FotoForm, LugarForm, MotivoForm, PoliticaYPagoForm,
+    ActividadForm, AdicionalForm, BloqueoForm, DevolucionForm, FotoForm, LugarForm, MotivoForm, ObservarPagoForm, PoliticaYPagoForm,
+    ReprogramarForm,
     SolicitudVolverForm, UnidadForm,
 )
 from .models import (
@@ -66,8 +70,15 @@ def requisitos_publicar(lugar):
     if not lugar.fotos.exists():
         faltan.append('Sube al menos una foto.')
     emprendedor = lugar.emprendedor
+    if not emprendedor.esta_formalizado and not (lugar.whatsapp_lugar or lugar.telefono_lugar):
+        # Solo publicidad: el viajero contacta directo a la pyme, no a BioTour (regla 17)
+        faltan.append('Escribe el teléfono o el WhatsApp del lugar (paso 1). Sin reservas por la página, es la única forma en que los viajeros te contactan.')
     if not emprendedor.esta_formalizado and not emprendedor.publicidad_autorizada:
         faltan.append('BioTour todavía no autoriza la publicidad de tu pyme. Escríbenos por WhatsApp.')
+    elif not emprendedor.esta_formalizado:
+        from reservas.models import ConfiguracionReservas
+        if not ConfiguracionReservas.obtener().publicaciones_informativas_habilitadas:
+            faltan.append('Por ahora BioTour no está publicando pymes sin formalizar. Escríbenos por WhatsApp para formalizarte con BioTour Emprende.')
     if not emprendedor.acceso_vigente:
         faltan.append('Tu plan no está vigente. Revisa "Mi plan".')
     return faltan
@@ -119,11 +130,25 @@ def panel(request):
         lugar.faltan_publicar = requisitos_publicar(lugar)
     reservas = Reserva.objects.filter(lugar__emprendedor=emprendedor).select_related('viajero', 'unidad_reservable', 'servicio_recreativo', 'lugar')
     hoy = timezone.localdate()
+    # Plazos de los términos para prestadores (punto 12): revisar comprobantes y devolver en 3 días hábiles
+    por_confirmar = list(reservas.filter(estado_reserva=E.PENDIENTE_CONFIRMACION))
+    for r in por_confirmar:
+        r.horas_esperando = plazos.horas_esperando_comprobante(r)
+    devoluciones = list(reservas.filter(estado_reserva=E.CANCELADA, monto_devolucion_pesos__gt=0, fecha_hora_devolucion__isnull=True))
+    for r in devoluciones:
+        r.texto_plazo, r.urgencia = plazos.texto_plazo_devolucion(r, hoy)
+    from .calidad import calificacion_de, estado_de_permanencia
+    promedio, total_evaluaciones, _ = calificacion_de(emprendedor)
     return render(request, 'fichas/panel.html', {
         'emprendedor': emprendedor,
         'lugares': lugares,
-        'por_confirmar': reservas.filter(estado_reserva=E.PENDIENTE_CONFIRMACION),
-        'devoluciones': reservas.filter(estado_reserva=E.CANCELADA, monto_devolucion_pesos__gt=0, fecha_hora_devolucion__isnull=True),
+        'promedio': promedio, 'total_evaluaciones': total_evaluaciones,
+        'permanencia': estado_de_permanencia(promedio, total_evaluaciones),
+        'por_confirmar': por_confirmar,
+        'devoluciones': devoluciones,
+        'esperando_viajero': reservas.filter(estado_reserva=E.PAGO_OBSERVADO),
+        'promociones_pendientes': promociones.pendientes(emprendedor),
+        'reprogramaciones': reservas.filter(reprogramaciones__estado_reprogramacion=opciones.EstadoReprogramacion.PENDIENTE).distinct(),
         'proximas': reservas.filter(estado_reserva=E.ACEPTADA).filter(
             Q(fecha_llegada__gte=hoy) | Q(fecha_actividad__gte=hoy),
         ).order_by('fecha_llegada', 'fecha_actividad')[:5],
@@ -445,8 +470,63 @@ def _accion_reserva(request, codigo, funcion, *argumentos, exito):
 @solo_emprendedores
 @require_POST
 def aceptar_reserva(request, codigo):
-    return _accion_reserva(request, codigo, servicios.aceptar, request.user,
-                           exito='Reserva aceptada. El viajero ya puede ver su voucher.')
+    reserva = _mi_reserva(request, codigo)
+    try:
+        correo_enviado = servicios.aceptar(reserva, request.user)
+        messages.success(request, 'Reserva aceptada. El viajero ya puede ver su voucher y se lo enviamos por correo.')
+        if not correo_enviado:
+            messages.warning(request, 'No pudimos enviarle el voucher por correo, pero el viajero ya lo ve en su cuenta de BioTour.')
+    except servicios.NoSePuede as error:
+        messages.error(request, str(error))
+    return redirect('reservas:detalle', codigo)
+
+
+@solo_emprendedores
+@require_POST
+def observar_pago(request, codigo):
+    """"No recibí el pago" / "el comprobante no calza": el viajero debe subir otro comprobante (v11: pago_observado)."""
+    form = ObservarPagoForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, 'Cuéntale al viajero qué pasó con el pago.')
+        return redirect('reservas:detalle', codigo)
+    reserva = _mi_reserva(request, codigo)
+    accion = request.POST.get('accion')
+    try:
+        if accion == 'rechazar':
+            servicios.rechazar_pago(reserva, request.user, form.cleaned_data['nota'])
+            messages.success(request, 'Rechazaste el pago. La reserva terminó y esas fechas quedaron libres. Le avisamos al viajero.')
+        else:
+            servicios.observar_pago(reserva, request.user, form.cleaned_data['nota'])
+            messages.success(request, 'Le pedimos al viajero que revise su pago y suba otro comprobante. Las fechas siguen apartadas.')
+    except servicios.NoSePuede as error:
+        messages.error(request, str(error))
+    return redirect('reservas:detalle', codigo)
+
+
+@solo_emprendedores
+@require_POST
+def proponer_reprogramacion(request, codigo):
+    reserva = _mi_reserva(request, codigo)
+    form = ReprogramarForm(request.POST, reserva=reserva, prefix='rp')  # mismo prefijo que en el detalle
+    if not form.is_valid():
+        messages.error(request, 'Revisa la nueva fecha: ' + ' '.join(e for errores in form.errors.values() for e in errores))
+        return redirect('reservas:detalle', codigo)
+    datos = form.cleaned_data
+    try:
+        servicios.proponer_reprogramacion(
+            reserva, request.user, datos['motivo'], llegada=datos.get('nueva_fecha_llegada'), salida=datos.get('nueva_fecha_salida'),
+            fecha=datos.get('nueva_fecha_actividad'), hora=form.hora())
+        messages.success(request, 'Le enviamos tu propuesta al viajero. Mientras responde, la reserva sigue con su fecha original.')
+    except servicios.NoSePuede as error:
+        messages.error(request, str(error))
+    return redirect('reservas:detalle', codigo)
+
+
+@solo_emprendedores
+@require_POST
+def anular_reprogramacion(request, codigo):
+    return _accion_reserva(request, codigo, servicios.anular_reprogramacion, request.user,
+                           exito='Retiraste la propuesta. La reserva sigue con su fecha original.')
 
 
 @solo_emprendedores
@@ -531,13 +611,29 @@ def bloqueos(request):
             bloqueo.servicio_recreativo = get_object_or_404(ServicioRecreativo, pk=que[1:], lugar__emprendedor=emprendedor)
             choques = Reserva.objects.filter(servicio_recreativo=bloqueo.servicio_recreativo, estado_reserva__in=ESTADOS_QUE_OCUPAN,
                                              fecha_actividad__gte=inicio, fecha_actividad__lte=fin)
-        if choques.exists():
+            if bloqueo.es_por_horas:  # solo chocan las reservas que se topan con esas horas
+                choques = choques.filter(hora_inicio_actividad__lt=bloqueo.hora_fin_bloqueo,
+                                         hora_fin_actividad__gt=bloqueo.hora_inicio_bloqueo)
+        filtro_recurso = ({'unidad_reservable': bloqueo.unidad_reservable} if bloqueo.unidad_reservable_id
+                          else {'servicio_recreativo': bloqueo.servicio_recreativo})
+        ya_cerradas = FechaBloqueada.objects.filter(fecha_inicio_bloqueo__lte=fin, fecha_fin_bloqueo__gte=inicio, **filtro_recurso)
+        if bloqueo.es_por_horas:  # se repite si ya está cerrado el día completo o en horas que se topan
+            ya_cerradas = ya_cerradas.filter(Q(hora_inicio_bloqueo__isnull=True) | Q(
+                hora_inicio_bloqueo__lt=bloqueo.hora_fin_bloqueo, hora_fin_bloqueo__gt=bloqueo.hora_inicio_bloqueo))
+        else:
+            ya_cerradas = ya_cerradas.filter(hora_inicio_bloqueo__isnull=True)
+        if ya_cerradas.exists():
+            form.add_error(None, 'Eso ya estaba cerrado (o una parte). Revisa la lista "Fechas cerradas desde hoy".')
+        elif choques.exists():
             # Antes se podían cerrar fechas que ya tenían reservas: la reserva quedaba sobre un día "cerrado".
             codigos = ', '.join(choques.values_list('codigo_reserva', flat=True)[:5])
             form.add_error(None, f'Esas fechas ya tienen reservas ({codigos}). Si necesitas cerrarlas, primero cancela esas reservas.')
         else:
             bloqueo.save()
-            messages.success(request, 'Las fechas quedaron cerradas. Nadie puede reservar en esos días.')
+            if bloqueo.es_por_horas:
+                messages.success(request, f'Quedó cerrada {bloqueo.texto_horas}. El resto del día se puede seguir reservando.')
+            else:
+                messages.success(request, 'Las fechas quedaron cerradas. Nadie puede reservar en esos días.')
             return redirect('fichas:bloqueos')
     lista = FechaBloqueada.objects.filter(
         Q(unidad_reservable__lugar__emprendedor=emprendedor) | Q(servicio_recreativo__lugar__emprendedor=emprendedor),
@@ -571,6 +667,8 @@ def calendario(request):
         recursos += [(f'a{a.pk}', f'{lugar} · {a.nombre_servicio_recreativo}', a) for a in lugar.actividades.all()]
     if not recursos:
         return render(request, 'fichas/calendario.html', {'recursos': []})
+    if request.GET.get('vista') == 'semana':
+        return _calendario_semana(request, recursos)
     clave = request.GET.get('ver') or recursos[0][0]
     elegido = next((r for r in recursos if r[0] == clave), recursos[0])
     hoy = timezone.localdate()
@@ -592,9 +690,13 @@ def calendario(request):
     dias = {}
     for n in range(1, ultimo.day + 1):
         dia = primero.replace(day=n)
-        info = {'fecha': dia, 'estado': 'libre', 'texto': 'Libre', 'reservas': []}
-        if any(b.fecha_inicio_bloqueo <= dia <= b.fecha_fin_bloqueo for b in cerrados):
-            info.update(estado='cerrado', texto='Cerrado')
+        info = {'fecha': dia, 'estado': 'libre', 'texto': 'Libre', 'reservas': [], 'horas_cerradas': []}
+        for b in cerrados:
+            if b.fecha_inicio_bloqueo <= dia <= b.fecha_fin_bloqueo:
+                if b.es_por_horas:
+                    info['horas_cerradas'].append(b.texto_horas)  # cierre de unas horas: el día sigue abierto
+                else:
+                    info.update(estado='cerrado', texto='Cerrado')
         for r in reservas:
             ocupa = (r.fecha_llegada <= dia < r.fecha_salida) if es_unidad else r.fecha_actividad == dia
             if ocupa:
@@ -613,6 +715,64 @@ def calendario(request):
     })
 
 
+def _calendario_semana(request, recursos):
+    """
+    Vista por semana (aporte de Seba, equipo B): arriba las llegadas, salidas y actividades de hoy,
+    y abajo una tabla con los 7 días de la semana y todas las cabañas y actividades de la pyme.
+    """
+    hoy = timezone.localdate()
+    try:
+        inicio = datetime.date.fromisoformat(request.GET.get('semana', ''))
+    except ValueError:
+        inicio = hoy
+    inicio -= datetime.timedelta(days=inicio.weekday())  # parte el lunes
+    dias = [inicio + datetime.timedelta(days=n) for n in range(7)]
+    fin = dias[-1]
+    unidades = [r[2] for r in recursos if r[0].startswith('u')]
+    actividades = [r[2] for r in recursos if r[0].startswith('a')]
+    reservas = list(Reserva.objects.filter(estado_reserva__in=ESTADOS_QUE_OCUPAN).filter(
+        Q(unidad_reservable__in=unidades, fecha_llegada__lte=fin, fecha_salida__gt=inicio)
+        | Q(servicio_recreativo__in=actividades, fecha_actividad__gte=inicio, fecha_actividad__lte=fin)
+        | Q(unidad_reservable__in=unidades, fecha_salida=hoy)
+    ).select_related('viajero', 'unidad_reservable', 'servicio_recreativo').order_by('hora_inicio_actividad'))
+    cierres = list(FechaBloqueada.objects.filter(
+        Q(unidad_reservable__in=unidades) | Q(servicio_recreativo__in=actividades),
+        fecha_inicio_bloqueo__lte=fin, fecha_fin_bloqueo__gte=inicio,
+    ))
+    filas = []
+    for clave, nombre, recurso in recursos:
+        es_unidad = clave.startswith('u')
+        celdas = []
+        for dia in dias:
+            if es_unidad:
+                del_dia = [r for r in reservas if r.unidad_reservable_id == recurso.pk and r.fecha_llegada <= dia < r.fecha_salida]
+                cierre = [b for b in cierres if b.unidad_reservable_id == recurso.pk and b.fecha_inicio_bloqueo <= dia <= b.fecha_fin_bloqueo]
+            else:
+                del_dia = [r for r in reservas if r.servicio_recreativo_id == recurso.pk and r.fecha_actividad == dia]
+                cierre = [b for b in cierres if b.servicio_recreativo_id == recurso.pk and b.fecha_inicio_bloqueo <= dia <= b.fecha_fin_bloqueo]
+            dia_completo = any(not b.es_por_horas for b in cierre)
+            if dia_completo:
+                estado, texto = 'cerrado', 'Cerrado'
+            elif del_dia:
+                personas = sum(r.total_personas for r in del_dia)
+                estado = 'reservado'
+                texto = (f'{len(del_dia)} reserva{"s" if len(del_dia) > 1 else ""}' if es_unidad
+                         else f'{personas} de {recurso.capacidad_personas} cupos')
+            else:
+                estado, texto = 'libre', 'Libre'
+            celdas.append({'fecha': dia, 'estado': estado, 'texto': texto, 'reservas': del_dia,
+                           'horas_cerradas': [b.texto_horas for b in cierre if b.es_por_horas]})
+        filas.append({'nombre': nombre, 'celdas': celdas})
+    hoy_llegan = [r for r in reservas if r.unidad_reservable_id and r.fecha_llegada == hoy]
+    hoy_salen = [r for r in reservas if r.unidad_reservable_id and r.fecha_salida == hoy]
+    hoy_actividades = [r for r in reservas if r.servicio_recreativo_id and r.fecha_actividad == hoy]
+    return render(request, 'fichas/calendario_semana.html', {
+        'dias': dias, 'filas': filas, 'hoy': hoy, 'inicio': inicio, 'fin': fin,
+        'anterior': (inicio - datetime.timedelta(days=7)).isoformat(), 'siguiente': (inicio + datetime.timedelta(days=7)).isoformat(),
+        'hoy_llegan': hoy_llegan, 'hoy_salen': hoy_salen, 'hoy_actividades': hoy_actividades,
+    })
+
+
 # ---------------------------------------------------------------------------
 # Integrante 4: evaluaciones de mis lugares y respuesta pública (regla 24)
 # ---------------------------------------------------------------------------
@@ -624,7 +784,47 @@ def evaluaciones(request):
         reserva__lugar__emprendedor=emprendedor, tipo_evaluacion=opciones.TipoEvaluacion.VIAJERO_A_LUGAR,
         estado_evaluacion=opciones.EstadoEvaluacion.PUBLICADA,
     ).select_related('reserva__lugar', 'reserva__viajero').prefetch_related('calificaciones__criterio_evaluacion').order_by('-fecha_hora_evaluacion')
+    lista = list(lista)
+    for e in lista:
+        e.reporte_pendiente = evaluacion_reporte_pendiente(e)
     return render(request, 'fichas/evaluaciones.html', {'evaluaciones': lista, 'form': RespuestaForm()})
+
+
+@solo_emprendedores
+@require_POST
+def reportar_evaluacion(request, id_evaluacion):
+    """
+    La pyme pide a BioTour revisar una evaluación que cree falsa, ofensiva o contraria a los términos
+    (prestadores 15.5, viajeros 24.4). La evaluación sigue publicada mientras se revisa: una opinión
+    negativa no es, por sí sola, motivo para retirarla.
+    """
+    evaluacion = get_object_or_404(
+        Evaluacion, pk=id_evaluacion, reserva__lugar__emprendedor=_emprendedor(request),
+        tipo_evaluacion=opciones.TipoEvaluacion.VIAJERO_A_LUGAR, estado_evaluacion=opciones.EstadoEvaluacion.PUBLICADA,
+    )
+    motivo = request.POST.get('motivo', '').strip()
+    if evaluacion_reporte_pendiente(evaluacion):
+        messages.error(request, 'Ya pediste revisar esta evaluación. BioTour te avisará cuando la revise.')
+    elif len(motivo) < 10:
+        messages.error(request, 'Cuéntale a BioTour por qué crees que esta evaluación no cumple los términos (al menos una frase).')
+    else:
+        evaluacion.motivo_reporte_evaluacion = motivo
+        evaluacion.fecha_hora_reporte_evaluacion = timezone.now()
+        evaluacion.save(update_fields=['motivo_reporte_evaluacion', 'fecha_hora_reporte_evaluacion'])
+        from cuentas.models import Usuario
+        for administradora in Usuario.objects.filter(rol_usuario=opciones.RolUsuario.ADMINISTRADORA, estado_cuenta=opciones.EstadoCuenta.ACTIVA):
+            crear_aviso(administradora, 'evaluacion_reportada',
+                        f'{evaluacion.reserva.lugar} pidió revisar una evaluación de {evaluacion.estrellas_generales} estrellas. Motivo: {motivo}',
+                        lugar=evaluacion.reserva.lugar)
+        messages.success(request, 'Enviamos tu solicitud a BioTour. La evaluación sigue visible mientras la revisan.')
+    return redirect('fichas:evaluaciones')
+
+
+def evaluacion_reporte_pendiente(evaluacion):
+    """Reportada y todavía sin revisar (la revisión del reporte deja una fecha posterior al reporte)."""
+    return bool(evaluacion.fecha_hora_reporte_evaluacion and (
+        evaluacion.fecha_hora_revision_evaluacion is None
+        or evaluacion.fecha_hora_revision_evaluacion < evaluacion.fecha_hora_reporte_evaluacion))
 
 
 @solo_emprendedores
@@ -677,3 +877,69 @@ def pedir_volver(request, id_lugar):
                 ArchivoSolicitudReincorporacion.objects.create(solicitud_reincorporacion=solicitud, archivo_adjunto=datos['archivo'])
             messages.success(request, f'Solicitud enviada. BioTour te responde a más tardar el {solicitud.fecha_limite_respuesta:%d-%m-%Y}.')
     return redirect('fichas:politica', lugar.pk)
+
+
+# ---------------------------------------------------------------------------
+# Campañas y cupones (equipo B): el descuento sale de lo que recibe la pyme, así que ella decide
+# ---------------------------------------------------------------------------
+
+def _avisar_administradoras(texto):
+    from cuentas.models import Usuario
+    for admin in Usuario.objects.filter(rol_usuario=opciones.RolUsuario.ADMINISTRADORA, estado_cuenta=opciones.EstadoCuenta.ACTIVA):
+        crear_aviso(admin, 'respuesta_promocion', texto)
+
+
+@solo_emprendedores
+def campanas_y_cupones(request):
+    emprendedor = _emprendedor(request)
+    return render(request, 'fichas/promociones.html', {
+        'campanas': promociones.campanas_para(emprendedor),
+        'cupones': promociones.cupones_para(emprendedor),
+        'puede_sumarse': bool(promociones.lugares_que_pueden_sumarse(emprendedor)),
+    })
+
+
+@solo_emprendedores
+@require_POST
+def participar_campana(request, id_campana, id_lugar):
+    """accion = sumar (o aceptar la invitación) | salir."""
+    from gestion.models import LugarEnCampana
+    emprendedor = _emprendedor(request)
+    lugar = next((l for l in promociones.lugares_que_pueden_sumarse(emprendedor) if l.pk == id_lugar), None)
+    campana = promociones.campanas_abiertas().filter(pk=id_campana).first()
+    if lugar is None or campana is None:
+        raise Http404
+    P = opciones.ParticipacionCampana
+    if request.POST.get('accion') == 'salir':
+        LugarEnCampana.objects.filter(campana_descuento=campana, lugar=lugar).delete()
+        messages.success(request, f'{lugar} salió de la campaña {campana}. Las reservas que ya se hicieron mantienen su precio.')
+        _avisar_administradoras(f'{lugar} salió de la campaña {campana}.')
+    else:
+        LugarEnCampana.objects.update_or_create(
+            campana_descuento=campana, lugar=lugar,
+            defaults={'estado_participacion': P.ACEPTADA, 'fecha_hora_respuesta_pyme': timezone.now()})
+        messages.success(request, f'{lugar} está en la campaña {campana}. Mientras dure, se muestra con la etiqueta {campana.etiqueta} y en Ofertas.')
+        _avisar_administradoras(f'{lugar} se sumó a la campaña {campana} ({campana.etiqueta}).')
+    return redirect('fichas:campanas_y_cupones')
+
+
+@solo_emprendedores
+@require_POST
+def responder_cupon(request, id_cupon):
+    """accion = aceptar | rechazar. Rechazar desactiva el cupón y le avisa a la administradora."""
+    emprendedor = _emprendedor(request)
+    cupon = next((c for c in promociones.cupones_para(emprendedor) if c.pk == id_cupon), None)
+    if cupon is None:
+        raise Http404
+    if request.POST.get('accion') == 'rechazar':
+        cupon.cupon_activo = False
+        cupon.fecha_hora_aceptacion_pyme = None
+        cupon.save(update_fields=['cupon_activo', 'fecha_hora_aceptacion_pyme'])
+        messages.success(request, f'No aceptaste el cupón {cupon}. Quedó desactivado y le avisamos a BioTour.')
+        _avisar_administradoras(f'{emprendedor} no aceptó el cupón {cupon} ({cupon.etiqueta}); quedó desactivado.')
+    else:
+        cupon.fecha_hora_aceptacion_pyme = timezone.now()
+        cupon.save(update_fields=['fecha_hora_aceptacion_pyme'])
+        messages.success(request, f'Aceptaste el cupón {cupon}. Ya funciona para los viajeros que lo escriban al reservar.')
+        _avisar_administradoras(f'{emprendedor} aceptó el cupón {cupon} ({cupon.etiqueta}).')
+    return redirect('fichas:campanas_y_cupones')

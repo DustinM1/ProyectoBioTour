@@ -5,6 +5,7 @@
   {% include "fichas/_menu.html" %}
   <h1>Calendario</h1>
   {% if recursos %}
+  <p class="cal-vistas"><span class="btn b-solid b-pill" aria-current="page">Por mes</span> <a class="btn b-line b-pill" href="?vista=semana">Por semana</a></p>
   <form method="get" class="box filtros-emp">
     <label class="field" style="flex:1;min-width:240px"><span>Ver</span><select name="ver" onchange="this.form.submit()">{% for clave, nombre, x in recursos %}<option value="{{ clave }}" {% if clave == elegido.0 %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
     <input type="hidden" name="mes" value="{{ primero.year }}-{{ primero.month }}">
@@ -20,7 +21,7 @@
     <thead><tr><th>Lunes</th><th>Martes</th><th>Miércoles</th><th>Jueves</th><th>Viernes</th><th>Sábado</th><th>Domingo</th></tr></thead>
     <tbody>
     {% for semana in semanas %}<tr>{% for d in semana %}
-      {% if d %}<td class="cd {{ d.estado }}{% if d.fecha == hoy %} hoy{% endif %}"><b>{{ d.fecha.day }}</b><span>{{ d.texto }}</span>
+      {% if d %}<td class="cd {{ d.estado }}{% if d.fecha == hoy %} hoy{% endif %}"><b>{{ d.fecha.day }}</b><span>{{ d.texto }}</span>{% for h in d.horas_cerradas %}<span>Cerrado {{ h }}</span>{% endfor %}
         {% for r in d.reservas %}<a href="{% url 'reservas:detalle' r.codigo_reserva %}">{{ r.codigo_reserva }}</a>{% endfor %}</td>
       {% else %}<td class="vacio-c"></td>{% endif %}
     {% endfor %}</tr>{% endfor %}

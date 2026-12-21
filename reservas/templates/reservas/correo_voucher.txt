@@ -1,0 +1,22 @@
+{% load biotour %}{% autoescape off %}Hola {{ reserva.viajero.nombre_viajero }}:
+
+¡{{ reserva.lugar.nombre_lugar }} aceptó tu reserva! Este es el resumen:
+
+Código de reserva: {{ reserva.codigo_reserva }}
+Lugar: {{ reserva.lugar.nombre_lugar }} ({{ reserva.lugar.comuna }})
+Qué reservaste: {{ opcion }}
+{% if reserva.es_de_unidad %}Llegada: {{ reserva.fecha_llegada|date:"l j \d\e F \d\e Y" }}, desde las {{ reserva.hora_ingreso_reserva|time:"H:i" }}
+Salida: {{ reserva.fecha_salida|date:"l j \d\e F \d\e Y" }}, hasta las {{ reserva.hora_salida_reserva|time:"H:i" }}
+{% else %}Día: {{ reserva.fecha_actividad|date:"l j \d\e F \d\e Y" }}
+Horario: de {{ reserva.hora_inicio_actividad|time:"H:i" }} a {{ reserva.hora_fin_actividad|time:"H:i" }}
+{% endif %}Personas: {{ reserva.cantidad_adultos }} adulto{{ reserva.cantidad_adultos|pluralize }}{% if reserva.cantidad_ninos %} y {{ reserva.cantidad_ninos }} niño{{ reserva.cantidad_ninos|pluralize }}{% endif %}
+Total: {{ reserva.precio_total_pesos|pesos }}
+
+Tu voucher está en este enlace. Ingresa con tu cuenta de BioTour para verlo o imprimirlo:
+{{ enlace }}
+
+Ahí también están los datos de contacto del lugar y la política de cancelación de tu reserva.
+Este voucher no es un documento tributario.
+
+Equipo BioTour
+{% endautoescape %}

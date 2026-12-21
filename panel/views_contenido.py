@@ -86,6 +86,7 @@ SECCIONES = {
         "columnas": [
             ("Código", "codigo_cupon"), ("Tipo", "get_tipo_descuento_display"), ("Valor", "valor_descuento"),
             ("Sirve para", "get_alcance_cupon_display"), ("Hasta", "fecha_hora_fin_cupon"), ("Activo", "cupon_activo"),
+            ("Aceptado por la pyme", "aceptado_por_la_pyme"),
         ],
     },
     "comunas": {
@@ -123,7 +124,7 @@ def _seccion(nombre):
 
 def _valor(objeto, atributo):
     if atributo == "total_lugares":
-        return objeto.lugares_en_campana.count()
+        return objeto.lugares_en_campana.filter(estado_participacion="aceptada").count()  # equipo B: los que aceptaron
     valor = getattr(objeto, atributo)
     return valor() if callable(valor) else valor  # Ej.: get_tipo_descuento_display()
 
@@ -165,6 +166,8 @@ def editar(request, seccion, id_objeto=None):
             guardado.save()
             if hasattr(formulario, "guardar_lugares"):
                 formulario.guardar_lugares(guardado)
+            if hasattr(formulario, "despues_de_guardar"):  # equipo B: avisos a la pyme (cupones)
+                formulario.despues_de_guardar(guardado, nuevo)
             registrar_accion(
                 request.user,
                 f"{'creó' if nuevo else 'editó'}: {guardado}",

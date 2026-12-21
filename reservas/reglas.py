@@ -16,6 +16,7 @@ from catalogos import opciones
 ESTADOS_QUE_OCUPAN = (
     opciones.EstadoReserva.ESPERANDO_PAGO,
     opciones.EstadoReserva.PENDIENTE_CONFIRMACION,
+    opciones.EstadoReserva.PAGO_OBSERVADO,   # mientras el viajero corrige el comprobante, las fechas siguen apartadas
     opciones.EstadoReserva.ACEPTADA,
 )
 
@@ -122,13 +123,18 @@ def unidad_disponible(unidad, fecha_llegada, fecha_salida, personas=1, excluir_r
 def cupos_disponibles_actividad(actividad, fecha, hora_inicio, excluir_reserva=None):
     """
     Regla 20, actividades. Cuántas personas más caben ese día a esa hora.
-    - Bloqueo de la actividad ese día: 0.
+    - Bloqueo de la actividad el día completo: 0. Cierre por horas que se topa con ese horario: 0.
     - Por cupos: capacidad menos las personas de las reservas con la misma fecha y hora de inicio.
     - Ocupación completa: 0 si otra reserva se topa en horario; si no, la capacidad.
     """
     from .models import Reserva
-    if _bloqueos_que_cruzan({'servicio_recreativo': actividad}, fecha, fecha).exists():
-        return 0
+    bloqueos = _bloqueos_que_cruzan({'servicio_recreativo': actividad}, fecha, fecha)
+    if bloqueos.filter(hora_inicio_bloqueo__isnull=True).exists():
+        return 0  # cerrada el día completo
+    fin_pedido = actividad.hora_termino(hora_inicio)
+    for b in bloqueos.filter(hora_inicio_bloqueo__isnull=False):
+        if _se_cruzan(hora_inicio, fin_pedido, b.hora_inicio_bloqueo, b.hora_fin_bloqueo):
+            return 0  # cerrada justo en ese horario (cierre por horas, equipo B)
     reservas = Reserva.objects.filter(servicio_recreativo=actividad, fecha_actividad=fecha, estado_reserva__in=ESTADOS_QUE_OCUPAN)
     if excluir_reserva is not None:
         reservas = reservas.exclude(pk=excluir_reserva.pk)

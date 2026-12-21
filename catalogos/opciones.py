@@ -114,9 +114,26 @@ class TipoCobroServicio(models.TextChoices):
 class EstadoReserva(models.TextChoices):
     ESPERANDO_PAGO = 'esperando_pago', 'Esperando pago'
     PENDIENTE_CONFIRMACION = 'pendiente_confirmacion', 'Pendiente de confirmación'
+    PAGO_OBSERVADO = 'pago_observado', 'Pago observado'      # v11: la pyme pidió otro comprobante
+    PAGO_RECHAZADO = 'pago_rechazado', 'Pago rechazado'      # v11: la pyme no recibió el pago; las fechas se liberan
     ACEPTADA = 'aceptada', 'Aceptada'
+    EXPIRADA = 'expirada', 'Expirada'                        # v11: no pagó dentro del plazo; las fechas se liberan
     CANCELADA = 'cancelada', 'Cancelada'
     NO_SE_PRESENTO = 'no_se_presento', 'No se presentó'
+
+
+class EstadoComprobante(models.TextChoices):
+    PENDIENTE = 'pendiente', 'Pendiente de revisión'
+    OBSERVADO = 'observado', 'Observado'
+    RECHAZADO = 'rechazado', 'Rechazado'
+    APROBADO = 'aprobado', 'Aprobado'
+
+
+class EstadoReprogramacion(models.TextChoices):
+    PENDIENTE = 'pendiente', 'Esperando respuesta del viajero'
+    ACEPTADA = 'aceptada', 'Aceptada'
+    RECHAZADA = 'rechazada', 'Rechazada'
+    ANULADA = 'anulada', 'Anulada'
 
 
 class EstadoEvaluacion(models.TextChoices):
@@ -142,6 +159,12 @@ class EstadoAvisoEvaluacion(models.TextChoices):
 class TipoDescuento(models.TextChoices):
     PORCENTAJE = 'porcentaje', 'Porcentaje'
     MONTO_FIJO = 'monto_fijo', 'Monto fijo'
+
+
+class ParticipacionCampana(models.TextChoices):
+    """Equipo B: un lugar entra a una campaña solo si la pyme acepta, porque el descuento sale de lo que ella recibe."""
+    INVITADA = 'invitada', 'Invitada (falta que la pyme acepte)'
+    ACEPTADA = 'aceptada', 'Aceptada por la pyme'
 
 
 class AlcanceCupon(models.TextChoices):

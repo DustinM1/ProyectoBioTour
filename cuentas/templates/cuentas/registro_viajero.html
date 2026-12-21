@@ -18,6 +18,7 @@
       {% include "includes/campo.html" with campo=form.password1 %}
       {% include "includes/campo.html" with campo=form.password2 %}
     </div>
+    <p style="margin:0">Antes de crear tu cuenta, lee los <a class="lnk" href="{% url 'portal:terminos' 'viajeros' %}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600">términos y condiciones para viajeros</a> (se abren en otra pestaña).</p>
     {% include "includes/campo.html" with campo=form.acepta_terminos %}
     <button type="submit" class="btn b-solid b-big pbtn">Crear mi cuenta</button>
     <p style="margin:0">¿Ya tienes cuenta? <a class="lnk" href="{% url 'cuentas:ingresar' %}" style="color:var(--accent);font-weight:600">Ingresa aquí</a>.</p>

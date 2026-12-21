@@ -4,14 +4,14 @@
 <div class="wrap sec pag">
   {% include "fichas/_menu.html" %}
   <h1>Cerrar fechas</h1>
-  <p class="bajada">Si una cabaña o actividad no está disponible algunos días, ciérralos aquí. Nadie podrá reservar en esas fechas.</p>
+  <p class="bajada">Si una cabaña o actividad no está disponible algunos días, ciérralos aquí. Nadie podrá reservar en esas fechas. Una actividad también se puede cerrar solo unas horas (por ejemplo, de 10:00 a 12:00).</p>
   <div class="pag-g">
     <section class="box">
       <h2>Fechas cerradas desde hoy</h2>
       <ul class="items">
         {% for b in bloqueos %}
         <li><div class="it-tx"><b>{% if b.unidad_reservable %}{{ b.unidad_reservable.nombre_unidad }}{% else %}{{ b.servicio_recreativo.nombre_servicio_recreativo }}{% endif %}</b>
-          <span>{% if b.fecha_inicio_bloqueo == b.fecha_fin_bloqueo %}El {{ b.fecha_inicio_bloqueo|date:"l j \d\e F" }}{% else %}Del {{ b.fecha_inicio_bloqueo|date:"l j \d\e F" }} al {{ b.fecha_fin_bloqueo|date:"l j \d\e F" }}{% endif %} · {{ b.motivo_bloqueo }}</span></div>
+          <span>{% if b.fecha_inicio_bloqueo == b.fecha_fin_bloqueo %}El {{ b.fecha_inicio_bloqueo|date:"l j \d\e F" }}{% else %}Del {{ b.fecha_inicio_bloqueo|date:"l j \d\e F" }} al {{ b.fecha_fin_bloqueo|date:"l j \d\e F" }}{% endif %}{% if b.es_por_horas %}, {{ b.texto_horas }}{% endif %} · {{ b.motivo_bloqueo }}</span></div>
           <form method="post" action="{% url 'fichas:abrir_fechas' b.pk %}" data-confirmar="¿Abrir de nuevo estas fechas?">{% csrf_token %}<button type="submit" class="btn b-line b-pill">Abrir de nuevo</button></form></li>
         {% empty %}<li class="vacio-it">No tienes fechas cerradas.</li>{% endfor %}
       </ul>

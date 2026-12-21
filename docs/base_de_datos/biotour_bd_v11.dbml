@@ -148,10 +148,12 @@ Project BioTour {
 //    Si no se ve, no recibe reservas nuevas. Las reservas ya confirmadas siguen siendo obligación de la pyme.
 // 5. Una tarea automática revisa lo programado: banners, anuncios, campañas, cupones, versiones de términos,
 //    sanciones y suspensiones empiezan y terminan solos según sus fechas y horas de inicio y fin.
-// 6. Calificación mínima (términos para prestadores, punto 16). Si un lugar queda con promedio menor que 3,0 (regla 31)
-//    con al menos cinco evaluaciones publicadas, el sistema lo suspende de inmediato: estado_lugar = suspendido_por_calificacion,
-//    una fila en sanciones_de_lugar de tipo baja_calificacion, renovacion_suscripcion_activa = false, y aviso a la pyme
-//    y a la administradora. Si el promedio se calcula por lugar o por emprendedor está por confirmar con Catalina.
+// 6. Calificación mínima (términos para prestadores, punto 16). El promedio es por emprendedor (el "Prestador" de los
+//    términos), con todas las evaluaciones publicadas de sus lugares y sin redondear. Si es menor que 3,0 con al menos
+//    cinco evaluaciones, el sistema suspende de inmediato todos sus lugares: estado_lugar = suspendido_por_calificacion,
+//    una fila en sanciones_de_lugar de tipo baja_calificacion por lugar, y aviso a la pyme y a la administradora.
+//    Después de una reincorporación aprobada solo cuentan las evaluaciones nuevas; durante los 90 días de seguimiento
+//    (fecha_fin_seguimiento), cinco nuevas bajo 3,0 la suspenden otra vez (punto 17.1).
 // 7. Suscripción (como en el prototipo del profesor). Al aprobar la postulación parte la prueba gratis
 //    (configuracion_planes.dias_prueba_gratis), con el Plan 1. Después, cada mes se paga una cuota con Mercado Pago.
 //    El ciclo mantiene su día ancla (emprendedores.dia_facturacion). Si vence sin pago, hay dias_gracia_pago días corridos
@@ -257,9 +259,11 @@ Project BioTour {
 //     Ascenso: se cobra la diferencia proporcional a los días civiles que quedan del ciclo (si prorratear_ascenso_plan),
 //     y el ciclo no se reinicia. Ej.: 15 días de 31 para subir de Presencia Digital a Impulso = $45.968.
 //     Descenso: queda programado (id_plan_suscripcion_siguiente) y se aplica al pagar la mensualidad siguiente.
-// 39. IVA. Las tarifas de unidades, actividades y servicios se guardan netas, sin IVA. Al reservar, el servidor calcula
-//     precio_neto_pesos, iva_pesos (19 %), cargo_procesamiento_pesos y precio_total_pesos, y no se recalculan después.
-//     Ej.: una noche de $50.000 neto = $9.500 de IVA y $59.500 por transferencia; con tarjeta y 2 %, $60.690.
+// 39. IVA. Las tarifas de unidades, actividades y servicios son precios finales, con IVA incluido, porque la ley exige
+//     mostrarle al consumidor el precio total con impuestos (Ley 19.496, art. 30). Al reservar, el servidor separa el total
+//     en precio_neto_pesos e iva_pesos con la tasa vigente (configuracion_reservas.tasa_iva_porcentaje), la guarda en
+//     reservas.tasa_iva_aplicada, y no se recalculan después. Ej.: una noche de $59.500 = $50.000 neto + $9.500 de IVA.
+//     Si la administradora cambia la tasa, vale solo para las reservas nuevas (cambiado por el equipo B el 21-12-2026).
 // 40. Comprobantes. huella_archivo (SHA-256 del archivo) es única: el mismo comprobante no sirve para dos reservas.
 //     Un mismo abono (cuenta y número de operación) tampoco (abonos_reserva). Una cuenta bancaria nueva o modificada
 //     queda sin validar.
@@ -900,8 +904,9 @@ Table reservas {
   hora_fin_actividad time [note: 'Solo en reserva de actividad. La calcula el sistema: hora_inicio_actividad + duracion_minutos. No cambia si después la pyme cambia la duración']
   cantidad_adultos int [not null, note: 'Adultos que se alojan, o que van a la actividad']
   cantidad_ninos int [not null, default: 0]
-  precio_neto_pesos int [not null, note: 'Unidad o actividad + servicios adicionales - descuento, sin IVA (regla 39)']
-  iva_pesos int [not null, note: '19 % del neto, calculado en el servidor']
+  precio_neto_pesos int [not null, note: 'Total sin el IVA: total x 100 / (100 + tasa_iva_aplicada) (regla 39)']
+  iva_pesos int [not null, note: 'IVA incluido en el total, calculado en el servidor con tasa_iva_aplicada']
+  tasa_iva_aplicada decimal(5,2) [not null, default: 19, note: 'Tasa de IVA vigente al reservar. No cambia si después cambia la tasa']
   cargo_procesamiento_pesos int [not null, default: 0, note: 'Solo con tarjeta (configuracion_reservas.cargo_tarjeta_porcentaje)']
   precio_total_pesos int [not null, note: 'Neto + IVA + cargo. Fijado al reservar, no se recalcula si cambian las tarifas']
   id_cupon int [ref: > cupones.id_cupon]
@@ -936,8 +941,9 @@ Table reservas {
 
 Table configuracion_reservas {
   id_configuracion_reservas int [pk, note: 'Siempre 1. Hay una sola fila']
+  tasa_iva_porcentaje decimal(5,2) [not null, default: 19, note: 'De 0 a 50. La cambia la administradora si cambia la ley (agregado por el equipo B)']
   cargo_tarjeta_porcentaje decimal(5,2) [not null, default: 2, note: 'De 0 a 100. Cargo de procesamiento del pago con tarjeta']
-  plazo_pago_minutos int [not null, default: 30, note: 'De 5 a 1440. Tiempo para pagar o subir el comprobante']
+  plazo_pago_minutos int [not null, default: 1440, note: 'De 5 a 1440. Tiempo para transferir y subir el comprobante (24 horas)']
   hora_inicio_revision_pagos time [not null, default: '08:30', note: 'Horario en que las pymes revisan comprobantes']
   hora_fin_revision_pagos time [not null, default: '22:00']
   publicaciones_informativas_habilitadas boolean [not null, default: true, note: 'Permite publicar pymes no formalizadas solo como publicidad (regla 17)']
@@ -991,6 +997,22 @@ Table eventos_reserva {
   detalle_evento_reserva text
   fecha_hora_evento_reserva datetime [not null]
   Note: 'Historial de cada reserva (turismo.EventoReserva del prototipo). Lo ven el viajero y la pyme, no la administradora.'
+}
+
+// Agregada por el equipo B el 21-12-2026 (términos para viajeros, puntos 12 y 13). Falta que el equipo A la revise.
+Table reprogramaciones_reserva {
+  id_reprogramacion int [pk, increment]
+  id_reserva int [not null, ref: > reservas.id_reserva]
+  id_usuario_que_propone int [not null, ref: > usuarios.id_usuario, note: 'La pyme que propone la nueva fecha']
+  motivo_reprogramacion text [not null, note: 'Lo ve el viajero. Ej.: se cortó el camino por la lluvia']
+  nueva_fecha_llegada date [note: 'Solo cabañas o espacios: mismas noches que la reserva']
+  nueva_fecha_salida date
+  nueva_fecha_actividad date [note: 'Solo actividades']
+  nueva_hora_inicio_actividad time [note: 'Tiene que ser una de las horas de inicio de la actividad']
+  estado_reprogramacion varchar(20) [not null, default: 'pendiente', note: 'pendiente, aceptada, rechazada o anulada']
+  fecha_hora_propuesta datetime [not null]
+  fecha_hora_respuesta datetime
+  Note: 'La pyme propone otra fecha y el viajero decide. Si acepta, cambian las fechas de la reserva (el precio no cambia). Si rechaza, la reserva se cancela como cancelación de la pyme, con el 100 % de devolución. Mientras está pendiente, la reserva sigue con su fecha original. Restricción: una propuesta es de unidad (llegada y salida) o de actividad (día y hora), no de las dos.'
 }
 
 Table noches_reservadas {
@@ -1259,15 +1281,18 @@ Table campanas_descuento {
   fecha_hora_fin_campana datetime [not null]
   campana_activa boolean [not null, default: true]
   id_administradora int [not null, ref: > usuarios.id_usuario]
-  Note: 'Mientras está vigente, sus lugares muestran la etiqueta de descuento. Quién asume el descuento está por definir.'
+  Note: 'Mientras está vigente, sus lugares muestran la etiqueta de descuento. El descuento lo asume la pyme (el viajero le transfiere directo a ella), por eso un lugar entra solo cuando la pyme acepta (lugares_en_campana.estado_participacion). Si cambian el descuento o las fechas, las pymes tienen que aceptar de nuevo.'
 }
 
 Table lugares_en_campana {
   id_campana_descuento int [not null, ref: > campanas_descuento.id_campana_descuento]
   id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  estado_participacion varchar(20) [not null, default: 'aceptada', note: 'invitada (la marcó la administradora, falta que la pyme acepte) o aceptada. Solo con aceptada hay descuento y aparece en Ofertas. Agregado por el equipo B']
+  fecha_hora_respuesta_pyme datetime [note: 'Cuándo la pyme se sumó o aceptó la invitación']
   indexes {
     (id_campana_descuento, id_lugar) [pk]
   }
+  Note: 'La pyme se suma sola desde su panel (Campañas y cupones) o acepta la invitación de la administradora. Solo lugares publicados que reciben reservas. Puede salir cuando quiera; las reservas ya hechas mantienen su precio.'
 }
 
 Table cupones {
@@ -1276,10 +1301,11 @@ Table cupones {
   descripcion_cupon varchar(150)
   tipo_descuento tipo_descuento [not null]
   valor_descuento int [not null]
-  alcance_cupon alcance_cupon [not null, default: 'todas_las_cabanas_de_biotour']
+  alcance_cupon alcance_cupon [not null, default: 'todas_las_cabanas_de_un_emprendedor', note: 'todas_las_cabanas_de_biotour ya no se ofrece: ninguna pyme puede aceptar un descuento que paga otra (equipo B)']
   id_emprendedor int [ref: > emprendedores.id_emprendedor, note: 'Solo si el cupón es de una pyme']
   id_unidad_reservable int [ref: > unidades_reservables.id_unidad_reservable, note: 'Solo si es para una sola cabaña']
   nota_acuerdo_pyme text [note: 'Acuerdo entre BioTour y la pyme']
+  fecha_hora_aceptacion_pyme datetime [note: 'Cuándo la pyme aceptó el cupón en su panel. Vacío = no funciona. Se vacía si la administradora cambia el descuento, las fechas, los usos o a quién sirve. Agregado por el equipo B']
   fecha_hora_inicio_cupon datetime [not null]
   fecha_hora_fin_cupon datetime
   usos_maximos_cupon int [note: 'Vacío = sin límite. Los usos se cuentan en reservas.id_cupon']
@@ -1470,7 +1496,6 @@ Table historial_de_acciones {
 // - Actividades que terminan después de medianoche (ej. observación de estrellas). Hoy la regla 10 supone que empiezan y terminan el mismo día.
 // - Si una evaluación reportada sigue visible mientras se revisa.
 // - Si los cupones son solo para cabañas o para cualquier unidad reservable.
-// - Quién asume el descuento de campañas y cupones.
 // - Dónde se muestra la evaluación del emprendedor al viajero, quién la ve y su plazo.
 // - Si las reseñas de Google se guardan o se muestran en vivo, según las condiciones de Google Places.
 // - Si una persona puede ser viajero y emprendedor con el mismo correo.
@@ -1559,6 +1584,7 @@ TableGroup equipo_aliado {
   comprobantes_transferencia
   abonos_reserva
   eventos_reserva
+  reprogramaciones_reserva
   noches_reservadas
   integraciones_google_calendar
   integraciones_mercado_pago

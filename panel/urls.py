@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views_evaluaciones, views_lugares, views, views_contenido, views_cuentas, views_suscripciones, views_terminos
+from . import views_evaluaciones, views_lugares, views, views_contenido, views_cuentas, views_suscripciones, views_terminos, views_reservas
 
 app_name = "panel"
 
@@ -25,6 +25,7 @@ urlpatterns = [
     # Planes
     path("suscripciones/", views_suscripciones.lista_suscripciones, name="lista_suscripciones"),
     path("suscripciones/configuracion/", views_suscripciones.configuracion_planes, name="configuracion_planes"),
+    path("reservas/configuracion/", views_reservas.configuracion_reservas, name="configuracion_reservas"),  # equipo B
     path("suscripciones/videos/", views_suscripciones.videos, name="videos"),
     path("historial/", views.historial, name="historial"),
     # Contenido: seccion es "banners", "campanas" o "anuncios"
@@ -42,6 +43,7 @@ urlpatterns = [
     path("evaluaciones/", views_evaluaciones.lista_evaluaciones, name="evaluaciones"),
     path("evaluaciones/<int:id_evaluacion>/revisar/", views_evaluaciones.revisar_evaluacion, name="revisar_evaluacion"),
     path("evaluaciones/<int:id_evaluacion>/respuesta/", views_evaluaciones.revisar_respuesta, name="revisar_respuesta"),
+    path("evaluaciones/<int:id_evaluacion>/reporte/", views_evaluaciones.revisar_reporte, name="revisar_reporte"),  # equipo B
     path("lugares/", views_lugares.lista_lugares, name="lugares"),
     path("lugares/<int:id_lugar>/", views_lugares.detalle_lugar, name="detalle_lugar"),
     path("lugares/<int:id_lugar>/verificar/", views_lugares.verificar_lugar, name="verificar_lugar"),

@@ -42,7 +42,7 @@ class FormularioCupon(forms.ModelForm):
         labels = {
             "codigo_cupon": "Código", "descripcion_cupon": "Descripción (opcional)", "tipo_descuento": "Tipo de descuento",
             "valor_descuento": "Valor", "alcance_cupon": "Sirve para", "emprendedor": "Emprendedor (si es de uno)",
-            "unidad_reservable": "Cabaña o espacio (si es de una sola)", "nota_acuerdo_pyme": "Acuerdo con la pyme (opcional)",
+            "unidad_reservable": "Cabaña o espacio (si es de una sola)", "nota_acuerdo_pyme": "Lo que conversaste con la pyme (opcional)",
             "fecha_hora_inicio_cupon": "Desde", "fecha_hora_fin_cupon": "Hasta (opcional)",
             "usos_maximos_cupon": "Usos como máximo (opcional)", "cupon_activo": "Activo",
         }
@@ -50,6 +50,8 @@ class FormularioCupon(forms.ModelForm):
             "codigo_cupon": "Lo escribe el viajero al reservar. Ej.: VERANO27. Solo letras y números.",
             "valor_descuento": "Si es porcentaje, de 1 a 100. Si es monto fijo, en pesos.",
             "usos_maximos_cupon": "Vacío = sin límite.",
+            "alcance_cupon": "El descuento sale de lo que recibe la pyme, por eso el cupón funciona solo cuando ella lo acepta "
+                             "en su panel. Para un descuento en muchos lugares, usa una campaña: cada pyme decide si se suma.",
         }
         widgets = {
             "fecha_hora_inicio_cupon": CampoFechaHora(), "fecha_hora_fin_cupon": CampoFechaHora(),
@@ -62,6 +64,11 @@ class FormularioCupon(forms.ModelForm):
         self.fields["unidad_reservable"].queryset = UnidadReservable.objects.select_related("lugar").order_by("lugar__nombre_lugar", "nombre_unidad")
         if not self.instance.pk:
             self.fields["fecha_hora_inicio_cupon"].initial = timezone.localtime().replace(second=0, microsecond=0)
+        # Equipo B: sin "todas las cabañas de BioTour", porque ninguna pyme puede aceptar un descuento que paga otra
+        self.fields["alcance_cupon"].choices = [
+            (v, t) for v, t in opciones.AlcanceCupon.choices if v != opciones.AlcanceCupon.TODAS_LAS_CABANAS_DE_BIOTOUR]
+        if not self.instance.pk:
+            self.fields["alcance_cupon"].initial = opciones.AlcanceCupon.TODAS_LAS_CABANAS_DE_UN_EMPRENDEDOR
 
     def clean_codigo_cupon(self):
         codigo = self.cleaned_data["codigo_cupon"].strip().upper()
@@ -87,7 +94,21 @@ class FormularioCupon(forms.ModelForm):
             datos["emprendedor"] = None
         if alcance != opciones.AlcanceCupon.UNA_SOLA_UNIDAD:
             datos["unidad_reservable"] = None
+        # Equipo B: si cambia lo que la pyme aceptó, tiene que aceptarlo de nuevo
+        acordado = {"tipo_descuento", "valor_descuento", "alcance_cupon", "emprendedor", "unidad_reservable",
+                    "fecha_hora_inicio_cupon", "fecha_hora_fin_cupon", "usos_maximos_cupon"}
+        if self.instance.pk and acordado & set(self.changed_data):
+            self.instance.fecha_hora_aceptacion_pyme = None
         return datos
+
+    def despues_de_guardar(self, cupon, nuevo):
+        """Equipo B: le avisa a la pyme que tiene un cupón por aceptar."""
+        from cuentas.avisos import crear_aviso
+        pyme = cupon.emprendedor_del_cupon
+        if pyme and cupon.cupon_activo and cupon.fecha_hora_aceptacion_pyme is None:
+            crear_aviso(pyme.usuario, "cupon_por_aceptar",
+                        f"BioTour te propone el cupón {cupon.codigo_cupon} ({cupon.etiqueta}). El descuento sale de lo que recibes, "
+                        "por eso funciona solo si lo aceptas en Mis lugares › Campañas y cupones.")
 
 
 class FormularioCampanaConLugares(FormularioCampana):
@@ -95,7 +116,8 @@ class FormularioCampanaConLugares(FormularioCampana):
     lugares = forms.ModelMultipleChoiceField(
         label="Lugares que entran en la campaña", required=False, widget=forms.CheckboxSelectMultiple,
         queryset=LugarTuristico.objects.none(),
-        help_text="Aparecen en la página Ofertas, bajo el nombre de la campaña.",
+        help_text="Los que marques reciben una invitación y entran cuando la pyme acepta (el descuento sale de lo que ella recibe). "
+                  "Además, cualquier pyme puede sumarse sola desde su panel mientras la campaña no termine.",
     )
 
     def __init__(self, *args, **kwargs):
@@ -113,11 +135,25 @@ class FormularioCampanaConLugares(FormularioCampana):
         return campana
 
     def guardar_lugares(self, campana):
+        from cuentas.avisos import crear_aviso
         elegidos = {l.pk for l in self.cleaned_data.get("lugares", [])}
         actuales = set(campana.lugares_en_campana.values_list("lugar_id", flat=True))
         campana.lugares_en_campana.filter(lugar_id__in=actuales - elegidos).delete()
+        invitados = []
+        # Equipo B: si cambia el descuento o las fechas, las pymes que ya estaban tienen que aceptar de nuevo
+        if {"tipo_descuento", "valor_descuento", "fecha_hora_inicio_campana", "fecha_hora_fin_campana"} & set(self.changed_data):
+            para_reaceptar = campana.lugares_en_campana.filter(estado_participacion=opciones.ParticipacionCampana.ACEPTADA)
+            invitados += [e.lugar for e in para_reaceptar.select_related("lugar__emprendedor__usuario")]
+            para_reaceptar.update(estado_participacion=opciones.ParticipacionCampana.INVITADA, fecha_hora_respuesta_pyme=None)
         for id_lugar in elegidos - actuales:
-            LugarEnCampana.objects.create(campana_descuento=campana, lugar_id=id_lugar)
+            entrada = LugarEnCampana.objects.create(campana_descuento=campana, lugar_id=id_lugar,
+                                                    estado_participacion=opciones.ParticipacionCampana.INVITADA)
+            invitados.append(entrada.lugar)
+        for lugar in invitados:
+            crear_aviso(lugar.emprendedor.usuario, "invitacion_campana",
+                        f"BioTour te invita a la campaña {campana.nombre_campana} ({campana.etiqueta}) con {lugar}. "
+                        "El descuento sale de lo que recibes; tu lugar entra solo si aceptas en Mis lugares › Campañas y cupones.",
+                        lugar=lugar)
 
 
 class FormularioComuna(forms.ModelForm):
