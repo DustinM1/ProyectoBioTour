@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Paso 4 · {{ lugar.nombre_lugar }}{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  {% include "fichas/_pasos_ficha.html" %}
+  <section class="box">
+    <div class="box-cab"><h2>Paso 4 · Servicios y adicionales</h2><a class="btn b-solid b-pill" href="{% url 'fichas:adicional_nuevo' lugar.pk %}"><span data-i="plus"></span>Agregar</a></div>
+    <p style="margin:0;color:var(--muted)">Lo incluido (Wifi, estacionamiento) y lo que se cobra aparte (desayuno, tinaja). Puedes decir en qué cabañas o actividades se ofrece.</p>
+    <ul class="items">
+    {% for s in items %}
+      <li class="{% if not s.servicio_complementario_activo %}pausado{% endif %}">
+        <div class="it-tx"><b>{{ s.nombre_servicio_complementario }}</b>
+          <span>{% if s.es_adicional_pagado %}{{ s.precio_servicio_pesos|pesos }} {{ s.get_tipo_cobro_servicio_display|lower }}{% else %}Incluido{% endif %} ·
+          {% with c=s.compatibilidades.all %}{% if c %}Solo en: {% for x in c %}{% if x.unidad_reservable %}{{ x.unidad_reservable.nombre_unidad }}{% else %}{{ x.servicio_recreativo.nombre_servicio_recreativo }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Para todo el lugar{% endif %}{% endwith %}</span>
+          <span class="est {% if s.servicio_complementario_activo %}ok{% else %}warn{% endif %}">{{ s.servicio_complementario_activo|yesno:"Activo,En pausa" }}</span></div>
+        <div class="fila-btn">
+          <a class="btn b-line b-pill" href="{% url 'fichas:adicional_editar' lugar.pk s.pk %}"><span data-i="edit"></span>Editar</a>
+          <form method="post" action="{% url 'fichas:adicional_activar' lugar.pk s.pk %}">{% csrf_token %}<button type="submit" class="btn b-ghost">{% if s.servicio_complementario_activo %}Pausar{% else %}Activar{% endif %}</button></form>
+        </div>
+      </li>
+    {% empty %}<li class="vacio-it">Todavía no agregas servicios.</li>{% endfor %}
+    </ul>
+  </section>
+  <a class="btn b-solid b-big pbtn" href="{% url 'fichas:politica' lugar.pk %}" style="width:max-content;margin-top:16px">Seguir al paso 5</a>
+</div>
+{% endblock %}

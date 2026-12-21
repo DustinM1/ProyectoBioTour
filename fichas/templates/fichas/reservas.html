@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Reservas recibidas{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  <h1>Reservas recibidas</h1>
+  <p class="bajada">Toca una reserva para aceptarla, cancelarla o registrar una devolución.</p>
+  <form method="get" class="box filtros-emp">
+    <label class="field"><span>Estado</span><select name="estado"><option value="">Todos</option>{% for v, e in estados %}<option value="{{ v }}" {% if filtro.estado == v %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Desde</span><input type="date" name="desde" value="{{ filtro.desde }}"></label>
+    <label class="field"><span>Hasta</span><input type="date" name="hasta" value="{{ filtro.hasta }}"></label>
+    <button type="submit" class="btn b-solid">Filtrar</button>
+    {% if filtro.estado or filtro.desde or filtro.hasta %}<a class="btn b-ghost" href="{% url 'fichas:reservas_recibidas' %}">Quitar filtros</a>{% endif %}
+  </form>
+  {% if reservas %}
+  <div class="reservas-l">
+    {% for r in reservas %}
+    <a class="box reserva-it" href="{% url 'reservas:detalle' r.codigo_reserva %}">
+      <div class="ri-tx">
+        <span class="est {{ r.estado_reserva|clase_estado }}">{{ r.get_estado_reserva_display }}</span>
+        <b>{{ r.modalidad }}</b>
+        <span>{{ r.viajero.nombre_completo }} · {{ r.total_personas }} persona{{ r.total_personas|pluralize }}</span>
+        <small>{% if r.es_de_unidad %}Del {{ r.fecha_llegada|date:"l j \d\e F" }} al {{ r.fecha_salida|date:"l j \d\e F" }}{% else %}{{ r.fecha_actividad|date:"l j \d\e F" }}, de {{ r.hora_inicio_actividad|time:"H:i" }} a {{ r.hora_fin_actividad|time:"H:i" }}{% endif %}</small>
+        {% if r.estado_reserva == 'pendiente_confirmacion' %}<small class="falta"><span data-i="alert"></span>Revisa el comprobante y acepta</small>{% endif %}
+      </div>
+      <div class="ri-der"><span class="ri-cod">{{ r.codigo_reserva }}</span><strong>{{ r.precio_total_pesos|pesos }}</strong><span class="btn b-line b-pill">Ver</span></div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="box vacio-grande"><span data-i="inbox"></span><h2>No hay reservas{% if filtro.estado or filtro.desde %} con esos filtros{% endif %}</h2></div>
+  {% endif %}
+</div>
+{% endblock %}

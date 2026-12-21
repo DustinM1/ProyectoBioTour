@@ -1,0 +1,29 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Lugares{% endblock %}
+{% block ruta %}Pymes › Lugares{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Lugares</h1><p>Todos los lugares de las pymes. Ábrelo para marcarlo como verificado en persona, sancionarlo o responder una solicitud para volver a publicarse. Las fichas las edita cada pyme.</p></div></div>
+{% if solicitudes %}<p class="note warn"><svg class="ico"><use href="#i-alert"/></svg><span>Hay {{ solicitudes }} solicitud{{ solicitudes|pluralize:"es" }} para volver a publicarse esperando tu respuesta. <a class="lk" href="?solicitud=1">Ver solo esos lugares</a>.</span></p>{% endif %}
+<form method="get" class="tools">
+  <label class="search" for="buscar"><svg class="ico"><use href="#i-search"/></svg><span class="sr">Buscar</span><input type="search" name="buscar" id="buscar" value="{{ buscar }}" placeholder="Buscar por lugar o pyme"></label>
+  <label class="fsel" for="estado">Estado<select name="estado" id="estado"><option value="">Todos</option>{% for v, e in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
+  <button type="submit" class="btn sec">Filtrar</button>
+  {% if con_solicitud %}<input type="hidden" name="solicitud" value="1">{% endif %}<span class="count">{{ lugares|length }} en total{% if con_solicitud %} · con solicitud pendiente · <a class="lk" href="{% url 'panel:lugares' %}">ver todos</a>{% endif %}</span>
+</form>
+<div class="tw"><table class="t">
+  <thead><tr><th>Lugar</th><th>Comuna</th><th>Estado</th><th>Reservas</th><th>Verificado</th><th class="go"><span class="sr">Abrir</span></th></tr></thead>
+  <tbody>
+  {% for lugar in lugares %}
+  <tr class="row">
+    <td class="first" data-l="Lugar"><b>{{ lugar.nombre_lugar }}</b><span class="sub">{{ lugar.emprendedor.nombre_emprendimiento }}</span></td>
+    <td data-l="Comuna">{{ lugar.comuna }}</td>
+    <td data-l="Estado"><span class="st {% if lugar.estado_lugar == 'publicado' %}ok{% elif lugar.estado_lugar == 'borrador' or lugar.estado_lugar == 'pausado_por_pyme' %}warn{% else %}bad{% endif %}">{{ lugar.get_estado_lugar_display }}</span></td>
+    <td data-l="Reservas">{{ lugar.reservas_habilitadas|yesno:"Recibe,Solo publicidad" }}</td>
+    <td data-l="Verificado">{{ lugar.verificado_en_visita|yesno:"Sí,No" }}</td>
+    <td class="go"><a class="btn pri sm" href="{% url 'panel:detalle_lugar' lugar.pk %}">Ver<svg class="ico"><use href="#i-right"/></svg></a></td>
+  </tr>
+  {% empty %}<tr><td colspan="6"><div class="empty"><b>No hay lugares con esos filtros</b></div></td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

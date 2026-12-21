@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Ofertas{% endblock %}
+{% block contenido %}
+{% comment %}Ofertas: anuncios y campañas de descuento vigentes que publica la administradora desde su panel.{% endcomment %}
+<div class="wrap sec pag">
+  <a class="crumb" href="{% url 'portal:inicio' %}"><span data-i="arrow"></span>Volver al inicio</a>
+  <h1>Ofertas</h1>
+  <p class="bajada">Descuentos y novedades de los lugares de BioTour.</p>
+
+  {% if anuncios %}
+  <div class="ofertas-g">
+    {% for anuncio in anuncios %}
+    <article class="box oferta">
+      <div class="oferta-img con-foto"><i class="foto" aria-hidden="true" style="background-image:url('{{ anuncio.imagen_anuncio.url }}')"></i></div>
+      <div class="oferta-bd">
+        {% if anuncio.campana_descuento %}<span class="tag">{{ anuncio.campana_descuento }}</span>{% endif %}
+        <h2>{{ anuncio.titulo_anuncio }}</h2>
+        {% if anuncio.texto_anuncio %}<p>{{ anuncio.texto_anuncio }}</p>{% endif %}
+        {% if anuncio.fecha_hora_fin_anuncio %}<small>Hasta el {{ anuncio.fecha_hora_fin_anuncio|date:"j \d\e F" }}</small>{% endif %}
+        {% if anuncio.enlace_boton_anuncio %}<a class="btn b-solid b-pill" href="{{ anuncio.enlace_boton_anuncio }}" style="width:max-content">Ver más</a>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% for item in campanas %}
+  <section class="sec" style="padding-bottom:0">
+    <h2 class="sec-tit">{{ item.campana.nombre_campana }}
+      <span class="tag">{% if item.campana.tipo_descuento == 'porcentaje' %}{{ item.campana.valor_descuento }} % de descuento{% else %}{{ item.campana.valor_descuento|pesos }} de descuento{% endif %}</span></h2>
+    <p class="bajada">Hasta el {{ item.campana.fecha_hora_fin_campana|date:"j \d\e F" }}.</p>
+    {% if item.lugares %}
+    <div class="cardsg dest-e">{% for lugar in item.lugares %}{% include "portal/_tarjeta_lugar.html" %}{% endfor %}</div>
+    {% else %}<p class="vacio">Pronto se sumarán lugares a esta campaña.</p>{% endif %}
+  </section>
+  {% endfor %}
+
+  {% if not anuncios and not campanas %}
+  <div class="box vacio-grande">
+    <span data-i="tag"></span>
+    <h2>Por ahora no hay ofertas</h2>
+    <p>Cuando haya descuentos o novedades, aparecerán aquí. Mientras tanto, puedes ver todos los lugares.</p>
+    <a class="btn b-solid b-pill" href="{% url 'portal:buscar' %}" style="width:max-content">Ver todos los lugares</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

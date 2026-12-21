@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Evaluaciones{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  <h1>Evaluaciones de mis lugares</h1>
+  <p class="bajada">Las evaluaciones publicadas. Puedes responder cada una; tu respuesta se publica después de que BioTour la revise.</p>
+  <div class="reservas-l">
+  {% for e in evaluaciones %}
+    <article class="box">
+      <div class="box-cab"><div><b>{{ e.reserva.lugar }}</b> · {{ e.reserva.viajero.nombre_viajero }}</div>
+        <span class="stars" aria-label="{{ e.estrellas_generales }} de 5 estrellas">{% for i in "12345" %}{% if forloop.counter <= e.estrellas_generales %}★{% else %}☆{% endif %}{% endfor %}</span></div>
+      {% if e.texto_evaluacion %}<p style="margin:0">{{ e.texto_evaluacion }}</p>{% endif %}
+      {% if e.calificaciones.all %}<p style="margin:0;font-size:14px;color:var(--muted)">{% for c in e.calificaciones.all %}{{ c.criterio_evaluacion }}: {{ c.estrellas_criterio }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+      <small style="color:var(--muted)">{{ e.fecha_hora_evaluacion|date:"j \d\e F \d\e Y" }}</small>
+      {% if e.respuesta_emprendedor %}<div class="rv-resp"><b>Tu respuesta{% if e.estado_respuesta_emprendedor == 'por_revisar' %} (BioTour la está revisando){% elif e.estado_respuesta_emprendedor == 'no_publicada' %} (no se publicó{% if e.motivo_no_publicacion_respuesta %}: {{ e.motivo_no_publicacion_respuesta }}{% endif %}){% endif %}</b>{{ e.respuesta_emprendedor }}</div>{% endif %}
+      <details><summary class="btn b-line b-pill" style="width:max-content">{% if e.respuesta_emprendedor %}Editar mi respuesta{% else %}Responder{% endif %}</summary>
+        <form method="post" action="{% url 'fichas:responder_evaluacion' e.pk %}" style="display:grid;gap:12px;margin-top:12px" novalidate>{% csrf_token %}
+          <div class="field"><label for="r{{ e.pk }}">Tu respuesta pública</label><textarea id="r{{ e.pk }}" name="respuesta" rows="3">{{ e.respuesta_emprendedor|default:"" }}</textarea><span class="ayuda">La verá cualquier persona en la ficha, después de que BioTour la revise.</span></div>
+          <button type="submit" class="btn b-solid" style="width:max-content">Guardar mi respuesta</button>
+        </form></details>
+    </article>
+  {% empty %}
+    <div class="box vacio-grande"><span data-i="heart"></span><h2>Todavía no hay evaluaciones publicadas</h2></div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

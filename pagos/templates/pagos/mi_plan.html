@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Mi plan{% endblock %}
+{% block contenido %}
+{# Pantalla de la pyme con el diseño del equipo (cajas, tarjetas de plan y tabla del prototipo). #}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  <h1>Mi plan</h1>
+  <p class="bajada">{{ emprendedor.nombre_emprendimiento }}</p>
+  <div class="pag-g">
+    <section class="box" aria-labelledby="tEstado">
+      <h2 id="tEstado">Estado</h2>
+      <dl class="kv">
+        <dt>Plan de hoy</dt><dd><strong>{{ emprendedor.plan_efectivo }}</strong></dd>
+        {% if emprendedor.en_prueba %}<dt>Prueba gratis hasta</dt><dd>{{ emprendedor.fecha_hora_fin_prueba|date:"j \d\e F \d\e Y, H:i" }}</dd>{% endif %}
+        {% if emprendedor.fecha_hora_fin_ciclo_plan %}<dt>Plan pagado hasta</dt><dd>{{ emprendedor.fecha_hora_fin_ciclo_plan|date:"j \d\e F \d\e Y, H:i" }}</dd>{% endif %}
+        <dt>Reservas por la página</dt><dd><span class="est {% if emprendedor.puede_recibir_reservas %}ok{% else %}warn{% endif %}">{{ emprendedor.puede_recibir_reservas|yesno:"Puede recibir,No puede recibir" }}</span></dd>
+      </dl>
+      {% if emprendedor.en_gracia %}<div class="msg warn"><b>Tu plan venció.</b> Estás en días de gracia hasta el {{ emprendedor.fecha_hora_fin_gracia|date:"j \d\e F \d\e Y, H:i" }}.</div>{% endif %}
+      {% if not emprendedor.esta_formalizado %}<div class="msg warn">Tu pyme no está formalizada: no puede recibir reservas por la página.</div>{% endif %}
+      {% if emprendedor.plan_suscripcion_siguiente %}
+      <div class="msg ok">Cambio programado a <b>{{ emprendedor.plan_suscripcion_siguiente.nombre_comercial_plan }}</b> en la próxima mensualidad.</div>
+      <form method="post" action="{% url 'pagos:cancelar_cambio' %}">{% csrf_token %}<button type="submit" class="btn b-line">Cancelar el cambio</button></form>
+      {% endif %}
+    </section>
+    <section class="box" aria-labelledby="tPend">
+      <h2 id="tPend">Cuotas por pagar</h2>
+      {% for cuota in pendientes %}
+      <div style="display:grid;gap:4px;padding-bottom:10px;border-bottom:1px solid var(--line)">
+        <b>{{ cuota.concepto_cuota }}</b>
+        <span><strong style="font-family:var(--f-display);font-size:20px">{{ cuota.monto_cuota_pesos|pesos }}</strong> <small style="color:var(--muted)">vence el {{ cuota.fecha_hora_vencimiento_cuota|date:"j \d\e F" }}</small></span>
+        <span class="est warn">{{ cuota.estado_cuota }}</span>
+        <a class="btn b-solid pbtn" href="{% url 'pagos:cuota' cuota.referencia_cuota %}" style="width:max-content;--h:40px">Ver y pagar</a>
+      </div>
+      {% empty %}
+      <p style="margin:0;color:var(--muted)">No tienes cuotas pendientes.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <section style="margin-top:28px" aria-labelledby="tPlanes">
+    <h2 id="tPlanes" style="font-family:var(--f-display)">Planes</h2>
+    <div class="plans"><div class="opts">
+      {% for tarjeta in tarjetas %}
+      <div class="plan" style="cursor:default">
+        <span class="pn">{{ tarjeta.plan.nombre_plan }}</span><b>{{ tarjeta.plan.nombre_comercial_plan }}</b>
+        <span class="pp">{% if tarjeta.precio %}{{ tarjeta.precio|pesos }} <small>mensual</small>{% else %}Precio a medida{% endif %}</span>
+        <ul>{% for beneficio in tarjeta.plan.lista_beneficios %}<li>{{ beneficio }}</li>{% endfor %}</ul>
+        {% if tarjeta.cambio == "ascenso" %}<small style="color:var(--muted)">Subir ahora cuesta {{ tarjeta.cobro|pesos }} ({{ tarjeta.restantes }} de {{ tarjeta.total_dias }} días del ciclo).</small>{% endif %}
+        {% if tarjeta.cambio == "descenso" %}<small style="color:var(--muted)">El cambio se aplicaría en la próxima mensualidad.</small>{% endif %}
+        {% if emprendedor.plan_pagado and tarjeta.plan.pk == emprendedor.plan_suscripcion_vigente_id and not emprendedor.plan_suscripcion_siguiente %}
+        <span class="est ok">Es tu plan actual</span>
+        {% else %}
+        <form method="post" action="{% url 'pagos:elegir_plan' tarjeta.plan.codigo_plan %}">{% csrf_token %}
+          <button type="submit" class="btn {% if tarjeta.plan.codigo_plan == 'medida' and not tarjeta.precio %}b-line{% else %}b-solid pbtn{% endif %}" style="width:100%">{% if tarjeta.plan.codigo_plan == "medida" and not tarjeta.precio %}Conversemos{% else %}Elegir este plan{% endif %}</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div></div>
+  </section>
+
+  <section style="margin-top:28px" aria-labelledby="tHist">
+    <h2 id="tHist" style="font-family:var(--f-display)">Historial de pagos</h2>
+    <div class="tw"><table class="t resp">
+      <thead><tr><th>Concepto</th><th class="n">Monto</th><th>Pagada</th><th>Cubre</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for cuota in pagadas %}
+      <tr><td data-l="Concepto">{{ cuota.concepto_cuota }}</td><td class="n" data-l="Monto">{{ cuota.monto_cuota_pesos|pesos }}</td><td data-l="Pagada">{{ cuota.fecha_hora_pago_cuota|date:"d-m-Y H:i" }}</td><td data-l="Cubre">{{ cuota.fecha_hora_inicio_periodo|date:"d-m-Y" }} a {{ cuota.fecha_hora_fin_periodo|date:"d-m-Y" }}</td><td data-l="Estado"><span class="est ok">{{ cuota.estado_cuota }}</span></td></tr>
+      {% empty %}
+      <tr><td colspan="5">Todavía no hay pagos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section style="margin-top:28px" aria-labelledby="tCamb">
+    <h2 id="tCamb" style="font-family:var(--f-display)">Cambios de plan</h2>
+    <div class="box">
+      {% for cambio in cambios %}
+      <div>{{ cambio.fecha_hora_creacion_cambio|date:"d-m-Y" }} · {{ cambio.get_tipo_cambio_plan_display }} de {{ cambio.plan_suscripcion_origen.nombre_comercial_plan }} a {{ cambio.plan_suscripcion_destino.nombre_comercial_plan }} · <span class="est">{{ cambio.get_estado_cambio_plan_display }}</span></div>
+      {% empty %}
+      <p style="margin:0;color:var(--muted)">Sin cambios de plan.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

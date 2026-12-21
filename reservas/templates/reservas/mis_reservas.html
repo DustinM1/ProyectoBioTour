@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Mis reservas{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <h1>Mis reservas</h1>
+  <p class="bajada">Toca una reserva para ver el detalle, subir el comprobante, imprimir el voucher o cancelar.</p>
+
+  {% for r in por_evaluar %}
+  <div class="box aviso-eval">
+    <span data-i="heart"></span>
+    <div><b>¿Cómo te fue en {{ r.lugar }}?</b><small>Puedes evaluar tu visita hasta el {{ r.fecha_limite_evaluacion|date:"j \d\e F" }}.</small></div>
+    <div class="fila-btn">
+      <a class="btn b-solid b-pill" href="{% url 'reservas:evaluar' r.codigo_reserva %}">Evaluar</a>
+      <form method="post" action="{% url 'reservas:aviso_evaluacion' r.codigo_reserva %}">{% csrf_token %}<button type="submit" name="accion" value="recordar_luego" class="btn b-line b-pill">Recordarme en 3 días</button></form>
+      <form method="post" action="{% url 'reservas:aviso_evaluacion' r.codigo_reserva %}">{% csrf_token %}<button type="submit" name="accion" value="descartado" class="btn b-ghost">No, gracias</button></form>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if reservas %}
+  <div class="reservas-l">
+    {% for r in reservas %}
+    <a class="box reserva-it" href="{% url 'reservas:detalle' r.codigo_reserva %}">
+      <div class="ri-tx">
+        <span class="est {{ r.estado_reserva|clase_estado }}">{{ r.get_estado_reserva_display }}</span>
+        <b>{{ r.lugar }}</b>
+        <span>{{ r.modalidad }}</span>
+        <small>{% if r.es_de_unidad %}Del {{ r.fecha_llegada|date:"l j \d\e F" }} al {{ r.fecha_salida|date:"l j \d\e F \d\e Y" }}{% else %}{{ r.fecha_actividad|date:"l j \d\e F \d\e Y" }}, de {{ r.hora_inicio_actividad|time:"H:i" }} a {{ r.hora_fin_actividad|time:"H:i" }}{% endif %}</small>
+        {% if r.estado_reserva == 'esperando_pago' %}<small class="falta"><span data-i="alert"></span>Falta subir el comprobante (hasta el {{ r.plazo_subir_comprobante|date:"j \d\e F, H:i" }})</small>{% endif %}
+      </div>
+      <div class="ri-der"><span class="ri-cod">{{ r.codigo_reserva }}</span><strong>{{ r.precio_total_pesos|pesos }}</strong><span class="btn b-line b-pill">Ver</span></div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="box vacio-grande"><span data-i="cal"></span><h2>Todavía no tienes reservas</h2><p>Busca un lugar y reserva en tres pasos.</p><a class="btn b-solid pbtn" href="{% url 'portal:buscar' %}" style="width:max-content">Buscar un lugar</a></div>
+  {% endif %}
+</div>
+{% endblock %}

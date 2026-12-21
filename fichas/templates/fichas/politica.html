@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Paso 5 · {{ lugar.nombre_lugar }}{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  {% include "fichas/_pasos_ficha.html" %}
+  <div class="pag-g">
+    <form method="post" class="box" novalidate>{% csrf_token %}
+      <h2>Paso 5 · Cancelación y pago</h2>
+      <fieldset class="politicas"><legend>Política de cancelación</legend>
+        <p style="margin:0;color:var(--muted)">Cuánto le devuelves al viajero si cancela. Si cancelas tú, siempre se devuelve el 100 %.</p>
+        {% for opcion in form.politica_cancelacion %}
+        <label class="adi-op">{{ opcion.tag }}<span class="tx"><b>{{ opcion.choice_label }}</b>
+          {% for p in form.politica_cancelacion.field.queryset %}{% if p.pk|stringformat:"s" == opcion.data.value|stringformat:"s" %}{% for t in p.tramos.all %}<small>{{ t|texto_tramo }}</small>{% endfor %}{% endif %}{% endfor %}</span></label>
+        {% endfor %}
+        {% for e in form.politica_cancelacion.errors %}<p class="err" style="margin:0;color:var(--bad)">{{ e }}</p>{% endfor %}
+      </fieldset>
+      <fieldset class="criterios"><legend>Cuenta para las transferencias</legend>
+        <p style="margin:0;color:var(--muted)">El viajero la ve solo después de reservar. BioTour no la ve.</p>
+        <div class="form2">
+          {% include "includes/campo.html" with campo=form.banco_cuenta %}
+          {% include "includes/campo.html" with campo=form.tipo_cuenta_bancaria %}
+          {% include "includes/campo.html" with campo=form.numero_cuenta_bancaria %}
+          {% include "includes/campo.html" with campo=form.titular_cuenta_bancaria %}
+          {% include "includes/campo.html" with campo=form.rut_titular_cuenta %}
+        </div>
+      </fieldset>
+      <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content">Guardar</button>
+    </form>
+
+    <aside style="display:grid;gap:20px;min-width:0">
+      <section class="box">
+        <h2>Publicar</h2>
+        {% if not puede_cambiar_estado %}
+          <div class="msg bad"><span data-i="alert"></span><span>Tu lugar está "{{ lugar.get_estado_lugar_display }}". Solo BioTour puede cambiarlo.{% if sancion %} Motivo: {{ sancion.motivo_sancion }}{% endif %}</span></div>
+          {% if sancion %}
+            {% if solicitud_pendiente %}
+            <p style="margin:0">Enviaste una solicitud para volver a publicarte. BioTour te responde a más tardar el {{ solicitud_pendiente.fecha_limite_respuesta|date:"l j \d\e F" }}.</p>
+            {% else %}
+            <form method="post" action="{% url 'fichas:pedir_volver' lugar.pk %}" enctype="multipart/form-data" style="display:grid;gap:12px" novalidate>{% csrf_token %}
+              <h3 style="margin:0">Pedir volver a publicar</h3>
+              {% include "includes/formulario.html" with formulario=form_volver %}
+              <button type="submit" class="btn b-solid pbtn">Enviar la solicitud</button>
+            </form>
+            {% endif %}
+          {% endif %}
+        {% elif lugar.estado_lugar == 'publicado' %}
+          <p style="margin:0">Tu lugar aparece en el portal.</p>
+          <form method="post" action="{% url 'fichas:cambiar_estado' lugar.pk %}" data-confirmar="¿Pausar tu lugar? Dejará de aparecer en el portal.">{% csrf_token %}<button type="submit" name="accion" value="pausar" class="btn b-line" style="width:100%">Pausar mi lugar</button></form>
+        {% else %}
+          {% if faltan_publicar %}<ul class="faltan">{% for f in faltan_publicar %}<li>{{ f }}</li>{% endfor %}</ul>
+          {% else %}<p style="margin:0">Todo listo para publicar.</p>{% endif %}
+          <form method="post" action="{% url 'fichas:cambiar_estado' lugar.pk %}">{% csrf_token %}<button type="submit" name="accion" value="publicar" class="btn b-solid pbtn" style="width:100%" {% if faltan_publicar %}disabled{% endif %}>Publicar mi lugar</button></form>
+        {% endif %}
+      </section>
+      <section class="box">
+        <h2>Recibir reservas por la página</h2>
+        {% if lugar.reservas_habilitadas %}
+          <p style="margin:0">Tu lugar recibe reservas.</p>
+          <form method="post" action="{% url 'fichas:cambiar_estado' lugar.pk %}" data-confirmar="¿Dejar de recibir reservas nuevas? Las que ya tienes se mantienen.">{% csrf_token %}<button type="submit" name="accion" value="deshabilitar_reservas" class="btn b-line" style="width:100%">Dejar de recibir reservas</button></form>
+        {% else %}
+          {% if faltan_reservas %}<ul class="faltan">{% for f in faltan_reservas %}<li>{{ f }}</li>{% endfor %}</ul>
+          {% else %}<p style="margin:0">Todo listo para recibir reservas.</p>{% endif %}
+          <form method="post" action="{% url 'fichas:cambiar_estado' lugar.pk %}">{% csrf_token %}<button type="submit" name="accion" value="habilitar_reservas" class="btn b-solid pbtn" style="width:100%" {% if faltan_reservas %}disabled{% endif %}>Empezar a recibir reservas</button></form>
+          <p style="margin:0;font-size:14px;color:var(--muted)">Sin reservas, tu ficha dice "Solo publicidad · Contacto directo".</p>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

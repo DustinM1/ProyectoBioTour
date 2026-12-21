@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Postulación enviada{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <div class="box" style="max-width:720px;margin:0 auto">
+    <h1>Postulación enviada</h1>
+    <div class="steps"><span class="on"><b>1</b>Postulas</span><span><b>2</b>BioTour te contacta</span><span><b>3</b>Visita al lugar</span><span><b>4</b>Creas tu cuenta y tu ficha</span></div>
+    <p style="margin:0;color:var(--muted)">Recibimos tu postulación. BioTour la revisará y te contactará para coordinar una visita a tu emprendimiento.</p>
+    <a class="btn b-line" href="{% url 'portal:inicio' %}" style="width:max-content">Volver al inicio</a>
+  </div>
+</div>
+{% endblock %}

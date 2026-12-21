@@ -1,0 +1,30 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Postulaciones de pymes{% endblock %}
+{% block ruta %}Pymes › Postulaciones de pymes{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Postulaciones de pymes</h1><p>Las pymes que quieren entrar a BioTour. Avanza cada una por sus fases. Al aprobarla se crea la cuenta del emprendedor.</p></div></div>
+<form method="get" class="tools">
+  <label class="fsel" for="estado">Fase<select name="estado" id="estado"><option value="">Todas</option>{% for valor, etiqueta in estados %}<option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></label>
+  <button type="submit" class="btn sec">Filtrar</button>
+  <span class="count">{{ postulaciones|length }} en total</span>
+</form>
+<div class="tw"><table class="t">
+  <thead><tr><th>Emprendimiento</th><th>Postuló</th><th>Situación tributaria</th><th>Revisión SII</th><th>Plan</th><th>Fase</th><th class="go"><span class="sr">Abrir</span></th></tr></thead>
+  <tbody>
+  {% for emprendedor in postulaciones %}
+  <tr class="row">
+    <td class="first" data-l="Emprendimiento"><a class="lk" href="{% url 'panel:detalle_postulacion' emprendedor.pk %}" style="color:inherit"><b>{{ emprendedor.nombre_emprendimiento }}</b></a><span class="sub">{{ emprendedor.nombre_contacto }} {{ emprendedor.apellido_paterno_contacto }}</span></td>
+    <td data-l="Postuló">{{ emprendedor.fecha_hora_postulacion|date:"d-m-Y H:i" }}</td>
+    <td data-l="Situación tributaria">{{ emprendedor.get_situacion_tributaria_display }}</td>
+    <td data-l="Revisión SII">{{ emprendedor.get_estado_revision_tributaria_display }}</td>
+    <td data-l="Plan">{{ emprendedor.plan_suscripcion_postulacion }}</td>
+    <td data-l="Fase"><span class="st {{ emprendedor.estado_postulacion|clase_st }}">{{ emprendedor.get_estado_postulacion_display }}</span></td>
+    <td class="go"><a class="btn pri sm" href="{% url 'panel:detalle_postulacion' emprendedor.pk %}" aria-label="Ver {{ emprendedor.nombre_emprendimiento }}">Ver<svg class="ico"><use href="#i-right"/></svg></a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7"><div class="empty"><b>No hay postulaciones con esos filtros</b></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Términos para {{ publico|lower }}{% endblock %}
+{% block contenido %}
+{# Diseño del equipo: #terminos del prototipo. El documento es el PDF vigente que publica BioTour desde el panel. #}
+<div class="wrap sec" style="padding-top:28px">
+  <a class="crumb" href="{% url 'portal:inicio' %}"><span data-i="arrow"></span>Volver al inicio</a>
+  <div class="ter">
+    <div style="display:grid;gap:8px"><h1 style="font-size:clamp(26px,4vw,34px)">Términos y condiciones</h1>
+      {% if version %}<span class="ver">Versión {{ version.numero_version }} · vigente desde el {{ version.fecha_hora_vigencia_terminos|date:"j \d\e F \d\e Y" }}</span>{% endif %}
+      <p style="margin:0;color:var(--muted)">Al registrarse, cada persona los acepta y queda guardada la versión que aceptó.</p></div>
+    <div class="ter-tabs" role="group" aria-label="Documento">
+      <a href="{% url 'portal:terminos' 'viajeros' %}" class="tt-a" aria-pressed="{% if codigo_publico == 'viajeros' %}true{% else %}false{% endif %}">Para viajeros</a>
+      <a href="{% url 'portal:terminos' 'prestadores' %}" class="tt-a" aria-pressed="{% if codigo_publico == 'prestadores' %}true{% else %}false{% endif %}">Para prestadores turísticos</a>
+    </div>
+    <div class="box"><b>Términos y condiciones para {{ publico|lower }}</b>
+      {% if version %}<a class="btn b-solid pbtn" href="{{ version.archivo_pdf_terminos.url }}" style="width:max-content"><span data-i="upload"></span>Abrir el documento (PDF)</a>
+      {% else %}<p style="margin:0;color:var(--muted)">Todavía no hay una versión publicada.</p>{% endif %}
+    </div>
+    {% if politicas %}
+    <h2 style="font-family:var(--f-display);font-size:22px;margin:6px 0 0">Políticas de cancelación</h2>
+    <p style="margin:-8px 0 0;color:var(--muted)">Cada prestador elige una. Los plazos se cuentan desde la fecha y hora de inicio del servicio o ingreso al alojamiento.</p>
+    <div class="g3">{% for p in politicas %}<div class="box" style="gap:8px"><b style="font-size:16px">{{ p.nombre_politica }}</b><small style="color:var(--muted)">{{ p.detalle_reembolso|truncatewords:12 }}</small>
+      <table><thead><tr><th>Anticipación</th><th>Devolución</th></tr></thead><tbody>{% for texto, porcentaje in p|filas_politica %}<tr><td>{{ texto }}</td><td>{{ porcentaje }} %</td></tr>{% endfor %}</tbody></table></div>{% endfor %}</div>
+    {% endif %}
+    <h2 style="font-family:var(--f-display);font-size:22px;margin:6px 0 0">Rangos de calificación</h2>
+    <div class="box"><table><thead><tr><th>Promedio visible</th><th>Categoría</th></tr></thead><tbody><tr><td>4,5 a 5,0</td><td>Excelente</td></tr><tr><td>4,0 a 4,4</td><td>Muy bueno</td></tr><tr><td>3,0 a 3,9</td><td>Bueno</td></tr><tr><td>2,0 a 2,9</td><td>Regular</td></tr><tr><td>1,0 a 1,9</td><td>Deficiente</td></tr><tr><td>Sin evaluaciones</td><td>Nuevo en BioTour</td></tr></tbody></table><small style="color:var(--muted)">El promedio se muestra con un decimal y con la cantidad de evaluaciones recibidas.</small></div>
+  </div>
+</div>
+{% endblock %}

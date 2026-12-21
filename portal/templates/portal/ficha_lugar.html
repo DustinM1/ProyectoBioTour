@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}{{ lugar.nombre_lugar }}{% endblock %}
+{% block contenido %}
+{% comment %}
+Ficha del lugar con el diseño del equipo (#ficha del prototipo, versión 4 dic) y los datos reales del equipo B:
+fotos, modalidades (unidades y actividades), adicionales, política de cancelación y evaluaciones.
+El contacto se ve solo con la sesión iniciada (regla del equipo B).
+{% endcomment %}
+<div class="wrap sec" style="padding-top:28px">
+  <a class="crumb" href="{% url 'portal:buscar' %}"><span data-i="arrow"></span>Volver a los resultados</a>
+  <div class="ficha" id="s-ficha">
+    <div style="display:grid;gap:16px;min-width:0">
+      <div class="gal">
+        {% for foto in fotos|slice:":3" %}<div class="ph con-foto"><i class="foto" aria-hidden="true" style="background-image:url('{{ foto.archivo_foto.url }}')"></i><span>Foto {{ forloop.counter }} de {{ lugar.nombre_lugar }}</span></div>
+        {% empty %}<div class="ph"><span>{{ lugar.nombre_lugar }}</span></div>{% endfor %}
+      </div>
+      <div style="display:grid;gap:8px">
+        {% if lugar.verificado_en_visita %}<span class="verif"><span data-i="check"></span>Verificado en persona por BioTour</span>{% endif %}
+        <div class="ficha-tit">
+          <h1 style="font-size:clamp(26px,4vw,34px)">{{ lugar.nombre_lugar }}</h1>
+          {% if user.is_authenticated and user.es_viajero %}
+          <form method="post" action="{% url 'reservas:favorito' lugar.pk %}">{% csrf_token %}
+            <button type="submit" class="btn b-line b-pill fav{% if es_favorito %} on{% endif %}" aria-pressed="{% if es_favorito %}true{% else %}false{% endif %}"><span data-i="heart"></span>{% if es_favorito %}En mis favoritos{% else %}Guardar en favoritos{% endif %}</button>
+          </form>
+          {% endif %}
+        </div>
+        <span style="color:var(--muted)">{{ lugar.comuna }}{% if lugar.sector_lugar %} · {{ lugar.sector_lugar }}{% endif %} · Provincia del Biobío</span>
+        <span class="rt" title="Promedio de evaluaciones">{% if total_evaluaciones %}<span class="st-i" aria-hidden="true">★</span>{{ promedio|nota }} · <span class="cat">{{ promedio|rango_calificacion }}</span> <small>({{ total_evaluaciones }} evaluaciones en BioTour)</small>{% elif lugar.reservas_habilitadas %}<span class="nuevo">Nuevo en BioTour</span><small>Sin evaluaciones todavía</small>{% endif %}</span>
+        {% if lugar.calificacion_google %}<span style="color:var(--muted);font-size:14px">En Google: {{ lugar.calificacion_google|nota }} ({{ lugar.total_resenas_google }} reseñas)</span>{% endif %}
+      </div>
+      {% if categorias %}<div class="facts">{% for c in categorias %}<span>{{ c.categoria }}</span>{% endfor %}</div>{% endif %}
+      <p style="margin:0;color:var(--muted)">{{ lugar.descripcion_lugar|linebreaksbr }}</p>
+      {% if incluidos_generales %}<div class="facts" aria-label="Incluido en todo el lugar">{% for s in incluidos_generales %}<span>{{ s.nombre_servicio_complementario }}</span>{% endfor %}</div>{% endif %}
+
+      <div class="locked" id="locked">
+        <b><span data-i="pin"></span> Ubicación y contacto</b>
+        <div>Comuna de {{ lugar.comuna }}{% if lugar.sector_lugar %} · {{ lugar.sector_lugar }}{% endif %}</div>
+        {% if user.is_authenticated %}
+          {% if lugar.direccion_lugar %}<div><strong>Dirección:</strong> {{ lugar.direccion_lugar }}</div>{% endif %}
+          {% if lugar.telefono_lugar %}<div><strong>Teléfono:</strong> <a class="lnk" href="tel:{{ lugar.telefono_lugar }}">{{ lugar.telefono_lugar }}</a></div>{% endif %}
+          <div class="fila-btn">
+            {% if lugar.whatsapp_lugar %}<a class="btn b-line" href="https://wa.me/{{ lugar.whatsapp_lugar }}" target="_blank" rel="noopener" style="--h:40px">Escribir por WhatsApp</a>{% endif %}
+            {% if lugar.latitud_lugar and lugar.longitud_lugar %}<a class="btn b-line" href="https://www.google.com/maps?q={{ lugar.latitud_lugar|stringformat:'s' }},{{ lugar.longitud_lugar|stringformat:'s' }}" target="_blank" rel="noopener" style="--h:40px"><span data-i="pin"></span>Ver en el mapa</a>{% endif %}
+          </div>
+        {% else %}
+          <div class="blur" aria-hidden="true">Dirección del lugar · Teléfono del emprendedor</div>
+          <small style="color:var(--muted)">La dirección, el teléfono y el mapa se ven al ingresar con tu cuenta. <a class="lnk" href="{% url 'cuentas:ingresar' %}?next={{ request.path|urlencode }}">Ingresar</a></small>
+        {% endif %}
+      </div>
+
+      <section class="f-sec" id="mods" aria-labelledby="modsT">
+        <h2 id="modsT">Elige qué reservar</h2>
+        {% if lugar.reservas_habilitadas %}
+        <p class="sub">Cada opción tiene su precio y capacidad. Las administra el emprendedor desde su panel.</p>
+        <div class="mod-l" id="modL" role="radiogroup" aria-labelledby="modsT">
+          {% for unidad, servicios in unidades %}
+          <label class="mod"><input type="radio" name="mod" value="u{{ unidad.pk }}" {% if forloop.first %}checked{% endif %} data-precio="{{ unidad.precio_base_pesos|pesos }}" data-unidad="noche" data-nombre="{{ unidad.nombre_unidad }}" data-url="{% url 'reservas:nueva_unidad' unidad.pk %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}"><span class="ok-i" aria-hidden="true"></span>
+            {% with f=unidad.fotos.all|first %}<span class="mph{% if f %} con-foto{% endif %}" aria-hidden="true">{% if f %}<i class="foto" style="background-image:url('{{ f.archivo_foto.url }}')"></i>{% endif %}<span>{{ unidad.tipo_servicio }}</span></span>{% endwith %}
+            <b>{{ unidad.nombre_unidad }}</b><span class="pr">{{ unidad.precio_base_pesos|pesos }} <small>por noche</small></span>
+            <span class="car"><span>{{ unidad.tipo_servicio }}</span><span>Hasta {{ unidad.capacidad_personas }} personas</span><span>Llegada {{ unidad.hora_ingreso|time:"H:i" }}</span><span>Salida {{ unidad.hora_salida|time:"H:i" }}</span></span></label>
+          {% endfor %}
+          {% for actividad, servicios in actividades %}
+          <label class="mod"><input type="radio" name="mod" value="a{{ actividad.pk }}" {% if forloop.first and not unidades %}checked{% endif %} data-precio="{{ actividad.precio_base_pesos|pesos }}" data-unidad="{% if actividad.tipo_ocupacion == 'por_cupos' %}por persona{% else %}por grupo{% endif %}" data-nombre="{{ actividad.nombre_servicio_recreativo }}" data-url="{% url 'reservas:nueva_actividad' actividad.pk %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}"><span class="ok-i" aria-hidden="true"></span>
+            {% with f=actividad.fotos.all|first %}<span class="mph{% if f %} con-foto{% endif %}" aria-hidden="true">{% if f %}<i class="foto" style="background-image:url('{{ f.archivo_foto.url }}')"></i>{% endif %}<span>{{ actividad.tipo_servicio }}</span></span>{% endwith %}
+            <b>{{ actividad.nombre_servicio_recreativo }}</b><span class="pr">{{ actividad.precio_base_pesos|pesos }} <small>{% if actividad.tipo_ocupacion == 'por_cupos' %}por persona{% else %}por grupo{% endif %}</small></span>
+            <span class="car"><span>{{ actividad.tipo_servicio }}</span><span>Dura {{ actividad.duracion_minutos|horas_y_minutos }}</span><span>Hasta {{ actividad.capacidad_personas }} personas</span><span>De {{ actividad.hora_inicio_operacion|time:"H:i" }} a {{ actividad.hora_fin_operacion|time:"H:i" }}</span></span></label>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="msg warn">Solo publicidad · Contacto directo. Este lugar no recibe reservas por BioTour: contáctalo por teléfono o WhatsApp.</div>
+        <div class="mod-l">
+          {% for unidad, servicios in unidades %}<div class="mod"><b>{{ unidad.nombre_unidad }}</b><span class="pr">{{ unidad.precio_base_pesos|pesos }} <small>por noche</small></span><span class="car"><span>Hasta {{ unidad.capacidad_personas }} personas</span></span></div>{% endfor %}
+          {% for actividad, servicios in actividades %}<div class="mod"><b>{{ actividad.nombre_servicio_recreativo }}</b><span class="pr">{{ actividad.precio_base_pesos|pesos }}</span><span class="car"><span>Dura {{ actividad.duracion_minutos|horas_y_minutos }}</span></span></div>{% endfor %}
+        </div>
+        {% endif %}
+      </section>
+
+      {% if adicionales %}
+      <section class="f-sec" id="adis" aria-labelledby="adisT">
+        <h2 id="adisT">Servicios adicionales <small style="font-size:14px;font-family:var(--f-body);color:var(--muted);font-weight:400">opcionales</small></h2>
+        <div class="adi-l">
+          {% for s in adicionales %}<div class="adi"><span class="tx"><b>{{ s.nombre_servicio_complementario }}</b><small>{{ s.precio_servicio_pesos|pesos }} {{ s.get_tipo_cobro_servicio_display|lower }}</small></span></div>{% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if lugar.politica_cancelacion %}
+      <section class="f-sec" id="pol" aria-labelledby="polT">
+        <h2 id="polT">Política de cancelación <span class="pol-tag">{{ lugar.politica_cancelacion.nombre_politica }}</span></h2>
+        <p class="sub">La elige el emprendedor entre las políticas de BioTour. Se aplica la política vigente al momento de confirmar tu reserva.</p>
+        <div class="pol-t">
+          {% for t in tramos %}
+          <div class="pol-r"><div class="top"><b>{{ t|texto_tramo }}</b><span>{{ t.porcentaje_devolucion }} %</span></div><div class="bar"><i {% if t.porcentaje_devolucion > 0 and t.porcentaje_devolucion < 100 %}class="m" {% endif %}style="width:{{ t.porcentaje_devolucion }}%"></i></div></div>
+          {% endfor %}
+        </div>
+        <a class="lnk" href="{% url 'portal:terminos' 'viajeros' %}" style="justify-self:start;font-weight:600">Ver los términos para viajeros</a>
+      </section>
+      {% endif %}
+
+      <div class="revs" id="revs">
+        <div class="revs-h"><b>Evaluaciones</b></div>
+        {% if total_evaluaciones %}
+        <div class="rv-sum"><div class="rv-big"><b>{{ promedio|nota }}</b><span>{{ promedio|rango_calificacion }}</span><small>{{ total_evaluaciones }} evaluaciones<br>verificadas</small></div>
+          {% if criterios %}<div class="crit" aria-label="Promedio por criterio">{% for c in criterios %}<div><span>{{ c.nombre }}</span><span class="bar"><i style="width:{{ c.porcentaje }}%"></i></span><b>{{ c.promedio|nota }}</b></div>{% endfor %}</div>{% endif %}
+        </div>
+        {% endif %}
+        {% for e in evaluaciones %}
+        <div class="rv-i"><span class="av" data-i="user"></span><div><b>{{ e.reserva.viajero.nombre_viajero }}</b> <span class="stars" aria-label="{{ e.estrellas_generales }} de 5 estrellas">{% for i in "12345" %}{% if forloop.counter <= e.estrellas_generales %}★{% else %}☆{% endif %}{% endfor %}</span>
+          {% if e.texto_evaluacion %}<p>{{ e.texto_evaluacion }}</p>{% endif %}
+          {% if e.respuesta_emprendedor and e.estado_respuesta_emprendedor == 'publicada' %}<div class="rv-resp"><b>Respuesta del emprendedor</b>{{ e.respuesta_emprendedor }}</div>{% endif %}</div></div>
+        {% empty %}
+        <p style="margin:0;color:var(--muted)">Este lugar todavía no tiene evaluaciones.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="box" id="calBox">
+      {% if puede_reservar %}
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><strong style="font-family:var(--f-display);font-size:22px"><span id="fPrice"></span> <small style="font-size:13px;color:var(--muted);font-family:var(--f-body)" id="fUnidad"></small></strong></div>
+      <div style="font-size:14px;color:var(--muted)" id="fMod"></div>
+      {% if lugar.politica_cancelacion %}<small style="color:var(--muted)">Cancelación {{ lugar.politica_cancelacion.nombre_politica|lower }} · <a href="#pol" class="lnk">ver condiciones</a></small>{% endif %}
+      <a class="btn b-solid pbtn" id="toStep2" href="#mods" style="width:100%;margin-top:4px">Reservar</a>
+      <p class="team-note">{% if qs_reserva %}Llevamos las fechas que buscaste al paso siguiente.{% else %}Eliges las fechas y las personas en el paso siguiente.{% endif %}</p>
+      {% else %}
+      <b style="font-family:var(--f-display);font-size:18px">Contacto directo</b>
+      <p style="margin:0;color:var(--muted)">Este lugar no recibe reservas por BioTour. Usa los datos de contacto de la ficha.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

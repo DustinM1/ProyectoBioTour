@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Mis favoritos{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <h1>Mis favoritos</h1>
+  <p class="bajada">Los lugares que guardaste para volver a verlos.</p>
+  {% if lugares %}
+  <div class="cardsg dest-e" style="margin-top:20px">{% for lugar in lugares %}{% include "portal/_tarjeta_lugar.html" %}{% endfor %}</div>
+  {% else %}
+  <div class="box vacio-grande"><span data-i="heart"></span><h2>Todavía no guardas lugares</h2><p>En la ficha de cada lugar está el botón "Guardar en favoritos".</p><a class="btn b-solid pbtn" href="{% url 'portal:buscar' %}" style="width:max-content">Ver lugares</a></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Cerrar mi cuenta{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <div class="box" style="max-width:640px;margin:0 auto">
+    <a class="crumb" href="{% url 'cuentas:mi_perfil' %}"><span data-i="arrow"></span>Volver a mi perfil</a>
+    <h1>Cerrar mi cuenta</h1>
+    <p style="margin:0">Al cerrar tu cuenta ya no podrás ingresar con ella. Tus reservas y evaluaciones se guardan, como dicen los términos para viajeros.</p>
+    {% if activas %}
+    <div class="msg warn" role="alert"><span data-i="alert"></span><span>Tienes {{ activas }} reserva{{ activas|pluralize }} en curso. Si cierras tu cuenta, igual debes cumplirla{{ activas|pluralize:"s" }} o cancelarla{{ activas|pluralize:"s" }} antes desde <a class="lnk" href="{% url 'reservas:mis_reservas' %}">Mis reservas</a>.</span></div>
+    {% endif %}
+    <form method="post" style="display:grid;gap:14px" data-confirmar="¿Seguro que quieres cerrar tu cuenta? No se puede deshacer." novalidate>{% csrf_token %}
+      {% include "includes/formulario.html" with formulario=form %}
+      <div class="fila-btn">
+        <button type="submit" class="btn b-solid b-peligro">Cerrar mi cuenta</button>
+        <a class="btn b-line" href="{% url 'cuentas:mi_perfil' %}">No, volver</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}{{ emprendedor.nombre_emprendimiento }}{% endblock %}
+{% block ruta %}<a href="{% url 'panel:lista_postulaciones' %}" style="color:inherit">Postulaciones de pymes</a> › {{ emprendedor.nombre_emprendimiento }}{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t">
+  <h1>{{ emprendedor.nombre_emprendimiento }}</h1>
+  <p><span class="st {{ emprendedor.estado_postulacion|clase_st }}">{{ emprendedor.get_estado_postulacion_display }}</span> · Postuló el {{ emprendedor.fecha_hora_postulacion|date:"d-m-Y H:i" }}</p>
+</div><div class="acts"><a class="btn sec" href="{% url 'panel:lista_postulaciones' %}"><svg class="ico"><use href="#i-left"/></svg>Volver a postulaciones</a></div></div>
+
+<div class="grid2">
+<div style="display:grid;gap:14px;min-width:0">
+  <section class="card"><div class="hd"><h2>Emprendimiento</h2></div><div class="bd"><dl class="kv">
+    <div><dt>Comuna</dt><dd>{{ emprendedor.comuna }}</dd></div>
+    <div><dt>Plan elegido al postular</dt><dd>{{ emprendedor.plan_suscripcion_postulacion }}{% if emprendedor.solicita_cotizacion_plan %} (pidió cotizar){% endif %}</dd></div>
+    <div style="grid-column:1/-1"><dt>Descripción</dt><dd>{{ emprendedor.descripcion_emprendimiento|default:"(sin descripción)" }}</dd></div>
+    <div><dt>Qué ofrece</dt><dd>{% for marcado in tipos_servicio %}{{ marcado.tipo_servicio }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if emprendedor.otro_tipo_servicio %} (Otro: {{ emprendedor.otro_tipo_servicio }}){% endif %}</dd></div>
+    <div><dt>Comodidades</dt><dd>{% for declarada in comodidades %}{{ declarada.comodidad }}{% if not forloop.last %}, {% endif %}{% empty %}ninguna{% endfor %}</dd></div>
+  </dl></div></section>
+
+  <section class="card"><div class="hd"><h2>Contacto</h2></div><div class="bd"><dl class="kv">
+    <div><dt>Nombre</dt><dd>{{ emprendedor.nombre_contacto }} {{ emprendedor.apellido_paterno_contacto }} {{ emprendedor.apellido_materno_contacto }}</dd></div>
+    <div><dt>Correo</dt><dd>{{ emprendedor.correo_postulacion }}</dd></div>
+    <div><dt>Teléfono</dt><dd>{{ emprendedor.telefono_contacto }}</dd></div>
+  </dl></div></section>
+
+  <section class="card"><div class="hd"><h2>Formalización</h2></div><div class="bd"><dl class="kv">
+    <div><dt>Situación tributaria</dt><dd>{{ emprendedor.get_situacion_tributaria_display }}</dd></div>
+    {% if emprendedor.esta_formalizado %}
+    <div><dt>RUT</dt><dd>{{ emprendedor.rut_emprendimiento }}</dd></div>
+    <div><dt>Razón social</dt><dd>{{ emprendedor.razon_social|default:"-" }}</dd></div>
+    {% if emprendedor.representante_legal %}<div><dt>Representante legal</dt><dd>{{ emprendedor.representante_legal }}</dd></div>{% endif %}
+    <div><dt>Giro</dt><dd>{{ emprendedor.giro_tributario|default:"-" }}</dd></div>
+    <div><dt>Categoría e IVA</dt><dd>{{ emprendedor.get_categoria_tributaria_display }} · IVA: {{ emprendedor.get_tratamiento_iva_display }}</dd></div>
+    {% else %}
+    <div><dt>Aceptó el aviso de pyme no formalizada</dt><dd>{{ emprendedor.fecha_hora_aceptacion_aviso_sin_formalizar|date:"d-m-Y H:i"|default:"-" }}</dd></div>
+    {% endif %}
+    <div><dt>Permisos</dt><dd>{{ emprendedor.get_estado_permisos_display }}</dd></div>
+    <div><dt>Publicidad autorizada</dt><dd>{{ emprendedor.publicidad_autorizada|yesno:"Sí,No" }}</dd></div>
+    <div><dt>Pago con tarjeta autorizado</dt><dd>{{ emprendedor.pago_tarjeta_autorizado|yesno:"Sí,No" }}</dd></div>
+    <div><dt>Términos aceptados al postular</dt><dd>{{ emprendedor.version_terminos_al_postular|default:"-" }} {{ emprendedor.fecha_hora_aceptacion_terminos_postulacion|date:"d-m-Y H:i" }}</dd></div>
+    <div><dt>Revisión en el SII</dt><dd>{{ emprendedor.get_estado_revision_tributaria_display }}{% if emprendedor.fecha_hora_revision_sii %} ({{ emprendedor.fecha_hora_revision_sii|date:"d-m-Y H:i" }}: {{ emprendedor.resultado_revision_sii }}){% endif %}</dd></div>
+    <div><dt>Cumple los requisitos para reservar (regla 16)</dt><dd>{{ emprendedor.cumple_requisitos_reservas|yesno:"Sí,No" }}</dd></div>
+    <div><dt>Puede recibir reservas hoy (requisitos y plan vigente)</dt><dd>{{ emprendedor.puede_recibir_reservas|yesno:"Sí,No" }}</dd></div>
+  </dl></div></section>
+
+  <section class="card"><div class="hd"><h2>Datos comerciales</h2></div><div class="bd">
+    <form method="post" action="{% url 'panel:datos_comerciales' emprendedor.pk %}" class="form">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=formulario_comercial %}
+      <div><button type="submit" class="btn sec">Guardar datos comerciales</button></div>
+    </form>
+  </div></section>
+
+  <section class="card"><div class="hd"><h2>Plan</h2></div><div class="bd" style="display:grid;gap:14px">
+    <dl class="kv">
+      <div><dt>Plan de hoy</dt><dd>{{ emprendedor.plan_efectivo }}</dd></div>
+      {% if emprendedor.fecha_hora_inicio_prueba %}<div><dt>Prueba gratis</dt><dd>Desde {{ emprendedor.fecha_hora_inicio_prueba|date:"d-m-Y" }} hasta {{ emprendedor.fecha_hora_fin_prueba|date:"d-m-Y" }}</dd></div>{% endif %}
+      {% if emprendedor.fecha_hora_fin_ciclo_plan %}<div><dt>Pagado hasta</dt><dd>{{ emprendedor.fecha_hora_fin_ciclo_plan|date:"d-m-Y H:i" }}</dd></div>{% endif %}
+    </dl>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Cuota</th><th class="num">Monto</th><th>Vence</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for cuota in cuotas %}
+      <tr><td class="first" data-l="Cuota">{{ cuota.concepto_cuota }}</td><td class="num" data-l="Monto">{{ cuota.monto_cuota_pesos|pesos }}</td><td data-l="Vence">{{ cuota.fecha_hora_vencimiento_cuota|date:"d-m-Y" }}</td><td data-l="Estado"><span class="st {{ cuota.estado_cuota|clase_st }}">{{ cuota.estado_cuota }}</span></td></tr>
+      {% empty %}<tr><td colspan="4"><div class="empty"><b>Sin cuotas</b></div></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div></section>
+
+  <section class="card"><div class="hd"><h2>Documentos</h2></div><div class="bd">
+    <ul class="tl">{% for documento in documentos %}<li><span class="d">{{ documento.fecha_hora_subida_documento|date:"d-m-Y" }}</span><span><a class="lk" href="{% url 'panel:ver_documento' documento.pk %}" style="color:var(--accent);font-weight:600">{{ documento.tipo_documento }}</a></span><svg class="ico"><use href="#i-doc"/></svg></li>{% empty %}<li><span></span><span>No adjuntó documentos.</span><span></span></li>{% endfor %}</ul>
+  </div></section>
+
+  <section class="card"><div class="hd"><h2>Visita</h2></div><div class="bd" style="display:grid;gap:12px">
+    <dl class="kv">
+      <div><dt>Agendada</dt><dd>{{ emprendedor.fecha_hora_visita|date:"d-m-Y H:i"|default:"-" }}{% if emprendedor.recordatorio_visita %} (recordatorio: {{ emprendedor.get_recordatorio_visita_display }}){% endif %}</dd></div>
+      <div><dt>Realizada</dt><dd>{{ emprendedor.fecha_visita_realizada|date:"d-m-Y"|default:"-" }}</dd></div>
+      {% if emprendedor.motivo_rechazo_postulacion %}<div style="grid-column:1/-1"><dt>Motivo del rechazo</dt><dd>{{ emprendedor.motivo_rechazo_postulacion }}</dd></div>{% endif %}
+      {% if emprendedor.usuario %}<div><dt>Cuenta creada</dt><dd>{{ emprendedor.usuario.correo_usuario }}</dd></div>{% endif %}
+    </dl>
+  </div></section>
+
+  <section class="card"><div class="hd"><h2>Historial de esta postulación</h2></div><div class="bd">
+    <ul class="tl">{% for accion in historial %}<li><span class="d">{{ accion.fecha_hora_accion|date:"d-m-Y H:i" }}</span><span>{{ accion.accion_realizada }}{% if accion.detalle_motivo %} · {{ accion.detalle_motivo }}{% endif %}<span class="sub">{{ accion.usuario_que_actuo }}</span></span><span></span></li>{% empty %}<li><span></span><span>Sin acciones todavía.</span><span></span></li>{% endfor %}</ul>
+  </div></section>
+</div>
+
+<aside class="card" aria-labelledby="tAcc" style="position:sticky;top:76px"><div class="hd"><h2 id="tAcc">Acciones</h2></div><div class="bd" style="display:grid;gap:14px">
+  {% if acciones.pasar_a_por_agendar %}
+  <form method="post" action="{% url 'panel:pasar_a_visita_por_agendar' emprendedor.pk %}">{% csrf_token %}<button type="submit" class="btn pri" style="width:100%">Pasar a visita por agendar</button></form>
+  {% endif %}
+  {% if acciones.agendar_visita %}
+  <div class="okbox"><h3>Agendar visita</h3>
+    <form method="post" action="{% url 'panel:agendar_visita' emprendedor.pk %}" class="form">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=formulario_agendar %}
+      <button type="submit" class="btn pri">Agendar visita</button></form></div>
+  {% endif %}
+  {% if acciones.visita_realizada %}
+  <div class="okbox"><h3>Registrar visita realizada</h3>
+    <form method="post" action="{% url 'panel:visita_realizada' emprendedor.pk %}" class="form">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=formulario_visita %}
+      <button type="submit" class="btn pri">Marcar visita realizada</button></form></div>
+  {% endif %}
+  {% if acciones.revisar_sii %}
+  <div class="okbox"><h3>Revisión del RUT en el SII</h3>
+    <p class="note"><svg class="ico"><use href="#i-info"/></svg><span>Revisar en "Consultar situación tributaria de terceros" del SII con el RUT {{ emprendedor.rut_emprendimiento }}.</span></p>
+    <form method="post" action="{% url 'panel:revision_sii' emprendedor.pk %}" class="form">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=formulario_sii %}
+      <button type="submit" class="btn sec">Guardar revisión</button></form></div>
+  {% endif %}
+  {% if acciones.aprobar %}
+  <form method="post" action="{% url 'panel:aprobar' emprendedor.pk %}">{% csrf_token %}<button type="submit" class="btn pri" style="width:100%"><svg class="ico"><use href="#i-check"/></svg>Aprobar y crear la cuenta</button></form>
+  {% endif %}
+  {% if acciones.rechazar %}
+  <div class="danger"><h3>Rechazar</h3>
+    <form method="post" action="{% url 'panel:rechazar' emprendedor.pk %}" class="form">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=formulario_rechazo %}
+      <button type="submit" class="btn dan">Rechazar</button></form></div>
+  {% endif %}
+</div></aside>
+</div>
+{% endblock %}

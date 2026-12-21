@@ -1,0 +1,50 @@
+/* =====================================================================
+   BioTour · ajustes del panel (se carga después de panel.css)
+   Solo lo que Django necesita y el prototipo no tenía: mensajes, errores de formularios
+   y formularios de filtro que envían a la página. Mismas variables de color del diseño.
+   ===================================================================== */
+[hidden]{display:none!important}
+html.letra-grande body{zoom:1.12}
+.mensajes{display:grid;gap:8px}
+.page form{margin:0}
+.f ul.errs{margin:0;padding:0;list-style:none;color:var(--bad);font-size:12.5px;font-weight:600}
+.f .obl{color:var(--muted);font-weight:400}
+.f .chks{display:grid;gap:2px;list-style:none;margin:0;padding:0}
+.f input[type=file]{padding:6px 0;border:0;background:none;min-height:auto}
+.acts-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kv dd a{color:var(--accent);font-weight:600}
+.t td a.lk{color:var(--accent);font-weight:600;text-decoration:none}
+.t td a.lk:hover{text-decoration:underline}
+.side-foot form{margin:0}
+.side-foot form button{width:100%}
+.kpi{text-decoration:none;color:inherit}
+a.kpi:hover{background:var(--surface-2)}
+.sec-h{font-size:15px;font-weight:650;margin:6px 0 0}
+.f{align-content:start}
+.f2{align-items:start}
+
+/* =====================================================================
+   Panel más fácil de leer (pedido del equipo, 20 dic): "todo muy blanco, no sé dónde apretar".
+   - La barra lateral tiene un fondo verde suave y la sección abierta va en verde con letra blanca.
+   - Los títulos de grupo se separan con una línea.
+   - Las tarjetas tienen su título sobre un fondo gris suave.
+   - En las tablas, toda la fila se puede tocar y el botón "Ver" se ve siempre, también en el celular.
+   - Los botones secundarios tienen borde verde, para que se note que son botones.
+   ===================================================================== */
+.side{background:var(--brand-soft);border-right-color:color-mix(in srgb,var(--brand) 18%,var(--line))}
+.nav a{color:var(--fg)}
+.nav a:hover{background:color-mix(in srgb,var(--brand) 10%,var(--surface))}
+.nav a[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+.nav a[aria-current="page"] .ico{color:var(--on-accent)}
+.nav a[aria-current="page"] .cnt{background:var(--surface);color:var(--fg);border-color:transparent}
+.nav-g{border-top:1px solid color-mix(in srgb,var(--brand) 16%,var(--line));border-radius:0;margin-top:10px;padding-top:8px;color:var(--brand);font-size:13px}
+.nav-g:hover{background:none;text-decoration:underline}
+.card .hd{background:var(--surface-2);border-bottom:1px solid var(--line);border-radius:10px 10px 0 0;padding-block:12px}
+.btn.sec{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--accent);font-weight:600}
+.btn.sec:hover{background:var(--accent-soft)}
+.t tbody tr.row:hover{background:var(--accent-soft)}
+.t td.go{text-align:right;white-space:nowrap}
+.t td.go .btn{min-height:34px}
+.t th{color:var(--fg)}
+@media (max-width:860px){.t td.go{display:flex!important;justify-content:flex-end;padding-top:8px}}
+.lk,.kv dd a,.note a{text-decoration:underline;text-underline-offset:2px}

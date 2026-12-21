@@ -1,0 +1,50 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}{{ cuenta.correo_usuario }}{% endblock %}
+{% block ruta %}<a href="{% url 'panel:lista_cuentas' %}" style="color:inherit">Cuentas de usuarios</a> › {{ cuenta.correo_usuario }}{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>{{ cuenta.correo_usuario }}</h1><p>{{ cuenta.get_rol_usuario_display }} · <span class="st {{ cuenta.estado_cuenta|clase_st }}">{{ cuenta.get_estado_cuenta_display }}</span></p></div>
+<div class="acts"><a class="btn sec" href="{% url 'panel:lista_cuentas' %}"><svg class="ico"><use href="#i-left"/></svg>Volver a cuentas</a></div></div>
+
+<div class="grid2">
+<div style="display:grid;gap:14px;min-width:0">
+  <section class="card"><div class="hd"><h2>Datos de la cuenta</h2></div><div class="bd"><dl class="kv">
+    <div><dt>Rol</dt><dd>{{ cuenta.get_rol_usuario_display }}</dd></div>
+    <div><dt>Estado</dt><dd><span class="st {{ cuenta.estado_cuenta|clase_st }}">{{ cuenta.get_estado_cuenta_display }}</span></dd></div>
+    <div><dt>Registro</dt><dd>{{ cuenta.fecha_hora_registro_cuenta|date:"d-m-Y H:i" }}</dd></div>
+    <div><dt>Último ingreso</dt><dd>{{ cuenta.last_login|date:"d-m-Y H:i"|default:"-" }}</dd></div>
+    {% if cuenta.emprendedor %}<div><dt>Emprendimiento</dt><dd><a href="{% url 'panel:detalle_postulacion' cuenta.emprendedor.pk %}">{{ cuenta.emprendedor }}</a></dd></div>{% endif %}
+  </dl></div></section>
+
+  <section class="card"><div class="hd"><h2>Suspensiones</h2></div>
+  <div class="tw" style="border:0;border-radius:0"><table class="t">
+    <thead><tr><th>Medida</th><th>Motivo</th><th>Desde</th><th>Hasta</th><th>Aplicó</th></tr></thead>
+    <tbody>
+    {% for suspension in suspensiones %}
+    <tr><td class="first" data-l="Medida">{{ suspension.get_tipo_medida_cuenta_display }}</td><td data-l="Motivo">{{ suspension.motivo_suspension }}</td><td data-l="Desde">{{ suspension.fecha_hora_inicio_suspension|date:"d-m-Y H:i" }}</td><td data-l="Hasta">{{ suspension.fecha_hora_fin_suspension|date:"d-m-Y H:i"|default:"Sin fin" }}</td><td data-l="Aplicó">{{ suspension.administradora }}</td></tr>
+    {% empty %}<tr><td colspan="5"><div class="empty"><b>Sin suspensiones</b></div></td></tr>{% endfor %}
+    </tbody>
+  </table></div></section>
+
+  <section class="card"><div class="hd"><h2>Historial de esta cuenta</h2></div><div class="bd">
+    <ul class="tl">{% for accion in historial %}<li><span class="d">{{ accion.fecha_hora_accion|date:"d-m-Y H:i" }}</span><span>{{ accion.accion_realizada }}{% if accion.detalle_motivo %} · {{ accion.detalle_motivo }}{% endif %}<span class="sub">{{ accion.usuario_que_actuo }}</span></span><span></span></li>{% empty %}<li><span></span><span>Sin acciones.</span><span></span></li>{% endfor %}</ul>
+  </div></section>
+</div>
+
+<aside class="card"><div class="hd"><h2>Acciones</h2></div><div class="bd" style="display:grid;gap:14px">
+  {% if puede_suspender %}
+  <div class="danger"><h3>Suspender o desvincular</h3>
+    <form method="post" action="{% url 'panel:suspender' cuenta.pk %}" class="form">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=formulario_suspension %}
+      <button type="submit" class="btn dan">Aplicar medida</button></form></div>
+  {% endif %}
+  {% if puede_reactivar %}
+  <div class="okbox"><h3>Reactivar</h3>
+    <form method="post" action="{% url 'panel:reactivar' cuenta.pk %}" class="form">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=formulario_reactivacion %}
+      <button type="submit" class="btn pri">Reactivar la cuenta</button></form></div>
+  {% endif %}
+  {% if not puede_suspender and not puede_reactivar %}<p class="note"><svg class="ico"><use href="#i-info"/></svg><span>Esta cuenta no tiene acciones disponibles.</span></p>{% endif %}
+</div></aside>
+</div>
+{% endblock %}

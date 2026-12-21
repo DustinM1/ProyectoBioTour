@@ -1,0 +1,2 @@
+{% if formulario.non_field_errors %}<div class="msg bad" role="alert">{% for e in formulario.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+{% for campo in formulario %}{% include "includes/campo.html" with campo=campo %}{% endfor %}

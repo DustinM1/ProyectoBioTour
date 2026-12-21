@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Entorno virtual
+.venv/
+venv/
+
+# Django
+*.log
+*.sqlite3
+media/
+staticfiles/
+
+# Contraseñas y claves (nunca se suben)
+.env
+credenciales*.json
+
+# Editores y sistema
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+capturas_diseno/
+
+# Respaldos SQL y logs
+*.sql
+logs/

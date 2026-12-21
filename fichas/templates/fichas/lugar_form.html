@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}{% if lugar %}Paso 1 · {{ lugar.nombre_lugar }}{% else %}Crear un lugar{% endif %}{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  {% if lugar %}{% include "fichas/_pasos_ficha.html" %}{% else %}<h1>Crear un lugar</h1><p class="bajada">Paso 1 de 5 · Datos del lugar. Después agregas cabañas, actividades y fotos.</p>{% endif %}
+  <form method="post" class="box" style="max-width:860px" novalidate>{% csrf_token %}
+    <h2>Paso 1 · Datos del lugar</h2>
+    {% if form.non_field_errors %}<div class="msg bad" role="alert"><span data-i="alert"></span><span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+    {% include "includes/campo.html" with campo=form.nombre_lugar %}
+    {% include "includes/campo.html" with campo=form.descripcion_lugar %}
+    <div class="form2">
+      {% include "includes/campo.html" with campo=form.comuna %}
+      {% include "includes/campo.html" with campo=form.sector_lugar %}
+    </div>
+    {% include "includes/campo.html" with campo=form.direccion_lugar %}
+    <div class="form2">
+      {% include "includes/campo.html" with campo=form.telefono_lugar %}
+      {% include "includes/campo.html" with campo=form.whatsapp_lugar %}
+    </div>
+    {% include "includes/campo.html" with campo=form.categorias %}
+    <fieldset class="criterios"><legend>Ubicación en el mapa (opcional)</legend>
+      <div class="form2">
+        {% include "includes/campo.html" with campo=form.latitud_lugar %}
+        {% include "includes/campo.html" with campo=form.longitud_lugar %}
+      </div>
+    </fieldset>
+    <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content">Guardar y seguir al paso 2</button>
+  </form>
+</div>
+{% endblock %}

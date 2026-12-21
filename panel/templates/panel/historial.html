@@ -1,0 +1,27 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Historial{% endblock %}
+{% block ruta %}Cuentas y control › Historial de acciones{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Historial de acciones</h1><p>Todo lo que se hizo en el panel, día por día.</p></div></div>
+<form method="get" class="tools">
+  <label class="fsel" for="dia">Día<input type="date" name="dia" id="dia" value="{{ dia|date:'Y-m-d' }}" style="border:0;background:none;color:inherit;font:inherit"></label>
+  <button type="submit" class="btn sec">Ver</button>
+  <span class="count">{{ acciones|length }} acciones</span>
+</form>
+<div class="tw"><table class="t">
+  <thead><tr><th>Hora</th><th>Quién</th><th>Sección</th><th>Acción</th><th>Tabla y fila</th><th>Detalle o motivo</th></tr></thead>
+  <tbody>
+  {% for accion in acciones %}
+  <tr>
+    <td class="first" data-l="Hora">{{ accion.fecha_hora_accion|time:"H:i" }}</td>
+    <td data-l="Quién">{{ accion.usuario_que_actuo }}</td>
+    <td data-l="Sección">{{ accion.seccion_panel }}</td>
+    <td data-l="Acción">{{ accion.accion_realizada }}</td>
+    <td data-l="Tabla y fila">{{ accion.tabla_afectada }} #{{ accion.id_fila_afectada }}</td>
+    <td data-l="Detalle o motivo">{{ accion.detalle_motivo }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="6"><div class="empty"><b>No hay acciones ese día</b></div></td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

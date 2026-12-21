@@ -1,0 +1,14 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Nueva versión de términos{% endblock %}
+{% block ruta %}Contenido del portal › <a href="{% url 'panel:lista_terminos' %}" style="color:inherit">Términos y condiciones</a> › Versión nueva{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Publicar una versión nueva</h1></div><div class="acts"><a class="btn sec" href="{% url 'panel:lista_terminos' %}"><svg class="ico"><use href="#i-left"/></svg>Volver a términos</a></div></div>
+<p class="note warn" style="max-width:760px"><svg class="ico"><use href="#i-alert"/></svg><span>Una versión publicada no se puede editar.</span></p>
+<section class="card" style="max-width:760px"><div class="bd">
+<form method="post" enctype="multipart/form-data" class="form" data-confirmar="¿Publicar esta versión? Después no se puede editar.">{% csrf_token %}
+  {% include "includes/formulario_panel.html" with formulario=formulario %}
+  <div><button type="submit" class="btn pri">Publicar</button></div>
+</form>
+</div></section>
+{% endblock %}

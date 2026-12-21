@@ -1,0 +1,22 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Términos y condiciones{% endblock %}
+{% block ruta %}Contenido del portal › Términos y condiciones{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Términos y condiciones</h1><p>Cada versión publicada queda guardada. Una versión publicada no se puede editar.</p></div><div class="acts"><a class="btn pri" href="{% url 'panel:nueva_version_terminos' %}"><svg class="ico"><use href="#i-plus"/></svg>Publicar una versión nueva</a></div></div>
+<div class="tw"><table class="t">
+  <thead><tr><th>Para</th><th>Versión</th><th>Rige desde</th><th>Pide nueva aceptación</th><th class="num">Aceptaciones</th><th>PDF</th></tr></thead>
+  <tbody>
+  {% for version in versiones %}
+  <tr>
+    <td class="first" data-l="Para">{{ version.get_publico_de_terminos_display }}</td>
+    <td data-l="Versión">{{ version.numero_version }}</td>
+    <td data-l="Rige desde">{{ version.fecha_hora_vigencia_terminos|date:"d-m-Y H:i" }}</td>
+    <td data-l="Pide nueva aceptación">{{ version.pedir_nueva_aceptacion|yesno:"Sí,No" }}</td>
+    <td class="num" data-l="Aceptaciones">{{ version.aceptaciones.count }}</td>
+    <td data-l="PDF"><a class="lk" href="{{ version.archivo_pdf_terminos.url }}">Abrir</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="6"><div class="empty"><b>Todavía no hay versiones</b></div></td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

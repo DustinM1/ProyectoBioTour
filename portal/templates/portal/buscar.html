@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Buscar lugares{% endblock %}
+{% block contenido %}
+{% comment %}Página de búsqueda del diseño del equipo (#buscar del prototipo), con los lugares reales.{% endcomment %}
+<div class="wrap bsr" id="s-buscar">
+  <a class="crumb" href="{% url 'portal:inicio' %}"><span data-i="arrow"></span>Volver al inicio</a>
+  <form class="bq" method="get" role="search" autocomplete="off">
+    {% if filtro.tipo %}<input type="hidden" name="tipo" value="{{ filtro.tipo }}">{% endif %}
+    {% if filtro.categoria %}<input type="hidden" name="categoria" value="{{ filtro.categoria }}">{% endif %}
+    <label class="bq-f"><span>Qué buscas</span><input name="que" type="search" value="{{ filtro.que }}" placeholder="Cabaña, termas, kayak…"></label>
+    <label class="bq-f"><span>Dónde</span><select name="comuna"><option value="">Todas las comunas</option>{% for c in comunas %}<option value="{{ c.id_comuna }}" {% if filtro.comuna == c.id_comuna|stringformat:"d" %}selected{% endif %}>{{ c.nombre_comuna }}</option>{% endfor %}</select></label>
+    <label class="bq-f"><span>Llegada</span><input id="bqIn" name="llegada" type="date" value="{{ request.GET.llegada }}" data-llegada="bqOut"></label>
+    <label class="bq-f"><span>Salida</span><input id="bqOut" name="salida" type="date" value="{{ request.GET.salida }}"></label>
+    <label class="bq-f"><span>Personas</span><select name="personas"><option value="">Cualquiera</option>{% for n in "123456789"|make_list %}<option value="{{ n }}" {% if personas|stringformat:"d" == n %}selected{% endif %}>{{ n }}</option>{% endfor %}<option value="10" {% if personas >= 10 %}selected{% endif %}>10 o más</option></select></label>
+    <button class="bq-go" type="submit" aria-label="Buscar"><span data-i="search"></span></button>
+  </form>
+  <div class="bcats" role="group" aria-label="Categorías">
+    <a href="?{{ qs_sin_categoria }}" aria-pressed="{% if not filtro.categoria %}true{% else %}false{% endif %}"><span data-i="home"></span>Todo</a>
+    {% for c in categorias %}<a href="?categoria={{ c.id_categoria }}{% if qs_sin_categoria %}&{{ qs_sin_categoria }}{% endif %}" aria-pressed="{% if filtro.categoria == c.id_categoria|stringformat:'d' %}true{% else %}false{% endif %}"><span data-i="{{ c.nombre_categoria|icono_categoria }}"></span>{{ c.nombre_categoria }}</a>{% endfor %}
+  </div>
+  <div class="bhead">
+    <div><h1>{% if filtro.tipo == 'alo' %}Alojamientos{% elif filtro.tipo == 'act' %}Actividades{% else %}Lugares{% endif %} en {% if comuna_elegida %}{{ comuna_elegida }}{% else %}toda la provincia{% endif %}</h1>
+      <p aria-live="polite">{{ lugares|length }} lugar{{ lugares|length|pluralize:"es" }} encontrado{{ lugares|length|pluralize }}{% if llegada %} con disponibilidad del {{ llegada|date:"j \d\e F" }} al {{ salida|date:"j \d\e F" }}{% endif %}{% if personas %} para {{ personas }} persona{{ personas|pluralize }}{% endif %}</p>
+      {% if error_fechas %}<p class="msg warn" style="margin:6px 0 0"><span data-i="info"></span><span>{{ error_fechas }}</span></p>{% endif %}</div>
+    <form method="get" class="bsort-f">{% for k, v in request.GET.items %}{% if k != 'orden' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+      <label class="bsort">Ordenar por <select name="orden" onchange="this.form.submit()">
+        <option value="rec" {% if orden == 'rec' %}selected{% endif %}>Recomendados</option>
+        <option value="pa" {% if orden == 'pa' %}selected{% endif %}>Precio, de menor a mayor</option>
+        <option value="pd" {% if orden == 'pd' %}selected{% endif %}>Precio, de mayor a menor</option>
+        <option value="cal" {% if orden == 'cal' %}selected{% endif %}>Mejor calificación</option>
+        <option value="nue" {% if orden == 'nue' %}selected{% endif %}>Nuevos en BioTour</option>
+      </select></label><noscript><button type="submit" class="btn b-line">Ordenar</button></noscript></form>
+  </div>
+  {% if lugares %}
+  <div class="bgrid">
+    {% for lugar in lugares %}
+    <a class="rc" href="{% url 'portal:ficha_lugar' lugar.id_lugar %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}" style="--k:{{ forloop.counter0 }}" aria-label="{{ lugar.nombre_lugar }}">
+      {% with foto=lugar.fotos.all|first %}<div class="rc-ph ph{% if foto %} con-foto{% endif %}">{% if foto %}<i class="foto" aria-hidden="true" style="background-image:url('{{ foto.archivo_foto.url }}')"></i>{% endif %}<span>{{ lugar.nombre_lugar }}</span></div>{% endwith %}
+      {% if lugar.campana %}<span class="rc-b oferta-b"><span data-i="tag"></span>{{ lugar.campana.etiqueta }} · {{ lugar.campana.nombre_campana }}</span>{% elif not lugar.total_evaluaciones and lugar.reservas_habilitadas %}<span class="rc-b"><span data-i="leaf"></span>Nuevo en BioTour</span>{% elif lugar.verificado_en_visita %}<span class="rc-b"><span data-i="check"></span>Verificado por BioTour</span>{% endif %}
+      <div class="rc-bd"><div class="rc-t"><b>{{ lugar.nombre_lugar }}</b>{% if lugar.total_evaluaciones %}<span class="rr"><span class="s">★</span> {{ lugar.promedio_biotour|nota }} ({{ lugar.total_evaluaciones }})</span>{% elif lugar.reservas_habilitadas %}<span class="rr nv">Nuevo</span>{% endif %}</div>
+        <span class="m">{% if lugar.clase_tarjeta %}{{ lugar.clase_tarjeta }} · {% endif %}{% if lugar.capacidad_max %}hasta {{ lugar.capacidad_max }} personas · {% elif lugar.tipo_tarjeta == "act" %}actividad · {% endif %}{{ lugar.comuna }}</span>
+        {% if not lugar.reservas_habilitadas %}<span class="m">Solo publicidad · Contacto directo</span>{% endif %}
+        {% if lugar.precio_desde %}<span class="p"><b>{{ lugar.precio_desde|pesos }}</b> {% if lugar.unidad_precio == 'noche' %}noche{% else %}por {{ lugar.unidad_precio }}{% endif %}</span>{% endif %}</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bmore"><div class="bempty"><span data-i="search"></span><b>No encontramos lugares con esos filtros</b><p>Prueba eligiendo "Todas las comunas" o borrando el texto.</p><a class="btn b-solid pbtn" href="{% url 'portal:buscar' %}">Quitar filtros</a></div></div>
+  {% endif %}
+  <div class="bnote"><span data-i="info"></span><span>Puedes mirar sin cuenta. Para reservar te pediremos crear una cuenta.{% if solo_publicidad_ocultos %} Al buscar por fechas no {% if solo_publicidad_ocultos == 1 %}se muestra 1 lugar{% else %}se muestran {{ solo_publicidad_ocultos }} lugares{% endif %} de solo publicidad (se contactan directo, sin reservas por la página).{% endif %}</span></div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% with u=request.resolver_match.url_name %}
+<nav class="emp-menu" aria-label="Menú de mi emprendimiento">
+  <a href="{% url 'fichas:panel' %}" {% if u == 'panel' or 'lugar' in u or u in 'unidades actividades adicionales politica fotos unidad_nueva unidad_editar actividad_nueva actividad_editar adicional_nuevo adicional_editar' %}aria-current="page"{% endif %}><span data-i="home"></span>Mis lugares</a>
+  <a href="{% url 'fichas:reservas_recibidas' %}" {% if u == 'reservas_recibidas' %}aria-current="page"{% endif %}><span data-i="inbox"></span>Reservas recibidas</a>
+  <a href="{% url 'fichas:calendario' %}" {% if u == 'calendario' %}aria-current="page"{% endif %}><span data-i="cal"></span>Calendario</a>
+  <a href="{% url 'fichas:bloqueos' %}" {% if u == 'bloqueos' %}aria-current="page"{% endif %}><span data-i="x"></span>Cerrar fechas</a>
+  <a href="{% url 'fichas:evaluaciones' %}" {% if u == 'evaluaciones' %}aria-current="page"{% endif %}><span data-i="heart"></span>Evaluaciones</a>
+  <a href="{% url 'pagos:mi_plan' %}" {% if u == 'mi_plan' %}aria-current="page"{% endif %}><span data-i="tag"></span>Mi plan</a>
+</nav>
+{% endwith %}

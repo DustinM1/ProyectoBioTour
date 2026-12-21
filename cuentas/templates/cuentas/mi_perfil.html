@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <h1>Mi perfil</h1>
+  <p class="bajada">Tus datos en BioTour.</p>
+  <div class="pag-g">
+    <div style="display:grid;gap:20px;min-width:0">
+      {% if form %}
+      <form method="post" class="box" novalidate>{% csrf_token %}
+        <h2>Mis datos</h2>
+        <div class="form2">
+          {% include "includes/campo.html" with campo=form.nombre_viajero %}
+          {% include "includes/campo.html" with campo=form.apellido_paterno_viajero %}
+          {% include "includes/campo.html" with campo=form.apellido_materno_viajero %}
+          {% include "includes/campo.html" with campo=form.telefono_viajero %}
+        </div>
+        <button type="submit" class="btn b-solid pbtn" style="width:max-content">Guardar mis datos</button>
+      </form>
+      {% elif emprendedor %}
+      <section class="box">
+        <h2>Datos de mi emprendimiento</h2>
+        <dl class="kv2">
+          <div><dt>Emprendimiento</dt><dd>{{ emprendedor.nombre_emprendimiento }}</dd></div>
+          <div><dt>Contacto</dt><dd>{{ emprendedor.nombre_contacto }} {{ emprendedor.apellido_paterno_contacto }}</dd></div>
+          <div><dt>Teléfono</dt><dd>{{ emprendedor.telefono_contacto }}</dd></div>
+          <div><dt>Plan de hoy</dt><dd>{{ emprendedor.plan_efectivo }}</dd></div>
+        </dl>
+        <p style="margin:0;color:var(--muted)">Para cambiar estos datos, escríbenos por WhatsApp: los revisamos al aprobar tu postulación.</p>
+      </section>
+      {% endif %}
+      <section class="box">
+        <h2>Mi contraseña</h2>
+        <p style="margin:0">Puedes cambiarla cuando quieras.</p>
+        <a class="btn b-line" href="{% url 'cuentas:cambiar_contrasena' %}" style="width:max-content">Cambiar mi contraseña</a>
+      </section>
+    </div>
+    <aside style="display:grid;gap:20px;min-width:0">
+      <section class="box">
+        <h2>Mi cuenta</h2>
+        <dl class="kv2">
+          <div><dt>Correo</dt><dd>{{ user.correo_usuario }}</dd></div>
+          <div><dt>Tipo de cuenta</dt><dd>{{ user.get_rol_usuario_display }}</dd></div>
+          <div><dt>Desde</dt><dd>{{ user.fecha_hora_registro_cuenta|date:"j \d\e F \d\e Y" }}</dd></div>
+          <div><dt>Correo confirmado</dt><dd>{% if user.correo_verificado %}<span class="est ok">Sí</span>{% else %}<span class="est warn">Todavía no</span>{% endif %}</dd></div>
+        </dl>
+        {% if not user.correo_verificado %}
+        <form method="post" action="{% url 'cuentas:reenviar_verificacion' %}">{% csrf_token %}
+          <button type="submit" class="btn b-line" style="width:100%">Enviarme el correo para confirmar</button>
+        </form>
+        {% endif %}
+      </section>
+      {% if user.es_viajero %}
+      <section class="box">
+        <h2>Cerrar mi cuenta</h2>
+        <p style="margin:0;color:var(--muted)">Si ya no quieres usar BioTour, puedes cerrar tu cuenta.</p>
+        <a class="btn b-line b-peligro" href="{% url 'cuentas:cerrar_cuenta' %}" style="width:max-content">Cerrar mi cuenta</a>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Fotos · {{ lugar.nombre_lugar }}{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  {% include "fichas/_pasos_ficha.html" %}
+  <section class="box">
+    <h2>Fotos del lugar</h2>
+    <p style="margin:0;color:var(--muted)">La foto principal es la que se ve en la tarjeta del portal.</p>
+    <form method="post" enctype="multipart/form-data" class="subir-foto" novalidate>{% csrf_token %}
+      {% include "includes/campo.html" with campo=form.archivo_foto %}
+      <button type="submit" class="btn b-solid pbtn"><span data-i="upload"></span>Subir la foto</button>
+    </form>
+    <div class="fotos-g">
+      {% for f in fotos %}
+      <figure class="foto-it{% if forloop.first %} principal{% endif %}">
+        <img src="{{ f.archivo_foto.url }}" alt="Foto {{ forloop.counter }} de {{ lugar.nombre_lugar }}" loading="lazy">
+        <figcaption>
+          {% if forloop.first %}<span class="est ok">Principal</span>{% else %}
+          <form method="post" action="{% url 'fichas:foto_accion' lugar.pk f.pk %}">{% csrf_token %}<button type="submit" name="accion" value="principal" class="btn b-line b-pill">Usar como principal</button></form>{% endif %}
+          <form method="post" action="{% url 'fichas:foto_accion' lugar.pk f.pk %}" data-confirmar="¿Quitar esta foto?">{% csrf_token %}<button type="submit" name="accion" value="quitar" class="btn b-ghost">Quitar</button></form>
+        </figcaption>
+      </figure>
+      {% empty %}<p class="vacio-it">Todavía no subes fotos.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block ruta %}{{ grupo }} › {{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>{{ titulo }}</h1>{% if descripcion %}<p>{{ descripcion }}</p>{% endif %}</div>{% if not sin_agregar %}<div class="acts"><a class="btn pri" href="{% url 'panel:contenido_crear' seccion %}"><svg class="ico"><use href="#i-plus"/></svg>Agregar</a></div>{% endif %}</div>
+<div class="tw"><table class="t">
+  <thead><tr>{% for encabezado in encabezados %}<th>{{ encabezado }}</th>{% endfor %}<th><span class="sr">Editar</span></th></tr></thead>
+  <tbody>
+  {% for objeto, valores in filas %}
+  <tr class="row">
+    {% for valor in valores %}<td{% if forloop.first %} class="first"{% endif %}>{% if valor is True %}Sí{% elif valor is False %}No{% elif valor is None %}-{% else %}{{ valor }}{% endif %}</td>{% endfor %}
+    <td class="go"><a class="btn pri sm" href="{% url 'panel:contenido_editar' seccion objeto.pk %}">Editar</a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="{{ encabezados|length|add:1 }}"><div class="empty"><b>Todavía no hay nada</b><a class="btn sec sm" href="{% url 'panel:contenido_crear' seccion %}">Agregar el primero</a></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

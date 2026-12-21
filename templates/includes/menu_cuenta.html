@@ -1,0 +1,14 @@
+{% comment %}Menú de la cuenta (cabecera del computador y cajón del celular). Cada rol ve lo suyo.{% endcomment %}
+{% if user.es_viajero %}
+<a href="{% url 'reservas:mis_reservas' %}">{% if iconos %}<span data-i="cal"></span>{% endif %}Mis reservas</a>
+<a href="{% url 'reservas:mis_favoritos' %}">{% if iconos %}<span data-i="heart"></span>{% endif %}Mis favoritos</a>
+{% elif user.es_emprendedor %}
+<a href="{% url 'fichas:panel' %}">{% if iconos %}<span data-i="home"></span>{% endif %}Mi emprendimiento</a>
+<a href="{% url 'fichas:reservas_recibidas' %}">{% if iconos %}<span data-i="cal"></span>{% endif %}Reservas recibidas</a>
+<a href="{% url 'pagos:mi_plan' %}">{% if iconos %}<span data-i="tag"></span>{% endif %}Mi plan</a>
+{% elif user.es_administradora %}
+<a href="{% url 'panel:inicio' %}">{% if iconos %}<span data-i="check"></span>{% endif %}Panel de la administradora</a>
+{% endif %}
+<a href="{% url 'cuentas:mis_avisos' %}">{% if iconos %}<span data-i="inbox"></span>{% endif %}Mis avisos{% if avisos_sin_leer %} ({{ avisos_sin_leer }} sin leer){% endif %}</a>
+<a href="{% url 'cuentas:mi_perfil' %}">{% if iconos %}<span data-i="user"></span>{% endif %}Mi perfil</a>
+<form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit">{% if iconos %}<span data-i="arrow"></span>{% endif %}Cerrar sesión</button></form>

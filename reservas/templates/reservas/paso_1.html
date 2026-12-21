@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Reservar · paso 1 de 3{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <a class="crumb" href="{% url 'portal:ficha_lugar' lugar.pk %}"><span data-i="arrow"></span>Volver a {{ lugar.nombre_lugar }}</a>
+  {% include "reservas/_pasos.html" with paso=1 %}
+  <h1>Reservar {{ modalidad }}</h1>
+  <p class="bajada">Paso 1 de 3 · {% if es_unidad %}¿Cuándo llegas y cuántas personas van?{% else %}¿Qué día, a qué hora y cuántas personas van?{% endif %}</p>
+  <div class="pag-g">
+    <form method="post" class="box" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="msg bad" role="alert"><span data-i="alert"></span><span>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</span></div>{% endif %}
+      <div class="form2">{% for campo in form %}{% include "includes/campo.html" with campo=campo %}{% endfor %}</div>
+      {% if not es_unidad and not form.hora.field.choices %}<div class="msg warn"><span data-i="info"></span><span>Esta actividad no tiene horas disponibles. Escríbele al lugar.</span></div>{% endif %}
+      <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content">Seguir al paso 2</button>
+    </form>
+    {% include "reservas/_resumen.html" %}
+  </div>
+</div>
+{% endblock %}

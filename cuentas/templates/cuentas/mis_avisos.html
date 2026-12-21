@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Mis avisos{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <h1>Mis avisos</h1>
+  <p class="bajada">Lo que ha pasado con tus reservas y tu cuenta.</p>
+  {% if avisos %}
+  <ul class="avisos">
+    {% for aviso in avisos %}
+    <li class="box aviso{% if aviso.pk in no_leidos %} nuevo{% endif %}">
+      <span class="aviso-ic" data-i="{% if 'cancel' in aviso.tipo_aviso %}alert{% elif 'evalua' in aviso.tipo_aviso %}heart{% else %}inbox{% endif %}"></span>
+      <div>
+        {% if aviso.pk in no_leidos %}<span class="badge o">Nuevo</span>{% endif %}
+        <p style="margin:0">{{ aviso.mensaje_aviso }}</p>
+        <small>{{ aviso.fecha_hora_aviso|date:"l j \d\e F, H:i" }}</small>
+        {% if aviso.reserva %}<a class="lnk" href="{% url 'reservas:detalle' aviso.reserva.codigo_reserva %}">Ver la reserva {{ aviso.reserva.codigo_reserva }}</a>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="box vacio-grande"><span data-i="inbox"></span><h2>No tienes avisos</h2><p>Aquí te contaremos cuando pase algo con tus reservas.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block ruta %}{{ grupo }} › <a href="{% url 'panel:contenido_lista' seccion %}" style="color:inherit">{{ titulo }}</a> › {% if objeto %}Editar{% else %}Agregar{% endif %}{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>{% if objeto %}Editar{% else %}Agregar{% endif %} · {{ titulo }}</h1></div><div class="acts"><a class="btn sec" href="{% url 'panel:contenido_lista' seccion %}"><svg class="ico"><use href="#i-left"/></svg>Volver a {{ titulo|lower }}</a></div></div>
+<section class="card" style="max-width:760px"><div class="bd">
+<form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}
+  {% include "includes/formulario_panel.html" with formulario=formulario %}
+  <div><button type="submit" class="btn pri">Guardar</button></div>
+</form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  {% include "fichas/_pasos_ficha.html" %}
+  <form method="post" class="box" style="max-width:860px" novalidate>{% csrf_token %}
+    <a class="crumb" href="{% url volver lugar.pk %}"><span data-i="arrow"></span>Volver a la lista</a>
+    <h2>{{ titulo }}</h2>
+    {% include "includes/formulario.html" with formulario=form %}
+    <div class="fila-btn">
+      <button type="submit" class="btn b-solid b-big pbtn">Guardar</button>
+      <a class="btn b-line" href="{% url volver lugar.pk %}">Volver sin guardar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

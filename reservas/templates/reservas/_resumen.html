@@ -1,0 +1,12 @@
+{% load biotour %}
+<aside class="box resumen-reserva">
+  <h2>{{ lugar.nombre_lugar }}</h2>
+  <p style="margin:0;color:var(--muted)">{{ lugar.comuna }}</p>
+  <p style="margin:0"><strong>{{ modalidad }}</strong><br>
+  {% if modalidad.nombre_unidad %}{{ modalidad.precio_base_pesos|pesos }} por noche{% if modalidad.tipo_ocupacion == 'por_cupos' %} y por persona{% endif %} · hasta {{ modalidad.capacidad_personas }} personas
+  {% else %}{{ modalidad.precio_base_pesos|pesos }}{% if modalidad.tipo_ocupacion == 'por_cupos' %} por persona{% else %} por grupo{% endif %} · dura {{ modalidad.duracion_minutos|horas_y_minutos }}{% endif %}</p>
+  {% if lugar.politica_cancelacion %}
+  <h3>Si necesitas cancelar · {{ lugar.politica_cancelacion }}</h3>
+  <div class="pol-t">{% for t in lugar.politica_cancelacion.tramos.all %}<div class="pol-r"><div class="top"><b>{{ t|texto_tramo }}</b><span>{{ t.porcentaje_devolucion }} %</span></div><div class="bar"><i {% if t.porcentaje_devolucion > 0 and t.porcentaje_devolucion < 100 %}class="m" {% endif %}style="width:{{ t.porcentaje_devolucion }}%"></i></div></div>{% endfor %}</div>
+  {% endif %}
+</aside>

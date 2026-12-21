@@ -1,0 +1,9 @@
+{% autoescape off %}Hola.
+
+Alguien pidió crear una contraseña nueva para la cuenta {{ email }} en BioTour.
+Si fuiste tú, abre este enlace:
+
+{{ protocol }}://{{ domain }}{% url 'cuentas:crear_contrasena' uidb64=uid token=token %}
+
+Si no lo pediste, no hagas nada: tu contraseña sigue igual.
+{% endautoescape %}

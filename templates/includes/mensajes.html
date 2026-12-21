@@ -1,0 +1,10 @@
+{% if messages or terminos_por_aceptar %}
+<div class="wrap mensajes">
+  {% for mensaje in messages %}
+  <div class="msg {% if mensaje.tags == 'error' %}bad{% elif mensaje.tags == 'warning' %}warn{% else %}ok{% endif %}" role="status"><span data-i="{% if mensaje.tags == 'error' or mensaje.tags == 'warning' %}info{% else %}check{% endif %}"></span><span>{{ mensaje }}</span></div>
+  {% endfor %}
+  {% if terminos_por_aceptar %}
+  <div class="msg warn" role="status"><span data-i="info"></span><span>Hay una versión nueva de los términos y condiciones. <a href="{% url 'portal:aceptar_terminos' %}">Revisar y aceptar</a></span></div>
+  {% endif %}
+</div>
+{% endif %}

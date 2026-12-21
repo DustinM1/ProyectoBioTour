@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Inicio{% endblock %}
+
+{% block contenido %}
+{% comment %}
+Portada con el diseño del equipo (biotour_claro.html): portada que cambia sola, buscador, categorías con foto,
+ofertas y novedades, destacados con pestañas, comunas y la invitación a postular.
+Los textos y fotos vienen de la base de datos (banners, anuncios, lugares, categorías y comunas).
+Cuando un espacio no tiene foto, se ve el dibujo de paisaje del diseño.
+{% endcomment %}
+<div class="heroes site-sec" id="top">
+  <section class="hero-b dark-ctx" aria-label="Portada">
+    <div class="hz" id="hzHero" data-ms="6500">
+      {% for banner in banners %}
+      <div class="hz-s{% if forloop.first %} on{% endif %}"><div class="img con-foto" data-pal="bosque"><i class="foto" aria-hidden="true" style="background-image:url('{{ banner.imagen_banner.url }}')"></i></div>
+        <div class="hz-t"><span class="hz-k">Provincia del Biobío</span>
+          {% if forloop.first %}<h1>Descubre el Biobío</h1>{% if banner.titulo_banner %}<p>{{ banner.titulo_banner }}</p>{% endif %}{% else %}<h2>{{ banner.titulo_banner|default:"Descubre el Biobío" }}</h2>{% endif %}
+          {% if banner.texto_banner %}<p>{{ banner.texto_banner }}</p>{% endif %}
+          <a class="btn b-line b-pill b-plus b-caps" href="#s-dest" style="width:max-content">Ver lugares destacados</a></div></div>
+      {% empty %}
+      <div class="hz-s on"><div class="img" data-pal="bosque"></div>
+        <div class="hz-t"><span class="hz-k">Provincia del Biobío</span>
+          <h1>Descubre el Biobío</h1><p>Alojamientos y actividades verificados en persona por BioTour.</p>
+          <a class="btn b-line b-pill b-plus b-caps" href="#s-dest" style="width:max-content">Ver lugares destacados</a></div></div>
+      {% endfor %}
+      <div class="hz-ctl"{% if banners|length < 2 %} hidden{% endif %}><span class="hz-line"><i></i></span><span class="hz-n"><b>1</b> · {{ banners|length|default:1 }}</span><button class="hp" type="button" aria-label="Anterior" data-i="left"></button><button class="hn" type="button" aria-label="Siguiente" data-i="right"></button></div>
+    </div>
+    <div class="slotw wrap"><div class="slot" data-slot="b">
+      <div class="srch" id="s-search">
+        <form class="sbar sform" method="get" action="{% url 'portal:buscar' %}" role="search" autocomplete="off">
+          <div class="sf"><label for="a-que">¿Qué te gustaría hacer?</label><input id="a-que" name="que" placeholder="Río, montaña, termas…"></div>
+          <div class="sf"><label for="a-donde">¿Dónde?</label><select id="a-donde" name="comuna" class="val"><option value="">Todas las comunas</option>{% for c in comunas %}<option value="{{ c.id_comuna }}">{{ c.nombre_comuna }}</option>{% endfor %}</select></div>
+          <div class="sf"><label for="a-in">Llegada</label><input id="a-in" name="llegada" type="date" data-llegada="a-out"></div>
+          <div class="sf"><label for="a-out">Salida</label><input id="a-out" name="salida" type="date"></div>
+          <div class="sf guests" tabindex="0" role="button" aria-expanded="false"><label>¿Cuántos?</label><span class="val gtxt">2 adultos</span><input type="hidden" name="adultos" value="2"><input type="hidden" name="ninos" value="0"><div class="pop" hidden><div class="step"><div>Adultos<small>13 años o más</small></div><div class="ctl"><button type="button" data-g="a" data-d="-1" aria-label="Menos adultos">−</button><output class="ga">2</output><button type="button" data-g="a" data-d="1" aria-label="Más adultos">+</button></div></div><div class="step"><div>Niños<small>De 2 a 12 años</small></div><div class="ctl"><button type="button" data-g="n" data-d="-1" aria-label="Menos niños">−</button><output class="gn">0</output><button type="button" data-g="n" data-d="1" aria-label="Más niños">+</button></div></div></div></div>
+          <button class="btn b-solid go pbtn" type="submit"><span data-i="search"></span>Buscar</button>
+        </form>
+      </div>
+    </div></div>
+  </section>
+</div>
+
+<div class="wrap">
+{% if categorias %}
+<section class="sec site-sec rv" id="s-cat">
+  <div class="shead"><div class="sht"><span class="eb"></span><h2>¿Qué te gustaría hacer?</h2><p class="sub">Toca una categoría para ver todos sus lugares.</p></div></div>
+  <div class="cats-ph">
+    {% for categoria in categorias %}<a class="cph" href="{% url 'portal:buscar' %}?categoria={{ categoria.id_categoria }}"><span class="cimg"></span><b>{{ categoria.nombre_categoria }}</b></a>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if anuncios %}
+<section class="sec site-sec rv" id="s-of" style="padding-top:8px">
+  <div class="shead"><div class="sht"><span class="eb"></span><h2>Ofertas y novedades</h2><p class="sub">Descuentos, lugares nuevos y temporadas.</p></div></div>
+  <div class="hz hz-car" id="hzCar" data-ms="5500">
+    {% for anuncio in anuncios %}
+    <div class="hz-s{% if forloop.first %} on{% endif %}"><div class="img con-foto"><i class="foto" aria-hidden="true" style="background-image:url('{{ anuncio.imagen_anuncio.url }}')"></i></div>
+      <div class="hz-t">{% if anuncio.campana_descuento %}<span class="hz-k">{{ anuncio.campana_descuento }}</span>{% endif %}<h3>{{ anuncio.titulo_anuncio }}</h3>{% if anuncio.texto_anuncio %}<p>{{ anuncio.texto_anuncio }}</p>{% endif %}
+        {% if anuncio.enlace_boton_anuncio %}<a class="btn b-line b-pill b-plus b-caps" href="{{ anuncio.enlace_boton_anuncio }}" style="width:max-content">Ver más</a>{% elif anuncio.campana_descuento %}<a class="btn b-line b-pill b-plus b-caps" href="{% url 'portal:ofertas' %}" style="width:max-content">Ver los lugares</a>{% endif %}</div></div>
+    {% endfor %}
+    <div class="hz-ctl"{% if anuncios|length < 2 %} hidden{% endif %}><span class="hz-line"><i></i></span><span class="hz-n"><b>1</b> · {{ anuncios|length }}</span><button class="hp" type="button" aria-label="Anterior" data-i="left"></button><button class="hn" type="button" aria-label="Siguiente" data-i="right"></button></div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sec site-sec rv" id="s-dest" style="padding-top:8px">
+  <div class="shead"><div class="sht"><span class="eb"></span><h2>Destacados de la semana</h2><p class="sub">Toca una tarjeta para ver la ficha del lugar.</p></div><a class="btn b-ghost" href="{% url 'portal:buscar' %}">Ver todos <span class="arr" data-i="arrow"></span></a></div>
+  {% if lugares %}
+  <div class="dtabs" role="tablist" aria-label="Tipo"><button type="button" role="tab" aria-selected="true" data-ty="all">Todos</button><button type="button" role="tab" aria-selected="false" data-ty="aloj">Alojamientos</button><button type="button" role="tab" aria-selected="false" data-ty="act">Actividades</button><button type="button" role="tab" aria-selected="false" data-ty="camp">Campings</button><span class="dt-bar"></span></div>
+  <div class="cardsg dest-e" id="dest">
+    {% for lugar in lugares %}{% include "portal/_tarjeta_lugar.html" %}{% endfor %}
+  </div>
+  <div class="vacio" id="destVacio" hidden><b>Todavía no hay lugares de este tipo</b></div>
+  {% else %}
+  <div class="vacio"><span data-i="search"></span><b>Todavía no hay lugares publicados</b><span>Ejecuta <code>python manage.py cargar_demo</code> para ver datos de ejemplo.</span></div>
+  {% endif %}
+</section>
+
+<section class="sec site-sec rv" id="s-com" style="padding-top:8px">
+  <div class="shead"><div class="sht"><span class="eb"></span><h2>Explora por comuna</h2><p class="sub">Partimos en {% for c in comunas %}{% if not forloop.first %}{% if forloop.last %} y {% else %}, {% endif %}{% endif %}{{ c.nombre_comuna }}{% endfor %}; las demás comunas de la provincia se suman después.</p></div></div>
+  <div class="comunas" id="comunas">
+    {% for c in todas_las_comunas %}{% if c.comuna_activa %}<a class="comuna on" href="{% url 'portal:buscar' %}?comuna={{ c.id_comuna }}">{{ c.nombre_comuna }}<small>Disponible</small></a>{% else %}<div class="comuna off">{{ c.nombre_comuna }}<small>Próximamente</small></div>{% endif %}{% endfor %}
+  </div>
+</section>
+
+<section class="sec site-sec rv" id="s-cta" style="padding-top:8px">
+  <div class="cta dark-ctx"><div><h2>¿Tienes una pyme turística?</h2><p>Si tienes un alojamiento, camping o actividad en la Provincia del Biobío, postula para mostrarlo en BioTour. Te contactaremos y visitaremos el lugar antes de publicarlo.</p></div><a class="btn b-solid b-big pbtn" href="{% url 'postulaciones:postular' %}">Postular mi pyme</a></div>
+</section>
+</div>
+{% endblock %}

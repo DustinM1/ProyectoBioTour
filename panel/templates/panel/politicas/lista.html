@@ -1,0 +1,17 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Políticas de cancelación{% endblock %}
+{% block ruta %}Listas de la página › Políticas de cancelación{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Políticas de cancelación</h1><p>Las que eligen las pymes para su lugar. Una política que ya se usó en reservas no cambia sus tramos: para cambiarla, crea otra (ej.: "Moderada 2027") y desactiva la anterior.</p></div>
+  <div class="acts"><a class="btn pri" href="{% url 'panel:politica_nueva' %}"><svg class="ico"><use href="#i-plus"/></svg>Crear una política</a></div></div>
+<div style="display:grid;gap:14px">
+{% for p in politicas %}
+  <section class="card"><div class="hd"><h2>{{ p.nombre_politica }}</h2><span class="st {% if p.politica_activa %}ok{% else %}warn{% endif %}">{{ p.politica_activa|yesno:"Activa,Inactiva" }}</span></div><div class="bd" style="display:grid;gap:10px">
+    <ul class="tl">{% for t in p.tramos.all %}<li><span class="d">{{ t.porcentaje_devolucion }} %</span><span>{{ t|texto_tramo }}</span><span></span></li>{% endfor %}</ul>
+    <span class="sub">{{ p.lugares_que_usan }} lugar{{ p.lugares_que_usan|pluralize:"es" }} la usa{{ p.lugares_que_usan|pluralize:"n" }} · usada en {{ p.usos }} reserva{{ p.usos|pluralize }}</span>
+    <div><a class="btn sec sm" href="{% url 'panel:politica_editar' p.pk %}">{% if p.usos %}Activar o desactivar{% else %}Editar{% endif %}</a></div>
+  </div></section>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevos términos{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <form method="post" class="box" style="max-width:720px;margin:0 auto">
+    {% csrf_token %}
+    <h1>Hay una versión nueva de los términos y condiciones</h1>
+    <p style="margin:0;color:var(--muted)">Versión {{ version.numero_version }}. Léela antes de aceptar.</p>
+    <a class="btn b-line" href="{{ version.archivo_pdf_terminos.url }}" style="width:max-content">Abrir el documento (PDF)</a>
+    {% include "includes/formulario.html" with formulario=formulario %}
+    <button type="submit" class="btn b-solid pbtn" style="width:max-content">Aceptar</button>
+  </form>
+</div>
+{% endblock %}

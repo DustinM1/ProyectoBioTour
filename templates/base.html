@@ -1,0 +1,119 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}
+Plantilla base del portal con el diseño del equipo (biotour_claro.html / biotour_oscuro.html, 4 dic).
+Los atributos data-* de <html> son la combinación que eligió el equipo en el prototipo: no se cambian.
+El CSS del prototipo está en static/css/diseno.css y las correcciones mínimas en static/css/ajustes.css.
+El panel de la administradora usa panel/base_panel.html (diseño del panel del equipo).
+{% endcomment %}
+<html lang="es-CL" data-combo="claro" data-look="biotour" data-font="montserrat" data-img="ilu" data-tit="centro" data-deco="nada" data-sep="recto" data-nav="i" data-hero="b" data-srch="a" data-cat="d" data-car="g" data-card="e" data-dorg="tabs" data-cal="a" data-ses="{% if user.is_authenticated %}con{% else %}sin{% endif %}" data-bfx="eleva" data-rev="suave" data-ayuda="top" data-chov="eleva" data-foot="verde" data-motion="siempre" data-tema="light" data-accent="biotour" data-theme="light" data-rcur="{% block ruta %}otra{% endblock %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block titulo %}BioTour{% endblock %} · BioTour</title>
+<meta name="description" content="Alojamientos y actividades de la Provincia del Biobío, verificados en persona por BioTour.">
+<link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+<script>
+/* Antes de dibujar: tema y letra elegidos (el tema claro es el de partida). */
+(function(){var r=document.documentElement,t=null,g=null;try{t=localStorage.getItem('biotour_tema');g=localStorage.getItem('biotour_letra_grande')}catch(e){}
+if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','dark');r.setAttribute('data-combo','oscuro')}if(g==='si')r.classList.add('letra-grande')})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Lora:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{% static 'css/diseno.css' %}">
+<link rel="stylesheet" href="{% static 'css/ajustes.css' %}">
+{% block estilos %}{% endblock %}
+</head>
+<body>
+{% block cuerpo %}
+<a class="saltar" href="#main">Ir al contenido principal</a>
+{% with nombre_url=request.resolver_match.url_name %}
+<header class="hdr" id="hdr">
+  {% comment %}Cabecera en una sola línea (pedido del equipo, 20 dic): logo, menú y, a la derecha, letra, modo oscuro y la cuenta. Fondo verde sólido.{% endcomment %}
+  <div class="navv"><div class="barra">
+    <a class="logo" href="{% url 'portal:inicio' %}" aria-label="BioTour, ir al inicio"><span class="m" data-i="mount"></span>BioTour</a>
+    <nav class="barra-links" aria-label="Menú principal">
+      <a href="{% url 'portal:inicio' %}" {% if nombre_url == 'inicio' %}aria-current="page"{% endif %}>Inicio</a>
+      <a href="{% url 'portal:buscar' %}?tipo=alo" {% if nombre_url == 'buscar' and request.GET.tipo == 'alo' %}aria-current="page"{% endif %}>Alojamientos</a>
+      <a href="{% url 'portal:buscar' %}?tipo=act" {% if nombre_url == 'buscar' and request.GET.tipo == 'act' %}aria-current="page"{% endif %}>Actividades</a>
+      <a href="{% url 'portal:ofertas' %}" {% if nombre_url == 'ofertas' %}aria-current="page"{% endif %}>Ofertas</a>
+      <a href="{% url 'portal:inicio' %}#s-com">Comunas</a>
+    </nav>
+    <div class="barra-der">
+      <button type="button" class="barra-btn" data-letra-btn aria-pressed="false"><span class="t">Letra más grande</span></button>
+      <button type="button" class="barra-btn" data-tema-btn aria-pressed="false"><span class="t">Modo oscuro</span></button>
+      {% if user.is_authenticated %}
+      <details class="cuenta">
+        <summary><span data-i="user"></span>{{ user.nombre_para_mostrar }}{% if avisos_sin_leer %} <span class="cnt" aria-label="{{ avisos_sin_leer }} avisos sin leer">{{ avisos_sin_leer }}</span>{% endif %}</summary>
+        <div class="cuenta-menu">
+          {% include "includes/menu_cuenta.html" %}
+        </div>
+      </details>
+      {% else %}
+      <a class="barra-btn barra-postula" href="{% url 'portal:postula' %}">Postula tu pyme</a>
+      <a class="btn b-solid b-pill barra-ingresar" href="{% url 'cuentas:ingresar' %}">Iniciar sesión</a>
+      {% endif %}
+    </div>
+  </div></div>
+  <div class="mtop">
+    <button class="ibtn" type="button" id="openDrawer" aria-label="Abrir menú" data-i="menu"></button>
+    <a class="logo" href="{% url 'portal:inicio' %}" aria-label="BioTour, ir al inicio"><span class="m" data-i="mount"></span>BioTour</a>
+    <a class="btn b-line b-pill deskonly" href="{% url 'portal:postula' %}" style="--h:38px">Postula tu pyme</a>
+    <a class="ibtn" href="{% if user.is_authenticated %}{% url 'cuentas:despues_de_ingresar' %}{% else %}{% url 'cuentas:ingresar' %}{% endif %}" aria-label="{% if user.is_authenticated %}Mi cuenta{% else %}Iniciar sesión{% endif %}" data-i="user"></a>
+  </div>
+</header>
+<div class="sdrawer" id="drawer"><nav class="pane" aria-label="Menú">
+  <span class="logo" style="margin-bottom:12px"><span class="m" data-i="mount"></span>BioTour</span>
+  <a href="{% url 'portal:inicio' %}"><span data-i="home"></span>Inicio</a>
+  <a href="{% url 'portal:buscar' %}?tipo=alo"><span data-i="bed"></span>Alojamientos</a>
+  <a href="{% url 'portal:buscar' %}?tipo=act"><span data-i="hike"></span>Actividades</a>
+  <a href="{% url 'portal:ofertas' %}"><span data-i="tag"></span>Ofertas</a>
+  <a href="{% url 'portal:postula' %}"><span data-i="users"></span>Postula tu pyme</a>
+  {% if user.is_authenticated %}{% include "includes/menu_cuenta.html" with iconos=True %}
+  {% else %}<a href="{% url 'cuentas:ingresar' %}"><span data-i="user"></span>Iniciar sesión</a>{% endif %}
+  <button type="button" class="dr-btn" data-letra-btn aria-pressed="false"><span class="t">Letra más grande</span></button>
+  <button type="button" class="dr-btn" data-tema-btn aria-pressed="false"><span class="t">Modo oscuro</span></button>
+</nav></div>
+{% endwith %}
+
+<main id="main" tabindex="-1">
+  {% include "includes/mensajes.html" %}
+  {% block contenido %}{% endblock %}
+</main>
+
+<footer class="sfoot v-verde" id="s-foot">
+  <div class="sf-mtn"><svg viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v34l-110 30-120-36-140 44-120-28-150 40-110-30-160 36-120-24-140 32-90-18-130 30-150-26V0z" fill="currentColor"/></svg></div>
+  <div class="sf-in wrap">
+    <div class="sf-g">
+      <div class="sf-brand sf-col">
+        <a class="logo" href="{% url 'portal:inicio' %}" aria-label="BioTour"><span class="m" data-i="mount"></span>BioTour</a>
+        <p>Promovemos el turismo de la Provincia del Biobío. Cada lugar que publicamos lo visitamos y verificamos en persona.</p>
+      </div>
+      <nav class="sf-col exp" aria-label="Explora">
+        <h4>Explora</h4>
+        <a href="{% url 'portal:buscar' %}?tipo=alo">Alojamientos</a><a href="{% url 'portal:buscar' %}?tipo=act">Actividades</a><a href="{% url 'portal:ofertas' %}">Ofertas</a><a href="{% url 'portal:inicio' %}#s-com">Explora por comuna</a><a href="{% url 'portal:postula' %}">Postula tu pyme</a>
+      </nav>
+      <div class="sf-col cto">
+        <h4>Contacto</h4>
+        <span class="it"><span data-i="pin"></span><span>Provincia del Biobío<small>Atención en línea, sin oficina física</small></span></span>
+        <span class="it"><span data-i="inbox"></span><span>Teléfono de ayuda<small><a href="tel:{{ telefono_ayuda }}" style="color:inherit">{{ telefono_ayuda }}</a></small></span></span>
+        <span class="it"><span data-i="share"></span><span>WhatsApp<small><a href="https://wa.me/{{ whatsapp_ayuda }}" target="_blank" rel="noopener" style="color:inherit">Escríbenos</a></small></span></span>
+      </div>
+    </div>
+    <div class="sf-bot"><span>© 2026 BioTour</span><span><a href="{% url 'portal:terminos' 'viajeros' %}" style="color:inherit">Términos para viajeros</a> · <a href="{% url 'portal:terminos' 'prestadores' %}" style="color:inherit">Términos para prestadores</a></span><a class="sf-up" href="#main">Volver arriba <span data-i="arrow"></span></a></div>
+  </div>
+</footer>
+
+<button class="subirb" id="subirB" type="button" aria-label="Volver arriba"><svg class="ring" viewBox="0 0 56 56" aria-hidden="true"><circle class="tr" cx="28" cy="28" r="22"/><circle class="pg" cx="28" cy="28" r="22"/></svg><span class="sic" data-i="arrow"></span></button>
+<nav class="stabbar" id="tabbar" aria-label="Accesos rápidos">
+  <button type="button" data-href="{% url 'portal:inicio' %}" {% if request.resolver_match.url_name == 'inicio' %}aria-current="true"{% endif %}><span data-i="home"></span>Inicio</button>
+  <button type="button" data-href="{% url 'portal:buscar' %}" {% if request.resolver_match.url_name == 'buscar' %}aria-current="true"{% endif %}><span data-i="search"></span>Explorar</button>
+  {% if user.is_authenticated and user.es_viajero %}<button type="button" data-href="{% url 'reservas:mis_reservas' %}"><span data-i="cal"></span>Reservas</button>{% endif %}
+  <button type="button" data-href="{% if user.is_authenticated %}{% url 'cuentas:despues_de_ingresar' %}{% else %}{% url 'cuentas:ingresar' %}{% endif %}"><span data-i="user"></span>{% if user.is_authenticated %}Mi cuenta{% else %}Perfil{% endif %}</button>
+</nav>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+{% endblock %}
+<script src="{% static 'js/biotour.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

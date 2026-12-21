@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Cambiar contraseña{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <div class="box" style="max-width:560px;margin:0 auto">
+    <a class="crumb" href="{% url 'cuentas:mi_perfil' %}"><span data-i="arrow"></span>Volver a mi perfil</a>
+    <h1>Cambiar mi contraseña</h1>
+    <form method="post" style="display:grid;gap:14px" novalidate>{% csrf_token %}
+      {% include "includes/formulario.html" with formulario=form %}
+      <button type="submit" class="btn b-solid pbtn">Guardar la contraseña nueva</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

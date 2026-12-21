@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Postula tu pyme{% endblock %}
+{% block contenido %}
+{% comment %}
+Formulario con el diseño del equipo (#postular del prototipo): pasos, campos en dos columnas, tipos de servicio
+agrupados, tarjetas de planes y el compromiso con la calidad. El orden es el del profesor (regla 35):
+primero el plan, después los datos, la formalización y los términos.
+{% endcomment %}
+<div class="wrap sec" style="padding-top:28px">
+  <a class="crumb" href="{% url 'portal:inicio' %}#s-cta"><span data-i="arrow"></span>Volver al inicio</a>
+  <form class="box" method="post" enctype="multipart/form-data" novalidate style="max-width:820px;margin:0 auto">
+    {% csrf_token %}
+    <h1 style="font-size:clamp(26px,4vw,34px)">Postula tu pyme</h1>
+    <p style="margin:0;color:var(--muted)">Deja tus datos. BioTour revisará tu postulación y agendará una visita para verificar el lugar antes de publicarlo.</p>
+    <div class="steps"><span class="on"><b>1</b>Postulas</span><span><b>2</b>BioTour te contacta</span><span><b>3</b>Visita al lugar</span><span><b>4</b>Creas tu cuenta y tu ficha</span></div>
+    {% if formulario.errors %}<div class="msg bad" role="alert"><b>Hay datos por corregir.</b> Están marcados en rojo más abajo.{% for e in formulario.non_field_errors %} {{ e }}{% endfor %}</div>{% endif %}
+
+    {% with campo=formulario.plan_suscripcion_postulacion %}
+    <fieldset class="plans{% if campo.errors %} err{% endif %}">
+      <legend>1. Elige tu plan <small style="font-weight:400;color:var(--muted)">puedes cambiarlo después desde "Mi plan"</small></legend>
+      <div class="opts">
+        {% for plan in planes %}
+        <label class="plan"><input type="radio" name="{{ campo.html_name }}" id="plan-{{ plan.pk }}" value="{{ plan.pk }}" {% if campo.value|stringformat:"s" == plan.pk|stringformat:"s" %}checked{% endif %}><span class="rd"></span><span class="pn">{{ plan.nombre_plan }}</span><b>{{ plan.nombre_comercial_plan }}</b><span class="pp">{% if plan.precio_mensual_pesos %}{{ plan.precio_mensual_pesos|pesos }} <small>mensual</small>{% else %}A convenir{% endif %}</span><ul>{% for beneficio in plan.lista_beneficios %}<li>{{ beneficio }}</li>{% endfor %}</ul></label>
+        {% endfor %}
+      </div>
+      <small style="color:var(--muted)">El plan "BioTour a tu Medida" se conversa con BioTour para armarlo a la medida.</small>
+      {% if campo.errors %}<ul class="field errs" role="alert">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </fieldset>
+    {% endwith %}
+
+    <fieldset>
+      <legend>2. Tu emprendimiento</legend>
+      <div class="form2">
+        {% include "includes/campo.html" with campo=formulario.nombre_emprendimiento %}
+        {% include "includes/campo.html" with campo=formulario.comuna %}
+      </div>
+      {% with campo=formulario.tipos_servicio %}
+      <div class="tipos{% if campo.errors %} err{% endif %}" id="tipos">
+        <b>{{ campo.label }} <small style="font-weight:400;color:var(--muted)">Toca un grupo para ver sus opciones. Puedes marcar varias.</small></b>
+        {% comment %}Grupos que se abren (pedido del equipo, 20 dic): antes se veían las 21 casillas juntas y ocupaban mucho.{% endcomment %}
+        {% for grupo, opciones in campo|agrupar_opciones %}
+        <details class="tgrupo" data-grupo>
+          <summary><span class="tg-n">{{ grupo }}</span><span class="tg-c" aria-live="polite"></span></summary>
+          <div class="tchips">{% for o in opciones %}<label class="tchip">{{ o.tag }}<span>{{ o.choice_label }}</span></label>{% endfor %}</div>
+        </details>
+        {% endfor %}
+        {% if campo.errors %}<ul class="field errs" role="alert">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endwith %}
+      {% include "includes/campo.html" with campo=formulario.otro_tipo_servicio %}
+      {% include "includes/campo.html" with campo=formulario.descripcion_emprendimiento %}
+      {% include "includes/campo.html" with campo=formulario.comodidades %}
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Persona de contacto</legend>
+      <div class="form2">
+        {% include "includes/campo.html" with campo=formulario.nombre_contacto %}
+        {% include "includes/campo.html" with campo=formulario.apellido_paterno_contacto %}
+        {% include "includes/campo.html" with campo=formulario.apellido_materno_contacto %}
+        {% include "includes/campo.html" with campo=formulario.telefono_contacto %}
+      </div>
+      {% include "includes/campo.html" with campo=formulario.correo_postulacion %}
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Formalización</legend>
+      {% include "includes/campo.html" with campo=formulario.esta_formalizado %}
+    </fieldset>
+
+    <fieldset data-mostrar-si="id_esta_formalizado">
+      <legend>Datos para revisar tu situación en el SII</legend>
+      <div class="form2">
+        {% include "includes/campo.html" with campo=formulario.tipo_contribuyente %}
+        {% include "includes/campo.html" with campo=formulario.rut_emprendimiento %}
+        {% include "includes/campo.html" with campo=formulario.razon_social %}
+        {% include "includes/campo.html" with campo=formulario.representante_legal %}
+        {% include "includes/campo.html" with campo=formulario.giro_tributario %}
+        {% include "includes/campo.html" with campo=formulario.categoria_tributaria %}
+        {% include "includes/campo.html" with campo=formulario.tratamiento_iva %}
+      </div>
+      {% include "includes/campo.html" with campo=formulario.documento_inicio_actividades %}
+      {% include "includes/campo.html" with campo=formulario.documento_escritura_empresa %}
+    </fieldset>
+
+    <fieldset data-mostrar-si-no="id_esta_formalizado">
+      <legend>Si tu pyme no está formalizada</legend>
+      <div class="msg warn">Sin formalización no podrás recibir reservas por la página ni aprovechar todos los beneficios de los planes.</div>
+      {% include "includes/campo.html" with campo=formulario.acepto_aviso_sin_formalizar %}
+    </fieldset>
+
+    <div class="perm" aria-labelledby="permT">
+      <h3 id="permT"><span data-i="check"></span>Compromiso con la calidad</h3>
+      <p style="color:var(--muted)">Estándares de permanencia en BioTour, según la calificación general promedio.</p>
+      <table><tbody>
+        <tr><td>4,5 a 5,0 ★<small>Excelente</small></td><td class="t-ok">Activo destacado</td></tr>
+        <tr><td>4,0 a 4,4 ★<small>Muy bueno</small></td><td class="t-ok">Activo</td></tr>
+        <tr><td>3,0 a 3,9 ★<small>Bueno</small></td><td class="t-w">En observación</td></tr>
+        <tr><td>Inferior a 3,0 ★<small>Regular o deficiente</small></td><td class="t-b">Suspensión*</td></tr>
+      </tbody></table>
+      <p><b>Condición de permanencia.</b> Los prestadores turísticos cuya calificación promedio sea inferior a 3,0 estrellas y cuenten con al menos cinco evaluaciones verificadas serán suspendidos de BioTour. Su eventual reincorporación estará sujeta a evaluación, una vez transcurridos al menos 30 días desde la suspensión.</p>
+      <div class="acept">
+        {% include "includes/campo.html" with campo=formulario.acepto_terminos %}
+        {% if version_terminos %}<a class="lnk" href="{{ version_terminos.archivo_pdf_terminos.url }}">Leer los términos para prestadores (versión {{ version_terminos.numero_version }})</a>{% endif %}
+      </div>
+    </div>
+    <button class="btn b-solid b-big pbtn" type="submit">Enviar postulación</button>
+  </form>
+</div>
+{% endblock %}

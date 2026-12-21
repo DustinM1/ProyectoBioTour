@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Cuota{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <a class="crumb" href="{% url 'pagos:mi_plan' %}"><span data-i="arrow"></span>Volver a mi plan</a>
+  <div class="box" style="max-width:720px">
+    <h1>{{ cuota.concepto_cuota }}</h1>
+    <strong style="font-family:var(--f-display);font-size:32px">{{ cuota.monto_cuota_pesos|pesos }}</strong>
+    <dl class="kv">
+      <dt>Vence</dt><dd>{{ cuota.fecha_hora_vencimiento_cuota|date:"j \d\e F \d\e Y, H:i" }}</dd>
+      <dt>Estado</dt><dd><span class="est warn">{{ cuota.estado_cuota }}</span></dd>
+      {% if cuota.tipo_cuota == "ascenso_plan" %}<dt>Cobro proporcional</dt><dd>{{ cuota.dias_restantes_cobro }} de {{ cuota.dias_ciclo_cobro }} días del ciclo</dd>{% endif %}
+      {% if orden %}<dt>Orden en Mercado Pago</dt><dd>{{ orden.estado_orden_mercado_pago }}</dd>{% endif %}
+      <dt>Modo de pago</dt><dd>{% if modo == "demo" %}Simulación local (no se mueve dinero){% else %}Ambiente de prueba de Mercado Pago{% endif %}</dd>
+    </dl>
+    <div class="fila-btn">
+      {% if cuota.puede_iniciar_pago %}
+      <!-- Mercado Pago se abre en otra pestaña. Al volver, presionen "Consultar el pago" -->
+      <form method="post" action="{% url 'pagos:pagar' cuota.referencia_cuota %}" {% if modo == "test" %}target="_blank" rel="noopener"{% endif %}>{% csrf_token %}<button type="submit" class="btn b-solid pbtn">Pagar con Mercado Pago</button></form>
+      {% endif %}
+      {% if modo == "test" and orden.id_orden_mercado_pago and not cuota.fecha_hora_pago_cuota %}
+      <form method="post" action="{% url 'pagos:consultar_pago' cuota.referencia_cuota %}">{% csrf_token %}<button type="submit" class="btn b-line">Consultar el pago</button></form>
+      {% endif %}
+      {% if cuota.puede_anular %}
+      <form method="post" action="{% url 'pagos:anular_cuota' cuota.referencia_cuota %}">{% csrf_token %}<button type="submit" class="btn b-peligro">Anular esta cuota</button></form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

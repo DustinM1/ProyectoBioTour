@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Evaluar mi visita{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <form method="post" class="box" style="max-width:720px;margin:0 auto" novalidate>{% csrf_token %}
+    <a class="crumb" href="{% url 'reservas:detalle' reserva.codigo_reserva %}"><span data-i="arrow"></span>Volver a la reserva</a>
+    <h1>¿Cómo te fue en {{ reserva.lugar }}?</h1>
+    <p style="margin:0;color:var(--muted)">Solo la primera pregunta es obligatoria. Publicamos tu evaluación después de revisarla.</p>
+    {% include "includes/campo.html" with campo=form.estrellas %}
+    {% if form.criterios %}
+    <fieldset class="criterios"><legend>Si quieres, califica cada parte</legend>
+      <div class="form2">{% for campo in form.campos_criterios %}{% include "includes/campo.html" with campo=campo %}{% endfor %}</div>
+    </fieldset>
+    {% endif %}
+    {% include "includes/campo.html" with campo=form.texto %}
+    <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content">Enviar mi evaluación</button>
+  </form>
+</div>
+{% endblock %}

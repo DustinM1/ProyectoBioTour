@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Revisa tu correo{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <div class="box" style="max-width:560px;margin:0 auto">
+    <h1>Revisa tu correo</h1>
+    <p style="margin:0">Si el correo corresponde a una cuenta de BioTour, te llegará un mensaje con el enlace para crear tu contraseña nueva. Puede tardar unos minutos. Revisa también la carpeta de spam.</p>
+    <a class="btn b-solid pbtn" href="{% url 'cuentas:ingresar' %}" style="width:max-content">Volver a ingresar</a>
+  </div>
+</div>
+{% endblock %}

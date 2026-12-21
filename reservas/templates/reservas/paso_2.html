@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Reservar · paso 2 de 3{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <a class="crumb" href="{% if datos.tipo == 'u' %}{% url 'reservas:nueva_unidad' datos.modalidad.pk %}{% else %}{% url 'reservas:nueva_actividad' datos.modalidad.pk %}{% endif %}"><span data-i="arrow"></span>Volver al paso 1</a>
+  {% include "reservas/_pasos.html" with paso=2 %}
+  <h1>¿Quieres sumar algo?</h1>
+  <p class="bajada">Paso 2 de 3 · Marca lo que quieras agregar. Si no quieres nada, sigue al paso 3.</p>
+  <div class="pag-g">
+    <form method="post" class="box" novalidate>{% csrf_token %}
+      <div class="adi-l">
+      {% for opcion in form.adicionales %}
+        <label class="adi-op">{{ opcion.tag }}<span class="tx"><b>{{ opcion.choice_label }}</b>
+          {% for s, precio in precios.items %}{% if s.pk|stringformat:"s" == opcion.data.value|stringformat:"s" %}<small>{{ s.precio_servicio_pesos|pesos }} {{ s.get_tipo_cobro_servicio_display|lower }} · para tu reserva: <strong>{{ precio|pesos }}</strong></small>{% if s.descripcion_servicio_complementario %}<small>{{ s.descripcion_servicio_complementario }}</small>{% endif %}{% endif %}{% endfor %}
+        </span></label>
+      {% endfor %}
+      </div>
+      <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content">Seguir al paso 3</button>
+    </form>
+    {% include "reservas/_resumen.html" with modalidad=datos.modalidad %}
+  </div>
+</div>
+{% endblock %}

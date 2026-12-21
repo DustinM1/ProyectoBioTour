@@ -1,0 +1,1566 @@
+// =====================================================================
+// BioTour · Modelo de base de datos (versión 11, 20 de diciembre de 2026)
+// Para ver el diagrama: abrir https://dbdiagram.io/d y pegar este archivo.
+// Motor previsto: MySQL 8.4 con Django 5.2.
+// Todo queda sujeto a cambios y a la revisión conjunta con el profesor y el otro equipo.
+// =====================================================================
+
+Project BioTour {
+  database_type: 'MySQL'
+  Note: '''
+  Versión 11 (20 de diciembre). Integración con el prototipo del profesor (Guía de integración 0.7.6) y los planes reales.
+  - Planes reales (imagen del profesor): Presencia Digital $24.990, Impulso BioTour $119.990 y BioTour a tu Medida (cotización).
+    Las pymes no formalizadas eligen los mismos planes, pero sin reservas por la página (indicación del profesor).
+  - Suscripción como en el prototipo: prueba gratis al aprobar, ciclo mensual con día ancla, gracia, aviso de renovación,
+    ascenso con cobro proporcional, descenso programado y un cambio por ciclo. Días de gracia: 5, como dicen los términos.
+    Registro de los videos mensuales que produce BioTour (videos_producidos_por_biotour). Tablas configuracion_planes,
+    cuotas_suscripcion, ordenes_pago_mercado_pago y cambios_de_plan. Sale pagos_suscripcion.
+  - Mercado Pago (Orders API, Checkout Pro) cobra las cuotas de los planes. La cuota es la deuda; la orden es cada intento de pago.
+  - Datos tributarios del prototipo: representante legal, categoría, tratamiento de IVA, permisos, publicidad autorizada
+    y pago con tarjeta autorizado. Requisitos para reservar como en el prototipo (regla 16).
+  - Reservas con neto, IVA (19 %), cargo por tarjeta y total. Copia de la cuenta bancaria al reservar.
+    Tablas cuentas_bancarias, comprobantes_transferencia (con huella para detectar repetidos), abonos_reserva,
+    eventos_reserva, noches_reservadas y configuracion_reservas. Estados nuevos: pago_observado, pago_rechazado y expirada.
+  - BioTour Emprende (acompañamiento a la formalización): expedientes, trámites, evidencias, solicitudes y eventos.
+  - Postulación: los planes aparecen primero, luego la casilla "estoy formalizado". Si no lo está, acepta un aviso de lo que no podrá usar (regla 35).
+  - Privacidad de la administradora: no ve reservas individuales, comprobantes ni cuentas bancarias (regla 34).
+  Versión 10 (20 de diciembre). Revisión de la versión 9 contra los puntos de Catalina, y pago con el script del profesor.
+  - Vuelve id_reserva_vinculada, que se había perdido en la versión 8: cabaña y actividad del mismo viaje se pueden cancelar juntas (regla 29).
+  - La pyme acepta los términos para prestadores al postular, aunque todavía no tiene cuenta (regla 30).
+  - El promedio se trunca a un decimal, y ese mismo valor decide el rango y la suspensión (regla 31).
+  - Suspensión inmediata bajo 3,0, como lo pide Catalina (regla 6).
+  - Bloqueos con hora, para actividades que se ocupan solo unas horas (regla 32). Token de sincronización por calendario de Google.
+  - Adicionales compatibles con algunas unidades o actividades: tabla servicios_complementarios_compatibles (regla 33).
+    Sale servicios_complementarios.id_unidad_reservable, que solo permitía una unidad.
+  - Latitud y longitud del lugar, para el mapa. Un lugar solo de publicidad nunca dice "Nuevo en BioTour".
+  - pagos_suscripcion guarda qué plan se pagó.
+  - Mercado Pago se paga con el script o enlace que entrega el profesor. Se mantienen Mercado Pago y transferencia (regla 19).
+  Versión 9 (12 de diciembre). Voucher de la reserva y datos que no deben cambiar después de reservar.
+  - El voucher no tiene tabla propia. Django lo arma (en pantalla, por correo o en PDF) con los datos de la reserva
+    y sus tablas relacionadas. No se guarda el archivo, porque los datos congelados dan siempre el mismo voucher.
+  - reservas.codigo_reserva: código aleatorio y único que ve el viajero (ej. BT-7K3Q9X). Evita mostrar id_reserva,
+    que es correlativo y permitiría adivinar otras reservas.
+  - reservas.hora_ingreso_reserva y hora_salida_reserva: copia de las horas de la unidad al reservar. Si la pyme
+    cambia sus horas después, no cambian el voucher ni el cálculo de la devolución (regla 21). Es lo mismo que ya
+    se hacía con hora_fin_actividad.
+  - reservas.fecha_hora_pago_mercado_pago: cuándo Mercado Pago aprobó el pago, para mostrarlo sin consultar la API.
+  - Los tramos de una política ya usada en reservas no se editan: para cambiarla se crea una política nueva (regla 25).
+  - Reglas de quién ve el voucher, cuándo se emite y aviso de que no es un documento tributario (reglas 26 y 27).
+  Versión 8 (12 de diciembre). Ajustes técnicos antes de generar las tablas en MySQL.
+  - Respuesta del emprendedor a una evaluación con su propia revisión: estado_respuesta_emprendedor, motivo,
+    administradora y fecha de revisión. Así la evaluación del viajero sigue visible mientras se revisa la respuesta.
+  - evaluaciones.id_administradora pasa a llamarse id_administradora_revision_evaluacion, porque la tabla ahora
+    tiene dos claves hacia la administradora (igual que en emprendedores).
+  - lugares_turisticos.id_politica_cancelacion pasa a ser opcional. Un lugar solo de publicidad no la necesita.
+    Se exige al habilitar reservas, junto con un medio de pago (regla 23).
+  - reservas.id_pago_mercado_pago pasa a ser único, para que el aviso (webhook) de Mercado Pago encuentre la reserva
+    rápido y un mismo pago no quede en dos reservas aunque el aviso llegue repetido.
+  - hora_ingreso, hora_salida, hora_inicio_operacion y hora_fin_operacion pasan a ser obligatorias, con valores
+    por defecto (15:00, 11:00, 09:00 y 18:00). Así los cálculos de las reglas 10 y 21 nunca encuentran un dato vacío.
+  - La sección GOOGLE pasa a llamarse INTEGRACIONES EXTERNAS, porque también incluye Mercado Pago.
+  Versión 7 (11 de diciembre). Reservas separadas por unidad y por actividad (propuesta del equipo).
+  - Una reserva es de una unidad o de una actividad, nunca de las dos. Si el viajero quiere cabaña y actividad,
+    son dos reservas, cada una con su estado, su pago, su cancelación, su devolución y su evento de Google Calendar.
+    Así se puede cancelar la actividad y mantener la cabaña, o al revés.
+  - La reserva de actividad guarda su hora de término (hora_fin_actividad), que calcula el sistema con la duración.
+    La actividad completa debe quedar dentro del horario de operación. La duración pasa a ser obligatoria.
+  - Se quita cantidad_personas_actividad: en una reserva de actividad, los que van son cantidad_adultos y cantidad_ninos.
+  - fecha_llegada y fecha_salida quedan solo para las reservas de unidad.
+  Versión 6 (11 de diciembre). Formalización, Mercado Pago y términos y condiciones.
+  - Formalización (indicación del profesor). La pyme marca si es empresa, persona con inicio de actividades o no formalizada.
+    La administradora revisa el RUT en el SII. Solo una pyme formalizada y aprobada, con un plan que incluya reservas,
+    puede recibir reservas y pagos por la página. Una no formalizada aparece solo como publicidad, con su contacto.
+  - Mercado Pago. Las suscripciones se cobran cada mes por Mercado Pago. Las reservas se pagan con Mercado Pago
+    (directo a la cuenta de la pyme) o por transferencia con comprobante, a elección del viajero.
+  - Términos y condiciones. Tramos de las políticas de cancelación, datos de la cancelación y la devolución,
+    estado no_se_presento, hora de ingreso y salida, requisitos y seguridad de las actividades, respuesta pública
+    de la pyme a una evaluación, cierre voluntario de cuenta y devolución de meses de suscripción pagados por adelantado.
+  - Tablas nuevas: documentos_del_emprendedor, tramos_politica_cancelacion, integraciones_mercado_pago.
+  Versión 5 (11 de diciembre). Correcciones a la versión 4.
+  - La reserva guarda su lugar (id_lugar), el día de la actividad (fecha_actividad) y cuántos van a la actividad
+    (cantidad_personas_actividad). Reglas para que unidad, actividad y servicios sean del mismo lugar.
+  - Reglas para el autor de una evaluación y para usar los criterios solo en evaluaciones del viajero al lugar.
+  - Precios con nombre claro (precio_base_pesos) y revisión completa de nombres. Ningún campo queda ambiguo:
+    las fechas, motivos, archivos y estados dicen de qué son, y las claves foráneas dicen a qué tabla apuntan
+    (ej. id_plan_suscripcion, id_politica_cancelacion, id_unidad_reservable, id_campana_descuento).
+  - servicios_del_lugar pasa a llamarse servicios_complementarios, para no confundirlo con servicios_recreativos ni tipos_servicio.
+  Versión 4 (11 de diciembre). Toma la nueva propuesta del equipo aliado, revisada con el profesor, sobre la estructura de cuentas
+  de la versión 2 (usuarios, viajeros y emprendedores) y con las mismas reglas de nombres.
+  - modalidades se separa en unidades_reservables (alojamientos y espacios) y servicios_recreativos (actividades con horario de operación).
+  - Comodidades incluidas, adicionales pagados y servicios de fechas especiales quedan en una sola tabla, servicios_complementarios.
+    Se conecta con la lista comodidades para que el filtro de búsqueda use nombres iguales.
+  - La reserva puede ser de una unidad, de una actividad o de ambas, y guarda la hora elegida de la actividad.
+  - Evaluaciones en los dos sentidos (viajero al lugar y emprendedor al viajero).
+  - Se quitan modalidades, horarios_de_la_modalidad, adicionales, adicionales_de_la_modalidad, comodidades_del_lugar,
+    comodidades_de_la_modalidad, beneficios_fecha_especial y adicionales_de_la_reserva.
+  Versión 3 (10 de diciembre). Suma a la versión 2 los cambios del equipo aliado, escritos con las mismas reglas de nombres.
+  - Políticas de cancelación con días y porcentaje de reembolso. La reserva guarda la política vigente al reservar.
+  - Criterios de evaluación con descripción, orden y activo.
+  - Comodidades por modalidad (además de las del lugar).
+  - Adicionales con descripción, cobro por reserva y subtotal en la reserva.
+  - Beneficios por fecha especial.
+  - Duración de las modalidades y conexión con Google Calendar (por emprendedor, modalidad, reserva y bloqueo).
+  - Reseñas de Google guardadas aparte, sin mezclarse con el promedio de BioTour.
+  - Aviso al viajero para evaluar después de su estadía (pendiente, recordar luego, descartado o respondido).
+  - Motivo de cancelación de la reserva y motivo de los bloqueos. Fotos y videos por modalidad.
+  - Teléfono opcional del viajero y aviso a la administradora por lugar.
+  Versión 2. Cambios respecto de la versión del 1 de diciembre.
+  - Indicación del profesor: la tabla de inicio de sesión se llama usuarios (id, usuario, contraseña, estado y rol).
+    La antigua tabla usuario pasa a ser viajeros y la antigua postulacion_emprendimiento pasa a ser emprendedores.
+    Viajeros y emprendedores se conectan con usuarios, y el correo de cada uno pasa a ser su usuario.
+  - Nombres claros. Ningún campo se llama solo estado, fecha, nombre, tipo, valor u orden.
+    Las claves foráneas empiezan con id_ y dicen a qué tabla apuntan. Las tablas van en plural, como las escribió el profesor.
+  - Se agregan las tablas que pide lo conversado con Catalina el 4 de diciembre y los términos y condiciones
+    (modalidades, adicionales, políticas de cancelación, comodidades, evaluaciones con criterios,
+    calificación mínima y reincorporación, pagos de suscripción y versiones de los términos).
+  - Las fechas de lo que se programa llevan hora.
+  - Nuestro equipo hace SOLO el portal público y el panel de la administradora.
+    El equipo aliado hace el registro, el inicio de sesión, las reservas, el calendario y el panel del emprendedor.
+  '''
+}
+
+// ---------------------------------------------------------------------
+// REGLAS DE NOMBRES
+// 1. Tablas en plural y sin tildes ni ñ (MySQL y Django). Ej.: usuarios, viajeros, emprendedores.
+// 2. La clave primaria se llama id_ más el nombre en singular. Ej.: id_usuario, id_viajero.
+// 3. Una clave foránea se llama igual que la clave primaria a la que apunta. Ej.: viajeros.id_usuario -> usuarios.id_usuario.
+//    Si apunta a la administradora, se llama id_administradora. Si apunta a quien hizo algo, dice quién. Ej.: id_usuario_que_respondio.
+// 4. Ningún campo se llama solo estado, fecha, nombre, tipo, valor, orden o texto. Siempre dice de qué es.
+//    Ej.: estado_reserva, fecha_hora_visita, nombre_lugar, valor_descuento, orden_en_carrusel.
+// 5. fecha_ guarda solo el día. fecha_hora_ guarda día y hora. Los montos terminan en _pesos.
+// ---------------------------------------------------------------------
+
+// ---------------------------------------------------------------------
+// REGLAS GENERALES (se programan en Django; dbdiagram no las dibuja)
+// 1. No se borran cuentas, emprendedores, lugares, unidades, actividades, reservas ni evaluaciones. Se cambia su estado
+//    para no perder el historial. Solo se borran filas de unión (favoritos, categorías, comodidades).
+// 2. Toda acción de la administradora que afecta a otra persona lleva motivo y queda en historial_de_acciones.
+// 3. Controles de datos:
+//    - estrellas entre 1 y 5.
+//    - reservas.fecha_salida >= reservas.fecha_llegada, y ni la llegada ni fecha_actividad pueden ser fechas pasadas.
+//    - reservas.cantidad_adultos >= 1 y reservas.cantidad_ninos >= 0.
+//    - descuento_aplicado_pesos <= precio antes del descuento.
+//    - capacidad_personas >= 1, precios y valores de descuento mayores que 0.
+//    - En toda tabla con inicio y fin, el fin no puede ser anterior al inicio.
+//    - hora_fin_operacion > hora_inicio_operacion, y duracion_minutos cabe entre ambas.
+// 4. Un lugar se ve en el portal solo si estado_lugar = publicado, la cuenta de su emprendedor está activa, su acceso
+//    está vigente (prueba gratis, plan pagado o días de gracia, regla 7) y no tiene una cuota en revisión.
+//    Si no se ve, no recibe reservas nuevas. Las reservas ya confirmadas siguen siendo obligación de la pyme.
+// 5. Una tarea automática revisa lo programado: banners, anuncios, campañas, cupones, versiones de términos,
+//    sanciones y suspensiones empiezan y terminan solos según sus fechas y horas de inicio y fin.
+// 6. Calificación mínima (términos para prestadores, punto 16). Si un lugar queda con promedio menor que 3,0 (regla 31)
+//    con al menos cinco evaluaciones publicadas, el sistema lo suspende de inmediato: estado_lugar = suspendido_por_calificacion,
+//    una fila en sanciones_de_lugar de tipo baja_calificacion, renovacion_suscripcion_activa = false, y aviso a la pyme
+//    y a la administradora. Si el promedio se calcula por lugar o por emprendedor está por confirmar con Catalina.
+// 7. Suscripción (como en el prototipo del profesor). Al aprobar la postulación parte la prueba gratis
+//    (configuracion_planes.dias_prueba_gratis), con el Plan 1. Después, cada mes se paga una cuota con Mercado Pago.
+//    El ciclo mantiene su día ancla (emprendedores.dia_facturacion). Si vence sin pago, hay dias_gracia_pago días corridos
+//    de gracia: un pago dentro de la gracia conserva el ciclo, uno fuera de ella inicia otro. Pasada la gracia se suspenden
+//    sus publicaciones (estado_lugar = suspendido_por_falta_de_pago). Las reservas confirmadas no se cancelan por eso.
+//    Se avisa dias_aviso_renovacion días antes del vencimiento.
+// 8. Una reserva tiene exactamente uno de los dos: id_unidad_reservable o id_servicio_recreativo, nunca ambos.
+//    Fotos y videos tienen como máximo uno de los dos, y los bloqueos exactamente uno.
+// 9. En servicios_complementarios, es_adicional_pagado falso va con tipo_cobro_servicio = incluido y precio 0. Verdadero va con precio mayor que 0.
+// 10. Horario de la actividad. hora_fin_actividad = hora_inicio_actividad + duracion_minutos, y la calcula el sistema.
+//     hora_inicio_actividad >= hora_inicio_operacion y hora_fin_actividad <= hora_fin_operacion.
+//     Ej.: si opera de 09:00 a 20:00 y dura 3 horas, la última hora de inicio posible es 17:00.
+// 11. En una reserva, la unidad o la actividad y cada servicio complementario deben ser del mismo lugar (reservas.id_lugar).
+//     Si el servicio complementario tiene filas en servicios_complementarios_compatibles, la unidad o la actividad
+//     de la reserva debe estar entre ellas (regla 33).
+// 12. Una reserva de unidad lleva fecha_llegada, fecha_salida, hora_ingreso_reserva y hora_salida_reserva (copiadas de la unidad al reservar),
+//     y no lleva fecha_actividad, hora_inicio_actividad ni hora_fin_actividad.
+//     Una reserva de actividad lleva fecha_actividad, hora_inicio_actividad y hora_fin_actividad, y no lleva fecha_llegada, fecha_salida,
+//     hora_ingreso_reserva ni hora_salida_reserva.
+// 13. En evaluaciones, el autor debe calzar con la reserva: en viajero_a_lugar es el usuario del viajero de la reserva,
+//     y en emprendedor_a_viajero es el usuario del emprendedor dueño del lugar.
+// 14. calificaciones_por_criterio solo se usa en evaluaciones de tipo viajero_a_lugar.
+// 15. En servicios_complementarios, una misma comodidad no se repite en el mismo lugar. Si solo algunas unidades la tienen,
+//     se indica en servicios_complementarios_compatibles.
+// 16. Requisitos para reservar (prototipo del profesor). reservas_habilitadas solo puede ser verdadero si el emprendedor
+//     no es no_formalizado, estado_revision_tributaria = aprobada, categoria_tributaria es primera o ambas,
+//     tratamiento_iva = afecto, estado_permisos es validado o no_requerido, y su acceso está vigente (regla 7).
+//     Una pyme no formalizada puede elegir cualquier plan, pero nunca recibe reservas ni pagos por la página.
+// 17. Solo publicidad. En un lugar sin reservas_habilitadas no hay calendario, botón Reservar, reservas, evaluaciones
+//     ni regla de bajo 3,0, y no necesita política de cancelación ni cuenta bancaria. Una pyme no formalizada se publica
+//     así solo si emprendedores.publicidad_autorizada y configuracion_reservas.publicaciones_informativas_habilitadas son verdaderos.
+//     Su ficha dice "Solo publicidad · Contacto directo" y muestra WhatsApp y teléfono solo con sesión iniciada.
+//     Nunca muestra "Nuevo en BioTour", porque no recibe evaluaciones.
+//     Su calidad la controla la administradora con la visita, penalizaciones y suspensiones.
+// 18. Si una pyme deja de estar formalizada, la administradora desactiva sus reservas. Las ya confirmadas se cumplen.
+// 19. Medio de pago de una reserva. El viajero elige Mercado Pago o transferencia.
+//     - Mercado Pago (tarjeta) solo si emprendedores.pago_tarjeta_autorizado. Suma un cargo de configuracion_reservas.cargo_tarjeta_porcentaje.
+//       En el prototipo del profesor este pago es una simulación: Mercado Pago real solo cobra las cuotas de los planes.
+//     - Transferencia solo si la pyme tiene su cuenta_bancaria validada. El viajero sube un comprobante (comprobantes_transferencia)
+//       y lo revisa la pyme, no la administradora.
+//     El viajero tiene configuracion_reservas.plazo_pago_minutos para pagar. Si no, la reserva queda expirada y libera las fechas.
+// 20. Disponibilidad. No se aceptan dos reservas que se crucen en una unidad de ocupación completa (por fechas),
+//     ni dos que se crucen en una actividad de ocupación completa (mismo día, horarios que se topan). En una actividad
+//     por cupos, la suma de adultos y niños de una misma fecha_actividad y hora_inicio_actividad no supera capacidad_personas.
+//     Tampoco se reserva sobre fechas_bloqueadas (días completos, o solo sus horas si el bloqueo tiene hora, regla 32).
+//     En las unidades de ocupación completa, cada noche reservada queda en noches_reservadas, que no admite la misma
+//     unidad dos veces en la misma noche. La noche de salida no se ocupa.
+// 21. Cancelación. El porcentaje de devolución sale de tramos_politica_cancelacion de la política congelada, contando las horas
+//     entre fecha_hora_solicitud_cancelacion y el ingreso (fecha_llegada + hora_ingreso_reserva) o el inicio de la actividad (fecha_actividad + hora_inicio_actividad).
+//     Si cancela la pyme, se devuelve el 100 %. Con no_se_presento no hay devolución.
+// 22. Solo se evalúa una reserva aceptada cuyo servicio ya terminó (después de fecha_salida o de hora_fin_actividad), nunca una cancelada o con no_se_presento.
+// 23. Habilitar reservas. Además de la regla 16, reservas_habilitadas solo puede ser verdadero si el lugar tiene
+//     id_politica_cancelacion y al menos un medio de pago: cuenta bancaria validada o pago con tarjeta autorizado (regla 19).
+//     Mientras reservas_habilitadas sea verdadero, la política no se puede dejar vacía.
+// 24. Respuesta del emprendedor. Solo se responde una evaluación viajero_a_lugar publicada, y solo la responde el emprendedor
+//     dueño del lugar. Al responder, estado_respuesta_emprendedor = por_revisar. Si la edita, vuelve a por_revisar.
+//     La respuesta se ve solo si está publicada. Al no publicarla, motivo_no_publicacion_respuesta es obligatorio.
+// 25. Tramos congelados. Los tramos de una política que ya se usó en alguna reserva no se editan ni se borran, porque
+//     reservas.id_politica_cancelacion_al_reservar congela cuál política se usó, no su contenido. Para cambiar una política
+//     se crea una nueva (ej. "Moderada 2027") con sus tramos, y la anterior queda con politica_activa = false.
+//     Los lugares que la usaban eligen la nueva. Lo mismo vale para detalle_reembolso.
+// 26. Voucher. Se emite cuando la reserva queda aceptada. Mientras está en pendiente_confirmacion, el viajero ve un
+//     comprobante que dice "Pago recibido, pendiente de confirmación de la pyme". Si la reserva se cancela, el voucher
+//     queda marcado como cancelado y muestra la devolución. Muestra codigo_reserva, nunca id_reserva.
+//     Lo ven solo el viajero de la reserva y el emprendedor dueño del lugar. La administradora no (regla 34).
+// 27. El voucher y el comprobante de Mercado Pago no son documentos tributarios. El voucher lo dice en el pie:
+//     "Este voucher no es un documento tributario. La boleta o factura la emite el prestador".
+// 28. codigo_reserva se genera en el servidor al crear la reserva: prefijo BT- y seis caracteres aleatorios
+//     sin letras ni números que se confundan (sin 0, O, 1, I). Si choca con uno existente, se genera otro.
+// 29. Reservas vinculadas. id_reserva_vinculada solo va en una reserva de actividad y apunta a una reserva de unidad
+//     del mismo viajero y del mismo lugar. Al cancelar la de la unidad, el sistema ofrece cancelar también las vinculadas
+//     en un solo paso. Cada una se puede cancelar sola, y cada una calcula su propia devolución con la misma
+//     fecha_hora_solicitud_cancelacion (la unidad desde su ingreso, la actividad desde su inicio).
+// 30. Términos al postular. En Postula tu pyme, la casilla de aceptación de los términos para prestadores vigentes es obligatoria.
+//     Se guarda en emprendedores.id_version_terminos_al_postular y fecha_hora_aceptacion_terminos_postulacion.
+//     Al aprobar la postulación y crear la cuenta, esa aceptación se copia a aceptaciones_terminos con la misma versión y fecha.
+// 31. Promedio de un lugar. Se calcula con las evaluaciones viajero_a_lugar publicadas y se trunca a un decimal, sin redondear
+//     (2,96 queda 2,9). Ese mismo valor se muestra, decide el rango y decide la regla 6. Así nunca se ve 3,0 en un lugar suspendido.
+// 32. Bloqueos con hora. hora_inicio_bloqueo y hora_fin_bloqueo van las dos o ninguna. Vacías = días completos.
+//     Con hora, el bloqueo va desde fecha_inicio_bloqueo + hora_inicio_bloqueo hasta fecha_fin_bloqueo + hora_fin_bloqueo,
+//     y solo impide las reservas cuyo horario se tope con él.
+// 33. Adicionales compatibles. Cada fila de servicios_complementarios_compatibles tiene exactamente uno de los dos
+//     (id_unidad_reservable o id_servicio_recreativo), del mismo lugar que el servicio complementario.
+//     Sin filas = sirve para todas las unidades y actividades del lugar.
+// 34. Privacidad de la administradora (prototipo del profesor). No ve reservas individuales, comprobantes de transferencia
+//     ni cuentas bancarias, y no gestiona las publicaciones de las pymes, aunque conozca la dirección de la página.
+//     Sí ve cuentas, postulaciones, revisión tributaria, planes y cuotas, contenido, evaluaciones, sanciones e historial.
+// 35. Postulación (indicación del profesor). En Postula tu pyme, primero se muestran los tres planes para elegir uno.
+//     Después, una casilla dice si la pyme está formalizada.
+//     - Si lo está, se piden los datos para revisar su situación tributaria en el SII: RUT, razón social, representante
+//       legal (si es empresa), giro, categoría y tratamiento de IVA.
+//     - Si no lo está, se le explica que no podrá aprovechar todos los beneficios del plan y que no podrá recibir reservas
+//       por la página. Debe aceptarlo (fecha_hora_aceptacion_aviso_sin_formalizar) y se le ofrece BioTour Emprende.
+// 36. Planes y cuotas. El precio de un plan se copia a la cuota al crearla; un cambio de precio no afecta cuotas ya creadas.
+//     BioTour a tu Medida no tiene precio: se cobra precio_plan_acordado_pesos, que la administradora acuerda con la pyme.
+//     No se crea una cuota nueva si hay otra pendiente o en revisión. Una cuota pagada fuera de lugar queda en_revision
+//     y no activa ningún plan. El estado de la cuota (pendiente, vencida, pagada, anulada, en revisión) se calcula, no se guarda.
+// 37. Pago con Mercado Pago. Cada intento es una fila en ordenes_pago_mercado_pago, con clave_idempotencia única.
+//     Se acredita solo si la orden consultada en Mercado Pago coincide en id, referencia (cuotas_suscripcion.referencia_cuota),
+//     moneda CLP, estado processed, detalle accredited y monto. Volver de la página de pago no acredita nada.
+//     Un reintento usa la misma orden; nunca se regenera una referencia ya enviada.
+// 38. Cambio de plan. Máximo configuracion_planes.cambios_plan_por_ciclo por ciclo, y nunca con una cuota pendiente o en revisión.
+//     Ascenso: se cobra la diferencia proporcional a los días civiles que quedan del ciclo (si prorratear_ascenso_plan),
+//     y el ciclo no se reinicia. Ej.: 15 días de 31 para subir de Presencia Digital a Impulso = $45.968.
+//     Descenso: queda programado (id_plan_suscripcion_siguiente) y se aplica al pagar la mensualidad siguiente.
+// 39. IVA. Las tarifas de unidades, actividades y servicios se guardan netas, sin IVA. Al reservar, el servidor calcula
+//     precio_neto_pesos, iva_pesos (19 %), cargo_procesamiento_pesos y precio_total_pesos, y no se recalculan después.
+//     Ej.: una noche de $50.000 neto = $9.500 de IVA y $59.500 por transferencia; con tarjeta y 2 %, $60.690.
+// 40. Comprobantes. huella_archivo (SHA-256 del archivo) es única: el mismo comprobante no sirve para dos reservas.
+//     Un mismo abono (cuenta y número de operación) tampoco (abonos_reserva). Una cuenta bancaria nueva o modificada
+//     queda sin validar.
+// 41. Videos mensuales. Cada mes, el panel muestra las pymes con plan vigente cuyo videos_mensuales_incluidos es mayor
+//     que los videos registrados ese mes en videos_producidos_por_biotour. En BioTour a tu Medida la cantidad se acuerda.
+// ---------------------------------------------------------------------
+
+// ---------------------------------------------------------------------
+// LISTAS DE OPCIONES
+// ---------------------------------------------------------------------
+
+Enum rol_usuario {
+  viajero
+  emprendedor
+  administradora
+}
+
+Enum estado_cuenta {
+  activa
+  suspendida [note: 'La administradora la suspende con motivo y se le avisa a la persona']
+  cerrada_por_usuario [note: 'La persona pidió cerrar su cuenta (términos para viajeros, punto 32). No se borra, por el historial']
+}
+
+Enum situacion_tributaria {
+  empresa [note: 'Persona jurídica con RUT de empresa']
+  persona_con_inicio_actividades [note: 'Persona natural con inicio de actividades en el SII']
+  no_formalizado [note: 'Sin inicio de actividades. Solo publicidad, sin reservas ni pagos por la página']
+}
+
+Enum estado_revision_tributaria {
+  pendiente [note: 'La administradora aún no revisa el RUT en el SII']
+  aprobada [note: 'Revisado en el SII. Puede tener reservas en línea si su plan las incluye']
+  rechazada [note: 'Los datos no calzan con el SII. Queda como publicidad hasta corregirlos']
+  no_aplica [note: 'Pyme no formalizada. No hay nada que revisar']
+}
+
+Enum medio_pago_reserva {
+  mercado_pago [note: 'Pago con tarjeta. En el prototipo del profesor es una simulación, con cargo de procesamiento']
+  transferencia [note: 'El viajero transfiere a la cuenta de la pyme y sube el comprobante']
+}
+
+Enum estado_pago_mercado_pago {
+  pendiente
+  aprobado
+  rechazado
+  cancelado
+  reembolsado
+}
+
+Enum quien_cancela_reserva {
+  viajero
+  emprendedor [note: 'Si cancela la pyme, se devuelve el 100 % (términos para prestadores, punto 11.7)']
+}
+
+Enum tipo_medida_cuenta {
+  suspension_temporal
+  suspension_preventiva [note: 'Casos graves, por ejemplo fraude, amenazas o riesgo para la seguridad']
+  desvinculacion_definitiva
+}
+
+Enum estado_postulacion {
+  recibida
+  visita_por_agendar
+  visita_agendada
+  visita_realizada
+  aprobada [note: 'Se crea su fila en usuarios con rol emprendedor y él arma su ficha']
+  rechazada [note: 'Se puede rechazar en cualquier fase, con motivo']
+}
+
+Enum recordatorio_visita {
+  un_dia_antes
+  dos_horas_antes
+  una_hora_antes
+  sin_recordatorio
+}
+
+Enum estado_lugar {
+  borrador [note: 'La pyme está armando su ficha. No se ve en el portal']
+  publicado
+  pausado_por_pyme [note: 'La pyme la ocultó y la vuelve a publicar cuando quiera']
+  bajado_por_penalizacion [note: 'La administradora la bajó. Vuelve sola al terminar la penalización']
+  suspendido_por_calificacion [note: 'Promedio menor que 3,0 con al menos cinco evaluaciones. Vuelve solo con una solicitud de reincorporación aprobada']
+  suspendido_por_falta_de_pago [note: 'Pasaron los cinco días de gracia sin pagar el plan']
+}
+
+Enum tipo_sancion_lugar {
+  penalizacion
+  baja_calificacion
+  falta_de_pago
+}
+
+Enum estado_solicitud_reincorporacion {
+  pendiente
+  aprobada [note: 'El lugar vuelve a publicarse con 90 días de seguimiento']
+  rechazada
+}
+
+Enum tipo_ocupacion {
+  ocupacion_completa [note: 'Una sola reserva ocupa toda la unidad (ej. una cabaña o un local de eventos)']
+  por_cupos [note: 'Varias reservas hasta llenar la capacidad (ej. trekking, canopy)']
+}
+
+Enum tipo_evaluacion {
+  viajero_a_lugar [note: 'El viajero evalúa el lugar. Usa los criterios y cuenta para el promedio público y la alerta bajo 3,0']
+  emprendedor_a_viajero [note: 'El emprendedor evalúa al viajero. No afecta el promedio del lugar']
+}
+
+Enum tipo_cobro_servicio {
+  incluido [note: 'Sin costo extra (ej. wifi, estacionamiento, cortesía del 14 de febrero)']
+  por_reserva [note: 'Cobro único por la reserva (ej. tinaja por jornada, traslado)']
+  por_persona [note: 'Se multiplica por la cantidad de personas (ej. desayuno)']
+  por_noche [note: 'Se multiplica por la cantidad de noches o días']
+}
+
+Enum estado_reserva {
+  esperando_pago [note: 'Fechas apartadas mientras el viajero paga o sube el comprobante, hasta fecha_hora_limite_pago']
+  pendiente_confirmacion [note: 'Pagó o subió el comprobante. Falta que la pyme lo revise y confirme']
+  pago_observado [note: 'La pyme pidió corregir el comprobante']
+  pago_rechazado [note: 'La pyme rechazó el pago']
+  aceptada
+  expirada [note: 'No pagó dentro del plazo. Las fechas se liberan']
+  cancelada
+  no_se_presento [note: 'El viajero no llegó. No hay devolución ni puede evaluar (términos para prestadores, punto 11.8)']
+}
+
+Enum estado_evaluacion {
+  por_revisar [note: 'Recién enviada. No se ve hasta que la administradora la revise']
+  publicada
+  no_publicada [note: 'No respeta los términos. Queda guardada con su motivo']
+  retirada_tras_reporte [note: 'Estaba publicada, la pyme la reportó y la administradora la retiró']
+}
+
+Enum estado_respuesta_emprendedor {
+  por_revisar [note: 'La pyme respondió o editó su respuesta. No se ve hasta que la administradora la revise']
+  publicada [note: 'Se muestra bajo la evaluación del viajero']
+  no_publicada [note: 'No respeta los términos. Queda guardada con su motivo']
+}
+
+Enum estado_aviso_evaluacion {
+  pendiente [note: 'Aún no responde el aviso que aparece después de su estadía']
+  recordar_luego [note: 'Pidió responder más tarde. Sigue apareciendo hasta la fecha límite']
+  descartado [note: 'Lo descartó para siempre. No vuelve a aparecer']
+  respondido [note: 'Ya envió su evaluación']
+}
+
+Enum tipo_descuento {
+  porcentaje
+  monto_fijo
+}
+
+Enum alcance_cupon {
+  todas_las_cabanas_de_biotour
+  todas_las_cabanas_de_un_emprendedor [note: 'Por acuerdo entre BioTour y la pyme']
+  una_sola_unidad [note: 'Por acuerdo entre BioTour y la pyme']
+}
+
+Enum categoria_tributaria {
+  pendiente [note: 'Por determinar']
+  primera [note: 'Primera categoría']
+  segunda [note: 'Segunda categoría']
+  ambas [note: 'Primera y segunda categoría']
+}
+
+Enum tratamiento_iva {
+  pendiente
+  afecto [note: 'Afecto a IVA. Requisito para reservar (regla 16)']
+  exento
+  no_afecto
+}
+
+Enum estado_permisos {
+  pendiente
+  validado
+  no_requerido
+}
+
+Enum tipo_cuota {
+  mensualidad
+  ascenso_plan [note: 'Diferencia proporcional por subir de plan a mitad de ciclo']
+}
+
+Enum modo_pago_mercado_pago {
+  demo [note: 'Simulación local, sin conectarse a Mercado Pago']
+  test [note: 'Ambiente de prueba de Mercado Pago, con tarjetas de prueba']
+}
+
+Enum tipo_cambio_plan {
+  ascenso
+  descenso
+}
+
+Enum estado_cambio_plan {
+  pendiente_pago [note: 'Ascenso esperando que se pague su cuota']
+  programado [note: 'Descenso que se aplica al pagar la mensualidad siguiente']
+  aplicado
+  cancelado
+}
+
+Enum estado_comprobante {
+  pendiente
+  observado
+  rechazado
+  aprobado
+}
+
+Enum ruta_formalizacion {
+  natural [note: 'Persona natural sin inicio de actividades']
+  formal [note: 'Persona natural formalizada']
+  eirl [note: 'Evaluar EIRL']
+  spa [note: 'Evaluar SpA']
+  socios [note: 'Evaluar sociedad con socios']
+  empresa [note: 'Empresa constituida sin inicio de actividades']
+  empresa_formal [note: 'Empresa formalizada']
+  subsistencia [note: 'Evaluar actividad de subsistencia']
+  sin_rut [note: 'Regularizar identificación tributaria']
+}
+
+Enum actividad_turistica {
+  alojamiento
+  aventura
+  gastronomia
+  guia [note: 'Guía o tour operador']
+  otro
+}
+
+Enum modo_acompanamiento {
+  autonomo
+  asistido [note: 'Pide acompañamiento de BioTour']
+}
+
+Enum estado_expediente {
+  solicitado
+  diagnostico
+  en_tramites
+  revision_final
+  completado
+}
+
+Enum estado_tramite {
+  pendiente
+  en_revision
+  observado [note: 'Requiere corrección']
+  validado [note: 'Validado por BioTour']
+  no_aplica [note: 'No aplica (revisión humana)']
+}
+
+Enum tema_solicitud_acompanamiento {
+  formalizacion
+  mandato_digital
+  permisos_y_registro
+  fondos_y_financiamiento
+  gestion_empresarial
+  digitalizacion_y_marketing
+  otro
+}
+
+Enum estado_solicitud_acompanamiento {
+  abierta
+  en_gestion
+  cerrada
+}
+
+Enum publico_de_terminos {
+  viajeros
+  prestadores
+}
+
+// ---------------------------------------------------------------------
+// CUENTAS (compartidas por los dos equipos)
+// ---------------------------------------------------------------------
+
+Table usuarios {
+  id_usuario int [pk, increment]
+  correo_usuario varchar(150) [not null, unique, note: 'El correo con que inicia sesión. Es el "usuario" que pidió el profesor']
+  contrasena_cifrada varchar(255) [note: 'Siempre cifrada (hash). Vacía en la cuenta recién creada de un emprendedor hasta que crea su contraseña']
+  rol_usuario rol_usuario [not null, note: 'viajero, emprendedor o administradora. Decide qué ve y qué puede hacer']
+  estado_cuenta estado_cuenta [not null, default: 'activa']
+  correo_verificado boolean [not null, default: false, note: 'Evita multicuentas']
+  fecha_hora_verificacion_correo datetime
+  fecha_hora_registro_cuenta datetime [not null]
+  fecha_hora_ultimo_ingreso datetime
+  Note: 'Solo lo necesario para iniciar sesión. Una fila por persona con cuenta. La administradora solo existe en esta tabla, con rol administradora.'
+}
+
+Table viajeros {
+  id_viajero int [pk, increment]
+  id_usuario int [not null, unique, ref: - usuarios.id_usuario, note: 'Su cuenta. Uno a uno']
+  nombre_viajero varchar(100) [not null]
+  apellido_paterno_viajero varchar(100) [not null]
+  apellido_materno_viajero varchar(100) [not null]
+  telefono_viajero varchar(20) [note: 'Opcional. Para coordinar llegadas o dudas de la transferencia']
+  Note: 'Antes se llamaba usuario. Datos personales del viajero. El correo ya no va aquí, está en usuarios.correo_usuario.'
+}
+
+Table emprendedores {
+  id_emprendedor int [pk, increment]
+  id_usuario int [unique, ref: - usuarios.id_usuario, note: 'Vacío mientras postula. Se llena al aprobar, cuando se crea su cuenta. Uno a uno']
+  nombre_emprendimiento varchar(150) [not null]
+  id_comuna int [not null, ref: > comunas.id_comuna]
+  otro_tipo_servicio varchar(100) [note: 'Si marcó "Otro", qué ofrece. Los tipos marcados van en tipos_servicio_del_emprendedor']
+  descripcion_emprendimiento text
+  nombre_contacto varchar(100) [not null]
+  apellido_paterno_contacto varchar(100) [not null]
+  apellido_materno_contacto varchar(100) [not null]
+  correo_postulacion varchar(150) [not null, note: 'Correo escrito al postular, para contactarlo antes de tener cuenta. Al aprobar pasa a ser usuarios.correo_usuario. Por confirmar con el profesor']
+  telefono_contacto varchar(20) [not null]
+  situacion_tributaria situacion_tributaria [not null, note: 'Se marca al postular. Decide si la pyme puede tener reservas y pagos por la página']
+  rut_emprendimiento varchar(12) [note: 'Obligatorio si es empresa o persona con inicio de actividades']
+  razon_social varchar(150) [note: 'Nombre legal o razón social ante el SII']
+  representante_legal varchar(150) [note: 'Obligatorio si es empresa']
+  giro_tributario varchar(200) [note: 'Actividad económica registrada en el SII']
+  categoria_tributaria categoria_tributaria [not null, default: 'pendiente', note: 'Declarada al postular. Una empresa no puede ser de segunda categoría']
+  tratamiento_iva tratamiento_iva [not null, default: 'pendiente', note: 'Declarado al postular. Segunda categoría no puede ser afecto a IVA']
+  estado_permisos estado_permisos [not null, default: 'pendiente', note: 'Permisos sectoriales (ej. SERNATUR, sanitarios)']
+  numero_registro_sernatur varchar(30) [note: 'Opcional. Inscripción en SERNATUR cuando es obligatoria (términos para prestadores, punto 3)']
+  estado_revision_tributaria estado_revision_tributaria [not null, default: 'pendiente']
+  fecha_hora_revision_sii datetime [note: 'Cuándo la administradora revisó el RUT en "Consultar situación tributaria de terceros" del SII']
+  resultado_revision_sii text [note: 'Qué encontró (ej. inicio de actividades vigente, giro de alojamiento turístico)']
+  id_administradora_revision_sii int [ref: > usuarios.id_usuario, note: 'Quién revisó el SII']
+  publicidad_autorizada boolean [not null, default: false, note: 'Pyme no formalizada autorizada a publicar solo como publicidad (regla 17)']
+  pago_tarjeta_autorizado boolean [not null, default: false, note: 'Puede recibir reservas pagadas con tarjeta (regla 19)']
+  fecha_hora_aceptacion_aviso_sin_formalizar datetime [note: 'Obligatoria si es no_formalizado: aceptó que no podrá recibir reservas ni aprovechar todo el plan (regla 35)']
+  id_plan_suscripcion_postulacion int [not null, ref: > planes_suscripcion.id_plan_suscripcion, note: 'Plan elegido al postular, al inicio del formulario']
+  solicita_cotizacion_plan boolean [not null, default: false, note: 'Pidió conversar BioTour a tu Medida']
+  precio_plan_acordado_pesos int [note: 'Cotización de BioTour a tu Medida, acordada con la administradora']
+  id_plan_suscripcion_vigente int [ref: > planes_suscripcion.id_plan_suscripcion, note: 'Plan pagado vigente. Vacío durante la prueba gratis (que usa el Plan 1) o sin plan']
+  id_plan_suscripcion_siguiente int [ref: > planes_suscripcion.id_plan_suscripcion, note: 'Descenso programado, se aplica al pagar la mensualidad siguiente (regla 38)']
+  fecha_hora_inicio_prueba datetime [note: 'Al aprobar la postulación. La prueba dura dias_prueba_asignados']
+  dias_prueba_asignados int [not null, default: 7, note: 'Se copia de configuracion_planes al aprobar']
+  fecha_hora_inicio_ciclo_plan datetime [note: 'Inicio del ciclo mensual vigente']
+  fecha_hora_fin_ciclo_plan datetime [note: 'Hasta cuándo está pagado el plan vigente. Después vienen los días de gracia']
+  dia_facturacion int [note: 'Día ancla del ciclo, de 1 a 31. Se mantiene cuando el mes es más corto']
+  precio_ciclo_pesos int [note: 'Precio del plan en el ciclo vigente. Base del cobro proporcional al subir de plan']
+  fecha_hora_aviso_renovacion datetime [note: 'Cuándo se envió el aviso de renovación del ciclo vigente, para no repetirlo']
+  renovacion_suscripcion_activa boolean [not null, default: true, note: 'Se desactiva si la pyme no quiere continuar o si se suspende por baja calificación']
+  estado_postulacion estado_postulacion [not null, default: 'recibida']
+  fecha_hora_visita datetime [note: 'Día y hora agendados para visitar el lugar']
+  recordatorio_visita recordatorio_visita [note: 'Cuándo avisarle a la administradora']
+  fecha_visita_realizada date
+  motivo_rechazo_postulacion text
+  fecha_hora_postulacion datetime [not null]
+  fecha_hora_respuesta_postulacion datetime
+  id_administradora_postulacion int [ref: > usuarios.id_usuario, note: 'Administradora que revisó la postulación']
+  id_version_terminos_al_postular int [not null, ref: > versiones_terminos.id_version_terminos, note: 'Términos para prestadores que aceptó al postular (regla 30)']
+  fecha_hora_aceptacion_terminos_postulacion datetime [not null, note: 'Cuándo marcó la casilla de aceptación']
+  indexes {
+    estado_postulacion
+    (situacion_tributaria, estado_revision_tributaria)
+    fecha_hora_fin_ciclo_plan
+  }
+  Note: 'Antes se llamaba postulacion_emprendimiento (y absorbe datos_emprendedor). Nace con el formulario Postula tu pyme. Si se aprueba, se crea su cuenta en usuarios y se conecta aquí. Si no está formalizada, la página solo actúa como publicidad.'
+}
+
+// ---------------------------------------------------------------------
+// LISTAS QUE ADMINISTRA BIOTOUR
+// ---------------------------------------------------------------------
+
+Table comunas {
+  id_comuna int [pk, increment]
+  nombre_comuna varchar(80) [not null, unique, note: 'Por ahora solo Santa Bárbara']
+  comuna_activa boolean [not null, default: true]
+  Note: 'Evita que la misma comuna quede escrita de dos formas y rompa el filtro "¿Dónde?".'
+}
+
+Table tipos_servicio {
+  id_tipo_servicio int [pk, increment]
+  nombre_tipo_servicio varchar(60) [not null, unique, note: 'Ej.: Cabaña, Domo o glamping, Kayak, Otro']
+  grupo_tipo_servicio varchar(40) [not null, note: 'Alojamiento, Actividades al aire libre, Experiencias o Espacios y otros servicios']
+  tipo_servicio_activo boolean [not null, default: true]
+  Note: 'Lista fija de lo que ofrece una pyme. La misma para la postulación, las unidades reservables y los servicios recreativos.'
+}
+
+Table comodidades {
+  id_comodidad int [pk, increment]
+  nombre_comodidad varchar(80) [not null, unique, note: 'Ej.: Estacionamiento, Wifi, Lavadora, Tinaja']
+  comodidad_activa boolean [not null, default: true]
+  Note: 'Lista fija de comodidades de BioTour. Se marcan al postular, y en la ficha se conectan desde servicios_complementarios.id_comodidad. Así todos usan el mismo nombre y el filtro de búsqueda funciona.'
+}
+
+Table categorias {
+  id_categoria int [pk, increment]
+  nombre_categoria varchar(60) [not null, unique, note: 'Ej.: Naturaleza, Termas, Nieve']
+  categoria_activa boolean [not null, default: true, note: 'Se retira de la búsqueda sin borrarla']
+  Note: 'Categorías de búsqueda que define BioTour.'
+}
+
+Table planes_suscripcion {
+  id_plan_suscripcion int [pk, increment]
+  codigo_plan varchar(12) [not null, unique, note: 'digital, impulso o medida. Lo usa el código, no cambia']
+  nombre_plan varchar(50) [not null, unique, note: 'Plan 1, Plan 2, Plan 3']
+  nombre_comercial_plan varchar(80) [not null, note: 'Presencia Digital, Impulso BioTour, BioTour a tu Medida']
+  descripcion_plan varchar(255) [note: 'Ej.: Tu emprendimiento visible, reservable y siempre disponible en BioTour']
+  precio_mensual_pesos int [note: 'Ej.: 24990 y 119990. Vacío = a medida, se cotiza con cada pyme']
+  beneficios_plan text [note: 'Lo que muestra la tarjeta del plan']
+  videos_mensuales_incluidos int [note: 'Videos que BioTour produce cada mes. 0 en Presencia Digital, 1 en Impulso BioTour, vacío en BioTour a tu Medida (se acuerda)']
+  orden_en_formulario int [not null, default: 0, note: 'Orden en que aparece al postular']
+  disponible_al_postular boolean [not null, default: true]
+  Note: 'Los tres planes de BioTour (imagen del profesor). Las pymes no formalizadas eligen los mismos planes, pero sin reservas por la página (regla 16). El precio se copia a cada cuota (regla 36).'
+}
+
+Table politicas_cancelacion {
+  id_politica_cancelacion int [pk, increment]
+  nombre_politica varchar(30) [not null, unique, note: 'Flexible, Moderada o Estricta']
+  detalle_reembolso text [not null, note: 'Texto que ve el viajero antes de reservar. El cálculo usa tramos_politica_cancelacion']
+  politica_activa boolean [not null, default: true]
+  Note: 'Las tres políticas de cancelación que definió Catalina. Cada lugar elige una y la puede cambiar sin afectar reservas anteriores. Una política ya usada en reservas no se edita: se crea una nueva y esta se desactiva (regla 25).'
+}
+
+Table tramos_politica_cancelacion {
+  id_tramo int [pk, increment]
+  id_politica_cancelacion int [not null, ref: > politicas_cancelacion.id_politica_cancelacion]
+  horas_minimas_anticipacion int [not null, note: 'Desde cuántas horas antes del ingreso o inicio aplica el tramo. Ej.: 120 (5 días), 24, 0']
+  porcentaje_devolucion int [not null, note: 'De 0 a 100']
+  indexes {
+    (id_politica_cancelacion, horas_minimas_anticipacion) [unique]
+  }
+  Note: 'Tramos de cada política (términos, punto 11). Ej.: Moderada = 120 h 100 %, 24 h 50 %, 0 h 0 %. Se usa el tramo con más horas que la cancelación alcance a cumplir. No se editan ni se borran si la política ya se usó en reservas (regla 25).'
+}
+
+Table criterios_evaluacion {
+  id_criterio_evaluacion int [pk, increment]
+  nombre_criterio varchar(80) [not null, unique, note: 'Atención y hospitalidad, Limpieza y mantenimiento, Cumplimiento de lo ofrecido, Calidad y seguridad, Relación precio-calidad']
+  descripcion_criterio varchar(200) [note: 'Qué evalúa el criterio']
+  orden_en_formulario int [not null, default: 0]
+  criterio_activo boolean [not null, default: true, note: 'BioTour puede agregar o desactivar criterios sin cambiar la tabla evaluaciones']
+  Note: 'Calificaciones específicas de una evaluación (opcionales para el viajero).'
+}
+
+// ---------------------------------------------------------------------
+// POSTULACIÓN (portal público, nuestro equipo)
+// ---------------------------------------------------------------------
+
+Table tipos_servicio_del_emprendedor {
+  id_emprendedor int [not null, ref: > emprendedores.id_emprendedor]
+  id_tipo_servicio int [not null, ref: > tipos_servicio.id_tipo_servicio]
+  indexes {
+    (id_emprendedor, id_tipo_servicio) [pk]
+  }
+  Note: 'Qué marcó la pyme en "Qué ofreces". Puede marcar varios.'
+}
+
+Table documentos_del_emprendedor {
+  id_documento int [pk, increment]
+  id_emprendedor int [not null, ref: > emprendedores.id_emprendedor]
+  tipo_documento varchar(80) [not null, note: 'Ej.: inicio de actividades, escritura de la empresa, registro SERNATUR']
+  archivo_documento varchar(255) [not null]
+  fecha_hora_subida_documento datetime [not null]
+  Note: 'Documentos que la pyme adjunta al postular o al formalizarse, para que la administradora los revise.'
+}
+
+Table comodidades_del_emprendedor {
+  id_emprendedor int [not null, ref: > emprendedores.id_emprendedor]
+  id_comodidad int [not null, ref: > comodidades.id_comodidad]
+  indexes {
+    (id_emprendedor, id_comodidad) [pk]
+  }
+  Note: 'Comodidades que declaró al postular.'
+}
+
+// ---------------------------------------------------------------------
+// FICHAS, MODALIDADES Y RESERVAS (equipo aliado, propuesta nuestra)
+// ---------------------------------------------------------------------
+
+Table lugares_turisticos {
+  id_lugar int [pk, increment]
+  id_emprendedor int [not null, ref: > emprendedores.id_emprendedor, note: 'Dueño. Un emprendedor puede tener varios lugares']
+  nombre_lugar varchar(150) [not null]
+  descripcion_lugar text
+  sector_lugar varchar(100)
+  id_comuna int [not null, ref: > comunas.id_comuna]
+  direccion_lugar varchar(255) [note: 'Visible solo con sesión iniciada']
+  telefono_lugar varchar(20) [note: 'Visible solo con sesión iniciada']
+  whatsapp_lugar varchar(20) [note: 'Visible solo con sesión iniciada. Es el contacto principal de una pyme solo de publicidad']
+  latitud_lugar decimal(9,6) [note: 'Para el mapa de ubicación. Ej.: -37.669700']
+  longitud_lugar decimal(9,6) [note: 'Para el mapa de ubicación. Ej.: -72.019500']
+  reservas_habilitadas boolean [not null, default: false, note: 'Verdadero solo si la pyme cumple los requisitos para reservar (regla 16) y tiene un medio de pago (regla 23). Falso = solo publicidad']
+  id_politica_cancelacion int [ref: > politicas_cancelacion.id_politica_cancelacion, note: 'Vacía en lugares solo de publicidad. Obligatoria para habilitar reservas (regla 23)']
+  estado_lugar estado_lugar [not null, default: 'borrador']
+  verificado_en_visita boolean [not null, default: false, note: 'BioTour lo visitó. Muestra la insignia de verificado']
+  id_lugar_en_google_maps varchar(120) [note: 'Identificador del lugar en Google Maps (place_id)']
+  calificacion_google decimal(2,1) [note: 'Copia de la nota en Google (ej. 4.7). No entra al promedio de BioTour']
+  total_resenas_google int [note: 'Copia de la cantidad de reseñas en Google']
+  fecha_hora_sincronizacion_google datetime [note: 'Última actualización desde Google']
+  fecha_hora_creacion_ficha datetime [not null]
+  fecha_hora_primera_publicacion datetime
+  indexes {
+    (estado_lugar, id_comuna)
+    (estado_lugar, reservas_habilitadas)
+    id_emprendedor
+  }
+  Note: 'La ficha pública. La arma, publica y edita la propia pyme. Para habilitar reservas necesita una política de cancelación y un medio de pago. Un lugar solo de publicidad no necesita ninguno de los dos. La administradora solo puede bajarla o suspenderla (sanciones_de_lugar).'
+}
+
+Table unidades_reservables {
+  id_unidad_reservable int [pk, increment]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  id_tipo_servicio int [not null, ref: > tipos_servicio.id_tipo_servicio, note: 'Ej.: Cabaña, Domo, Hostal, Camping, Local de eventos']
+  nombre_unidad varchar(100) [not null, note: 'Ej.: Cabaña 1 (4 personas), Domo Cordillera']
+  descripcion_unidad text [note: 'Distribución de camas, equipamiento']
+  tipo_ocupacion tipo_ocupacion [not null, default: 'ocupacion_completa']
+  capacidad_personas int [not null, note: 'Personas máximas por fecha']
+  precio_base_pesos int [not null, note: 'Tarifa neta, sin IVA, por noche o por jornada en espacios como un local de eventos (regla 39)']
+  hora_ingreso time [not null, default: '15:00', note: 'La pyme puede cambiarla. Se copia a reservas.hora_ingreso_reserva al reservar, así cambiarla no afecta reservas existentes']
+  hora_salida time [not null, default: '11:00', note: 'La pyme puede cambiarla. Se copia a reservas.hora_salida_reserva al reservar']
+  id_calendario_google varchar(255) [note: 'Calendario de Google de esta unidad, para que su disponibilidad sea independiente']
+  token_sincronizacion_calendario varchar(255) [note: 'Lo entrega Google. Permite traer solo los eventos que cambiaron desde la última vez']
+  unidad_activa boolean [not null, default: true]
+  indexes {
+    id_lugar
+  }
+  Note: 'Propuesta del equipo aliado (antes modalidades). Alojamientos y espacios que se reservan dentro de un lugar, cada uno con su tarifa, fotos y calendario.'
+}
+
+Table servicios_recreativos {
+  id_servicio_recreativo int [pk, increment]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  id_tipo_servicio int [not null, ref: > tipos_servicio.id_tipo_servicio, note: 'Ej.: Trekking, Canopy, Cabalgata, Kayak, Tour guiado']
+  nombre_servicio_recreativo varchar(100) [not null, note: 'Ej.: Trekking guiado al mirador, Circuito Canopy 300 m']
+  descripcion_servicio_recreativo text [note: 'Recorrido, dificultad y equipo incluido']
+  requisitos_participacion text [note: 'Ej.: edad mínima, estado físico, menores acompañados (términos, punto 7)']
+  condiciones_seguridad text [note: 'Ej.: uso de casco y arnés, se suspende con lluvia fuerte']
+  tipo_ocupacion tipo_ocupacion [not null, default: 'por_cupos']
+  capacidad_personas int [not null, note: 'Cupos máximos por fecha o salida']
+  duracion_minutos int [not null, note: 'Ej.: 90. Con ella el sistema calcula la hora de término de cada reserva']
+  hora_inicio_operacion time [not null, default: '09:00', note: 'Desde qué hora se puede reservar. Evita reservas fuera de horario. La pyme puede cambiarla']
+  hora_fin_operacion time [not null, default: '18:00', note: 'Hora máxima de término. Ninguna reserva puede terminar después. La pyme puede cambiarla']
+  precio_base_pesos int [not null, note: 'Tarifa neta, sin IVA. Por persona si es por cupos. Por grupo si es de ocupación completa (ej. tour privado)']
+  id_calendario_google varchar(255) [note: 'Calendario de Google de esta actividad']
+  token_sincronizacion_calendario varchar(255) [note: 'Lo entrega Google. Permite traer solo los eventos que cambiaron desde la última vez']
+  servicio_recreativo_activo boolean [not null, default: true]
+  indexes {
+    (id_lugar, servicio_recreativo_activo)
+  }
+  Note: 'Propuesta del equipo aliado. Actividades y experiencias del lugar, con su capacidad, duración, horario de operación, tarifa y calendario.'
+}
+
+Table servicios_complementarios {
+  id_servicio_complementario int [pk, increment]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  id_comodidad int [ref: > comodidades.id_comodidad, note: 'Si es una comodidad de la lista de BioTour (wifi, lavadora, estacionamiento). Es lo que usa el filtro de búsqueda']
+  nombre_servicio_complementario varchar(100) [not null, note: 'Ej.: Wifi, Tinaja caliente, Desayuno campestre, Cena especial 14 de febrero']
+  descripcion_servicio_complementario text [note: 'Detalle y condiciones']
+  es_adicional_pagado boolean [not null, default: false, note: 'Falso = incluido sin costo. Verdadero = adicional pagado que el viajero suma a su reserva']
+  precio_servicio_pesos int [not null, default: 0, note: 'Neto, sin IVA. 0 si es incluido']
+  tipo_cobro_servicio tipo_cobro_servicio [not null, default: 'incluido']
+  fecha_inicio_disponibilidad date [note: 'Vacío = permanente. Con fecha = servicio de una fecha especial']
+  fecha_fin_disponibilidad date [note: 'Vacío = permanente']
+  servicio_complementario_activo boolean [not null, default: true]
+  indexes {
+    (id_lugar, servicio_complementario_activo)
+    (id_lugar, fecha_inicio_disponibilidad, fecha_fin_disponibilidad)
+    id_comodidad
+  }
+  Note: 'Propuesta del equipo aliado (antes servicio). Reúne comodidades incluidas, adicionales pagados y servicios de fechas especiales. Si el emprendedor marca "No posee servicios", no hay filas. Con qué unidades o actividades sirve cada uno se indica en servicios_complementarios_compatibles.'
+}
+
+Table servicios_complementarios_compatibles {
+  id_compatibilidad int [pk, increment]
+  id_servicio_complementario int [not null, ref: > servicios_complementarios.id_servicio_complementario]
+  id_unidad_reservable int [ref: > unidades_reservables.id_unidad_reservable, note: 'Si sirve para esta unidad']
+  id_servicio_recreativo int [ref: > servicios_recreativos.id_servicio_recreativo, note: 'Si sirve para esta actividad']
+  indexes {
+    (id_servicio_complementario, id_unidad_reservable) [unique]
+    (id_servicio_complementario, id_servicio_recreativo) [unique]
+  }
+  Note: 'Con qué unidades o actividades sirve un servicio complementario. Ej.: tinaja solo para las cabañas de 4 y 6 personas, arriendo de casco solo para el canopy. Exactamente uno de los dos por fila. Sin filas = sirve para todo el lugar (regla 33).'
+}
+
+Table categorias_del_lugar {
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  id_categoria int [not null, ref: > categorias.id_categoria]
+  indexes {
+    (id_lugar, id_categoria) [pk]
+  }
+}
+
+Table fotos_del_lugar {
+  id_foto int [pk, increment]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  id_unidad_reservable int [ref: > unidades_reservables.id_unidad_reservable, note: 'Opcional. Foto de una unidad']
+  id_servicio_recreativo int [ref: > servicios_recreativos.id_servicio_recreativo, note: 'Opcional. Foto de una actividad']
+  archivo_foto varchar(255) [not null]
+  orden_en_galeria int [not null, default: 0, note: 'La de orden 0 es la foto principal del lugar, unidad o actividad']
+  indexes {
+    (id_lugar, id_unidad_reservable, orden_en_galeria)
+    (id_lugar, id_servicio_recreativo, orden_en_galeria)
+  }
+  Note: 'Sin unidad ni actividad = foto general del lugar. Nunca las dos a la vez.'
+}
+
+Table videos_del_lugar {
+  id_video int [pk, increment]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  id_unidad_reservable int [ref: > unidades_reservables.id_unidad_reservable, note: 'Opcional. Video de una unidad']
+  id_servicio_recreativo int [ref: > servicios_recreativos.id_servicio_recreativo, note: 'Opcional. Video de una actividad']
+  enlace_video varchar(255) [not null]
+  plataforma_video varchar(40) [note: 'TikTok o Instagram']
+  Note: 'Sin unidad ni actividad = video general del lugar. Nunca las dos a la vez.'
+}
+
+Table fechas_bloqueadas {
+  id_bloqueo int [pk, increment]
+  id_unidad_reservable int [ref: > unidades_reservables.id_unidad_reservable, note: 'Si el bloqueo es de una unidad']
+  id_servicio_recreativo int [ref: > servicios_recreativos.id_servicio_recreativo, note: 'Si el bloqueo es de una actividad']
+  fecha_inicio_bloqueo date [not null]
+  fecha_fin_bloqueo date [not null]
+  hora_inicio_bloqueo time [note: 'Opcional. Vacía = días completos. Ej.: un tour privado de 10:00 a 12:00 (regla 32)']
+  hora_fin_bloqueo time [note: 'Va junto con hora_inicio_bloqueo']
+  motivo_bloqueo varchar(150) [note: 'Ej.: reserva por WhatsApp, mantención, clima adverso, evento traído desde Google Calendar']
+  id_evento_google_calendar varchar(255) [note: 'Evento sincronizado con Google Calendar, para no duplicarlo']
+  fecha_hora_registro_bloqueo datetime [not null]
+  indexes {
+    (id_unidad_reservable, fecha_inicio_bloqueo, fecha_fin_bloqueo)
+    (id_servicio_recreativo, fecha_inicio_bloqueo, fecha_fin_bloqueo)
+  }
+  Note: 'Cada fila bloquea una unidad o una actividad, exactamente una de las dos.'
+}
+
+Table reservas {
+  id_reserva int [pk, increment]
+  codigo_reserva varchar(12) [not null, unique, note: 'Código que ve el viajero en el voucher (ej. BT-7K3Q9X). Aleatorio, lo genera el servidor (regla 28)']
+  id_unidad_reservable int [ref: > unidades_reservables.id_unidad_reservable, note: 'Unidad reservada (ej. Cabaña 1). Vacía si la reserva es de una actividad']
+  id_servicio_recreativo int [ref: > servicios_recreativos.id_servicio_recreativo, note: 'Actividad reservada. Vacía si la reserva es de una unidad']
+  id_viajero int [not null, ref: > viajeros.id_viajero]
+  id_reserva_vinculada int [ref: > reservas.id_reserva, note: 'Opcional. En una reserva de actividad hecha junto con una cabaña, apunta a la reserva de esa cabaña. Permite cancelarlas juntas (regla 29)']
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar, note: 'Lugar de la reserva. La unidad, la actividad y los servicios deben ser de este mismo lugar']
+  medio_pago_reserva medio_pago_reserva [not null, note: 'Lo elige el viajero: Mercado Pago (script del profesor) o transferencia']
+  id_pago_mercado_pago varchar(120) [unique, note: 'Pago aprobado en Mercado Pago, si se pagó por ahí. Único: el webhook encuentra la reserva rápido y un pago no queda en dos reservas. Vacío en transferencias']
+  estado_pago_mercado_pago estado_pago_mercado_pago [note: 'Lo informa Mercado Pago']
+  fecha_hora_pago_mercado_pago datetime [note: 'Cuándo Mercado Pago aprobó el pago. Se muestra en el voucher sin volver a consultar la API']
+  id_politica_cancelacion_al_reservar int [not null, ref: > politicas_cancelacion.id_politica_cancelacion, note: 'Política vigente al reservar. No cambia si la pyme cambia su política después']
+  fecha_llegada date [note: 'Solo en reserva de unidad, y ahí es obligatoria']
+  fecha_salida date [note: 'Solo en reserva de unidad, y ahí es obligatoria']
+  hora_ingreso_reserva time [note: 'Solo en reserva de unidad. Copia de unidades_reservables.hora_ingreso al reservar. La regla 21 cuenta las horas desde aquí']
+  hora_salida_reserva time [note: 'Solo en reserva de unidad. Copia de unidades_reservables.hora_salida al reservar']
+  fecha_actividad date [note: 'Solo en reserva de actividad, y ahí es obligatoria']
+  hora_inicio_actividad time [note: 'Solo en reserva de actividad. La elige el viajero dentro del horario de operación']
+  hora_fin_actividad time [note: 'Solo en reserva de actividad. La calcula el sistema: hora_inicio_actividad + duracion_minutos. No cambia si después la pyme cambia la duración']
+  cantidad_adultos int [not null, note: 'Adultos que se alojan, o que van a la actividad']
+  cantidad_ninos int [not null, default: 0]
+  precio_neto_pesos int [not null, note: 'Unidad o actividad + servicios adicionales - descuento, sin IVA (regla 39)']
+  iva_pesos int [not null, note: '19 % del neto, calculado en el servidor']
+  cargo_procesamiento_pesos int [not null, default: 0, note: 'Solo con tarjeta (configuracion_reservas.cargo_tarjeta_porcentaje)']
+  precio_total_pesos int [not null, note: 'Neto + IVA + cargo. Fijado al reservar, no se recalcula si cambian las tarifas']
+  id_cupon int [ref: > cupones.id_cupon]
+  id_campana_descuento int [ref: > campanas_descuento.id_campana_descuento]
+  descuento_aplicado_pesos int [not null, default: 0]
+  estado_reserva estado_reserva [not null, default: 'esperando_pago']
+  datos_cuenta_bancaria_al_reservar json [note: 'Solo transferencia. Copia de la cuenta bancaria de la pyme al reservar']
+  fecha_hora_limite_pago datetime [not null, note: 'Hasta cuándo puede pagar (configuracion_reservas.plazo_pago_minutos). Después la reserva expira']
+  cancelada_por quien_cancela_reserva [note: 'Viajero o emprendedor']
+  motivo_cancelacion text [note: 'Obligatorio si se cancela la reserva']
+  fecha_hora_solicitud_cancelacion datetime [note: 'Decide el porcentaje de devolución, aunque la pyme responda después (términos, punto 11.6)']
+  fecha_hora_respuesta_cancelacion datetime [note: 'La pyme tiene 24 horas para responder']
+  porcentaje_devolucion_aplicado int [note: 'Sale del tramo de la política congelada. 100 si canceló la pyme']
+  monto_devolucion_pesos int
+  fecha_hora_devolucion datetime [note: 'La pyme tiene 3 días hábiles para devolver']
+  archivo_comprobante_devolucion varchar(255) [note: 'Comprobante de la devolución. Si fue por Mercado Pago, lo registra Mercado Pago']
+  id_evento_google_calendar varchar(255) [note: 'Evento creado en el calendario de la unidad o de la actividad. Uno por reserva']
+  estado_aviso_evaluacion estado_aviso_evaluacion [not null, default: 'pendiente', note: 'Controla el aviso que invita a evaluar después de la estadía']
+  fecha_limite_evaluacion date [note: 'Último día para evaluar. Después el aviso deja de aparecer']
+  fecha_hora_interaccion_aviso datetime [note: 'Cuándo eligió recordar luego o descartar']
+  fecha_hora_solicitud_reserva datetime [not null]
+  fecha_hora_respuesta_pyme datetime
+  id_usuario_que_respondio int [ref: > usuarios.id_usuario, note: 'La pyme que la aceptó o canceló']
+  indexes {
+    (id_unidad_reservable, fecha_llegada, fecha_salida, estado_reserva)
+    (id_servicio_recreativo, fecha_actividad, hora_inicio_actividad, estado_reserva)
+    (id_viajero, estado_aviso_evaluacion, fecha_limite_evaluacion)
+    id_lugar
+  }
+  Note: 'Solo en lugares con reservas_habilitadas. Debe tener una unidad o una actividad, nunca las dos: si el viajero quiere cabaña y actividad, son dos reservas. La confirma la pyme. BioTour solo consulta los pagos de reserva. La plata va directo a la pyme (Mercado Pago o transferencia). BioTour no cobra comisión. Los comprobantes de transferencia van en comprobantes_transferencia, y el historial de la reserva en eventos_reserva. El voucher se arma con los datos de esta fila y sus tablas relacionadas, sin tabla propia (reglas 26 a 28).'
+}
+
+Table configuracion_reservas {
+  id_configuracion_reservas int [pk, note: 'Siempre 1. Hay una sola fila']
+  cargo_tarjeta_porcentaje decimal(5,2) [not null, default: 2, note: 'De 0 a 100. Cargo de procesamiento del pago con tarjeta']
+  plazo_pago_minutos int [not null, default: 30, note: 'De 5 a 1440. Tiempo para pagar o subir el comprobante']
+  hora_inicio_revision_pagos time [not null, default: '08:30', note: 'Horario en que las pymes revisan comprobantes']
+  hora_fin_revision_pagos time [not null, default: '22:00']
+  publicaciones_informativas_habilitadas boolean [not null, default: true, note: 'Permite publicar pymes no formalizadas solo como publicidad (regla 17)']
+  Note: 'Reglas generales de las reservas (turismo.Politica del prototipo). No confundir con politicas_cancelacion.'
+}
+
+Table cuentas_bancarias {
+  id_cuenta_bancaria int [pk, increment]
+  id_emprendedor int [not null, unique, ref: - emprendedores.id_emprendedor, note: 'Una cuenta por pyme']
+  titular_cuenta_bancaria varchar(150) [not null]
+  rut_titular_cuenta varchar(16) [not null]
+  banco_cuenta varchar(80) [not null]
+  tipo_cuenta_bancaria varchar(40) [not null]
+  numero_cuenta_bancaria varchar(35) [not null]
+  cuenta_validada boolean [not null, default: false, note: 'Una cuenta nueva o modificada queda sin validar. Quién la valida está por definir']
+  fecha_hora_actualizacion_cuenta datetime [not null]
+  Note: 'Cuenta donde el viajero transfiere (turismo.CuentaBancaria del prototipo). La administradora no la ve (regla 34). Antes estaba en lugares_turisticos.'
+}
+
+Table comprobantes_transferencia {
+  id_comprobante int [pk, increment]
+  id_reserva int [not null, ref: > reservas.id_reserva]
+  archivo_comprobante varchar(255) [not null, note: 'Archivo privado']
+  huella_archivo char(64) [not null, unique, note: 'SHA-256 del archivo. Detecta un comprobante repetido (regla 40)']
+  numero_operacion varchar(80) [not null]
+  titular_transferencia varchar(150) [not null]
+  estado_comprobante estado_comprobante [not null, default: 'pendiente']
+  nota_revision_comprobante text [note: 'Qué debe corregir, si se observa o rechaza']
+  id_usuario_revisor int [ref: > usuarios.id_usuario, note: 'La pyme que lo revisó']
+  fecha_hora_revision_comprobante datetime
+  fecha_hora_subida_comprobante datetime [not null]
+  Note: 'Comprobantes de transferencia de una reserva (turismo.Comprobante del prototipo). Una reserva puede tener varios si se observó el primero.'
+}
+
+Table abonos_reserva {
+  id_abono int [pk, increment]
+  id_reserva int [not null, unique, ref: - reservas.id_reserva]
+  clave_cuenta_bancaria char(64) [not null, note: 'Huella de la cuenta que recibió el abono']
+  numero_operacion_abono varchar(80) [not null]
+  indexes {
+    (clave_cuenta_bancaria, numero_operacion_abono) [unique]
+  }
+  Note: 'Abono aprobado de una reserva. El mismo abono no se reutiliza en otra (turismo.Abono del prototipo).'
+}
+
+Table eventos_reserva {
+  id_evento_reserva int [pk, increment]
+  id_reserva int [not null, ref: > reservas.id_reserva]
+  id_usuario_que_actuo int [ref: > usuarios.id_usuario, note: 'Vacío si lo hizo el sistema (ej. expiró)']
+  accion_reserva varchar(80) [not null, note: 'Ej.: reserva creada, comprobante subido, pago aprobado, reserva expirada']
+  detalle_evento_reserva text
+  fecha_hora_evento_reserva datetime [not null]
+  Note: 'Historial de cada reserva (turismo.EventoReserva del prototipo). Lo ven el viajero y la pyme, no la administradora.'
+}
+
+Table noches_reservadas {
+  id_noche_reservada int [pk, increment]
+  id_unidad_reservable int [not null, ref: > unidades_reservables.id_unidad_reservable]
+  fecha_noche date [not null]
+  id_reserva int [not null, ref: > reservas.id_reserva]
+  indexes {
+    (id_unidad_reservable, fecha_noche) [unique]
+  }
+  Note: 'Una fila por noche ocupada en una unidad de ocupación completa (turismo.Bloqueo del prototipo). La base de datos impide reservar dos veces la misma noche. Se borran si la reserva expira o se cancela.'
+}
+
+Table servicios_complementarios_de_la_reserva {
+  id_reserva int [not null, ref: > reservas.id_reserva]
+  id_servicio_complementario int [not null, ref: > servicios_complementarios.id_servicio_complementario]
+  cantidad_contratada int [not null, default: 1]
+  precio_unitario_pesos int [not null, note: 'Precio al momento de reservar. No cambia si la pyme cambia sus tarifas']
+  subtotal_pesos int [not null, note: 'Se calcula en el servidor según cantidad_contratada, precio y tipo de cobro. No se edita a mano']
+  indexes {
+    (id_reserva, id_servicio_complementario) [pk]
+  }
+  Note: 'Propuesta del equipo aliado (antes adicionales_de_la_reserva). Servicios adicionales pagados que el viajero sumó a su reserva, incluidos los de fechas especiales.'
+}
+
+// ---------------------------------------------------------------------
+// VIAJEROS (portal público)
+// ---------------------------------------------------------------------
+
+Table lugares_favoritos {
+  id_viajero int [not null, ref: > viajeros.id_viajero]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  fecha_hora_guardado datetime [not null]
+  indexes {
+    (id_viajero, id_lugar) [pk]
+  }
+  Note: 'Lugares que el viajero guardó con el corazón (solo con sesión iniciada).'
+}
+
+Table categorias_del_viajero {
+  id_viajero int [not null, ref: > viajeros.id_viajero]
+  id_categoria int [not null, ref: > categorias.id_categoria]
+  indexes {
+    (id_viajero, id_categoria) [pk]
+  }
+  Note: 'Gustos del viajero, para mostrarle primero lo que calza con ellos.'
+}
+
+// ---------------------------------------------------------------------
+// EVALUACIONES Y CALIDAD (panel de la administradora, nuestro equipo)
+// ---------------------------------------------------------------------
+
+Table evaluaciones {
+  id_evaluacion int [pk, increment]
+  id_reserva int [not null, ref: > reservas.id_reserva, note: 'Solo con reserva aceptada, después de la salida o del término de la actividad, y dentro del plazo. Cabaña y actividad se evalúan por separado']
+  id_usuario_autor int [not null, ref: > usuarios.id_usuario, note: 'Quién la escribe, el viajero o el emprendedor dueño del lugar']
+  tipo_evaluacion tipo_evaluacion [not null, default: 'viajero_a_lugar']
+  estrellas_generales int [not null, note: 'De 1 a 5. Obligatoria']
+  texto_evaluacion text [note: 'Opcional']
+  fecha_hora_evaluacion datetime [not null]
+  estado_evaluacion estado_evaluacion [not null, default: 'por_revisar']
+  motivo_no_publicacion text [note: 'Qué regla de los términos no respeta']
+  motivo_reporte_evaluacion text [note: 'Por qué se reporta para una segunda revisión. Vacío = no reportada']
+  fecha_hora_reporte_evaluacion datetime
+  id_administradora_revision_evaluacion int [ref: > usuarios.id_usuario, note: 'Quién revisó la evaluación']
+  fecha_hora_revision_evaluacion datetime
+  respuesta_emprendedor text [note: 'Respuesta pública de la pyme (términos, punto 15.5). Solo en evaluaciones viajero_a_lugar publicadas']
+  estado_respuesta_emprendedor estado_respuesta_emprendedor [note: 'Vacío si la pyme no ha respondido. Se revisa aparte, así la evaluación sigue visible']
+  motivo_no_publicacion_respuesta text [note: 'Qué regla de los términos no respeta la respuesta. Obligatorio si no se publica']
+  fecha_hora_respuesta_emprendedor datetime [note: 'Cuándo respondió o editó por última vez']
+  id_administradora_revision_respuesta int [ref: > usuarios.id_usuario, note: 'Quién revisó la respuesta']
+  fecha_hora_revision_respuesta datetime
+  indexes {
+    (id_reserva, tipo_evaluacion) [unique]
+    estado_evaluacion
+    estado_respuesta_emprendedor
+    id_usuario_autor
+  }
+  Note: 'Antes se llamaba resena. Van en los dos sentidos (propuesta del equipo aliado): hasta dos por reserva, una del viajero al lugar y una del emprendedor al viajero. Todas se revisan antes de publicarse. Solo las publicadas de tipo viajero_a_lugar entran al promedio del lugar (sin redondear) y a la alerta bajo 3,0. Sin ninguna, el lugar se muestra como "Nuevo en BioTour".'
+}
+
+Table calificaciones_por_criterio {
+  id_evaluacion int [not null, ref: > evaluaciones.id_evaluacion]
+  id_criterio_evaluacion int [not null, ref: > criterios_evaluacion.id_criterio_evaluacion]
+  estrellas_criterio int [not null, note: 'De 1 a 5']
+  indexes {
+    (id_evaluacion, id_criterio_evaluacion) [pk]
+  }
+  Note: 'Calificaciones específicas, solo en evaluaciones de tipo viajero_a_lugar. El viajero puede dejar algunas en blanco (no hay fila).'
+}
+
+Table sanciones_de_lugar {
+  id_sancion int [pk, increment]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  tipo_sancion tipo_sancion_lugar [not null]
+  motivo_sancion text [not null, note: 'Se le avisa a la pyme']
+  fecha_hora_inicio_sancion datetime [not null]
+  fecha_hora_fin_sancion datetime [note: 'Vacío = hasta que la administradora la levante o se apruebe una reincorporación']
+  id_administradora int [not null, ref: > usuarios.id_usuario]
+  fecha_hora_registro_sancion datetime [not null]
+  Note: 'Antes se llamaba penalizacion. Guarda las bajadas por penalización, las suspensiones por baja calificación y por falta de pago. Juntas muestran si una pyme reincide.'
+}
+
+Table solicitudes_reincorporacion {
+  id_solicitud_reincorporacion int [pk, increment]
+  id_sancion int [not null, ref: > sanciones_de_lugar.id_sancion, note: 'La suspensión por baja calificación que quiere levantar']
+  antecedentes_mejora text [not null, note: 'Qué cambió la pyme']
+  es_revision_por_error boolean [not null, default: false, note: 'Punto 17.2: error, fraude o manipulación. No espera los 30 días']
+  fecha_hora_solicitud_reincorporacion datetime [not null, note: 'Al menos 30 días corridos después de la suspensión, salvo revisión por error']
+  fecha_limite_respuesta date [not null, note: '10 días hábiles desde que llegan los antecedentes completos']
+  estado_solicitud estado_solicitud_reincorporacion [not null, default: 'pendiente']
+  motivo_respuesta_solicitud text [note: 'Obligatorio al rechazar']
+  fecha_fin_seguimiento date [note: 'Si se aprueba, 90 días corridos de seguimiento']
+  id_administradora int [ref: > usuarios.id_usuario]
+  fecha_hora_respuesta_solicitud datetime
+  Note: 'Pedidos de una pyme suspendida por baja calificación para volver (términos para prestadores, punto 17).'
+}
+
+Table archivos_solicitud_reincorporacion {
+  id_archivo_solicitud int [pk, increment]
+  id_solicitud_reincorporacion int [not null, ref: > solicitudes_reincorporacion.id_solicitud_reincorporacion]
+  archivo_adjunto varchar(255) [not null, note: 'Ej.: fotos o boletas de las mejoras']
+}
+
+Table suspensiones_de_cuenta {
+  id_suspension int [pk, increment]
+  id_usuario int [not null, ref: > usuarios.id_usuario, note: 'Cuenta suspendida']
+  tipo_medida_cuenta tipo_medida_cuenta [not null]
+  motivo_suspension text [not null, note: 'Se le informa a la persona']
+  fecha_hora_inicio_suspension datetime [not null]
+  fecha_hora_fin_suspension datetime [note: 'Vacío = hasta que la administradora la reactive']
+  id_administradora int [not null, ref: > usuarios.id_usuario]
+  fecha_hora_registro_suspension datetime [not null]
+  Note: 'Mientras está vigente, usuarios.estado_cuenta = suspendida.'
+}
+
+// ---------------------------------------------------------------------
+// PAGOS DEL PLAN (panel de la administradora)
+// ---------------------------------------------------------------------
+
+Table configuracion_planes {
+  id_configuracion_planes int [pk, note: 'Siempre 1. Hay una sola fila']
+  dias_prueba_gratis int [not null, default: 7, note: 'De 1 a 90. Parte al aprobar la postulación']
+  dias_gracia_pago int [not null, default: 5, note: 'De 0 a 15. Días corridos desde el vencimiento. 5, como dicen los términos para prestadores (punto 5.5). El prototipo usa 3']
+  dias_aviso_renovacion int [not null, default: 5, note: 'De 0 a 15. Días antes del vencimiento']
+  cambios_plan_por_ciclo int [not null, default: 1, note: 'De 1 a 5']
+  prorratear_ascenso_plan boolean [not null, default: true, note: 'Falso = se cobra la diferencia completa']
+  Note: 'Reglas comerciales de los planes, que la administradora puede ajustar (portal.Configuracion del prototipo).'
+}
+
+Table cuotas_suscripcion {
+  id_cuota int [pk, increment]
+  id_emprendedor int [not null, ref: > emprendedores.id_emprendedor]
+  referencia_cuota char(36) [not null, unique, note: 'UUID que se envía a Mercado Pago como external_reference. No cambia nunca']
+  id_plan_suscripcion int [not null, ref: > planes_suscripcion.id_plan_suscripcion, note: 'Plan que se cobra']
+  monto_cuota_pesos int [not null, note: 'Calculado en el servidor. Copia del precio del plan, o la diferencia proporcional']
+  concepto_cuota varchar(150) [not null, note: 'Ej.: Mensualidad Presencia Digital, Cambio a Impulso BioTour']
+  tipo_cuota tipo_cuota [not null, default: 'mensualidad']
+  fecha_hora_vencimiento_cuota datetime [not null]
+  fecha_hora_creacion_cuota datetime [not null]
+  fecha_hora_pago_cuota datetime [note: 'Vacía = no pagada']
+  fecha_hora_inicio_periodo datetime [note: 'Desde cuándo cubre el pago']
+  fecha_hora_fin_periodo datetime [note: 'Hasta cuándo cubre el pago']
+  precio_plan_objetivo_pesos int [note: 'Precio mensual del plan cobrado. Pasa a ser emprendedores.precio_ciclo_pesos']
+  id_plan_suscripcion_origen int [ref: > planes_suscripcion.id_plan_suscripcion, note: 'Solo ascenso: plan desde el que sube']
+  fecha_hora_limite_ciclo datetime [note: 'Solo ascenso: fin del ciclo en que se calculó']
+  dias_restantes_cobro int [note: 'Solo ascenso: días civiles que quedan del ciclo']
+  dias_ciclo_cobro int [note: 'Solo ascenso: días civiles del ciclo']
+  diferencia_cobro_pesos int [note: 'Solo ascenso: diferencia mensual entre los dos planes']
+  es_renovacion boolean [not null, default: false]
+  en_revision boolean [not null, default: false, note: 'Pago que llegó fuera de lugar. No activa ningún plan hasta revisarlo (regla 36)']
+  cuota_anulada boolean [not null, default: false]
+  monto_devuelto_pesos int [note: 'Devolución de meses pagados por adelantado que aún no empiezan (términos, punto 6)']
+  fecha_hora_devolucion_cuota datetime [note: 'BioTour tiene 5 días hábiles para devolver']
+  indexes {
+    (id_emprendedor, fecha_hora_pago_cuota)
+  }
+  Note: 'Lo que la pyme debe pagar por su plan (portal.Cuota del prototipo). No se mezcla con las reservas.'
+}
+
+Table ordenes_pago_mercado_pago {
+  id_orden_pago int [pk, increment]
+  id_cuota int [not null, ref: > cuotas_suscripcion.id_cuota]
+  clave_idempotencia char(36) [not null, unique, note: 'UUID enviado como X-Idempotency-Key. Evita cobrar dos veces el mismo intento']
+  modo_pago_mercado_pago modo_pago_mercado_pago [not null]
+  id_orden_mercado_pago varchar(100) [unique, note: 'Id de la orden en Mercado Pago. No confundir con referencia_cuota']
+  url_checkout varchar(1000) [note: 'Página de pago de Mercado Pago']
+  estado_orden_mercado_pago varchar(40) [not null, default: 'local', note: 'Estado que informa Mercado Pago (ej. processed)']
+  datos_solicitud_orden json [note: 'Lo que se envió a Mercado Pago, sin el token. Se conserva al reintentar']
+  fecha_hora_creacion_orden datetime [not null]
+  fecha_hora_actualizacion_orden datetime [not null]
+  Note: 'Cada intento de pago de una cuota en Mercado Pago (portal.Orden del prototipo, Orders API). Una cuota puede tener varios.'
+}
+
+Table videos_producidos_por_biotour {
+  id_video_producido int [pk, increment]
+  id_emprendedor int [not null, ref: > emprendedores.id_emprendedor, note: 'Pyme a la que se le produjo el video']
+  fecha_mes_video date [not null, note: 'Primer día del mes que cubre el video. Ej.: 2027-01-01']
+  titulo_video_producido varchar(150) [not null]
+  enlace_video_producido varchar(255) [note: 'Dónde quedó publicado']
+  redes_publicacion_video varchar(150) [note: 'Ej.: Instagram, Facebook, YouTube, TikTok']
+  fecha_hora_publicacion_video datetime
+  id_administradora int [not null, ref: > usuarios.id_usuario, note: 'Quién lo registró']
+  fecha_hora_registro_video datetime [not null]
+  indexes {
+    (id_emprendedor, fecha_mes_video)
+  }
+  Note: 'Videos que BioTour produce para las pymes de Impulso BioTour y BioTour a tu Medida (regla 41).'
+}
+
+Table cambios_de_plan {
+  id_cambio_plan int [pk, increment]
+  id_emprendedor int [not null, ref: > emprendedores.id_emprendedor]
+  id_plan_suscripcion_origen int [not null, ref: > planes_suscripcion.id_plan_suscripcion]
+  id_plan_suscripcion_destino int [not null, ref: > planes_suscripcion.id_plan_suscripcion]
+  tipo_cambio_plan tipo_cambio_plan [not null]
+  estado_cambio_plan estado_cambio_plan [not null]
+  fecha_hora_fin_ciclo_cambio datetime [not null, note: 'Fin del ciclo en que se pidió el cambio']
+  id_cuota int [unique, ref: - cuotas_suscripcion.id_cuota, note: 'Solo ascenso: la cuota del cobro proporcional']
+  fecha_hora_creacion_cambio datetime [not null]
+  fecha_hora_actualizacion_cambio datetime [not null]
+  fecha_hora_aplicacion_cambio datetime
+  Note: 'Historial de cambios de plan (portal.CambioPlan del prototipo). Regla 38.'
+}
+
+// ---------------------------------------------------------------------
+// CONTENIDO DEL PORTAL (panel de la administradora)
+// ---------------------------------------------------------------------
+
+Table banners_portada {
+  id_banner int [pk, increment]
+  imagen_banner varchar(255) [not null]
+  titulo_banner varchar(120)
+  texto_banner varchar(255)
+  fecha_hora_inicio_banner datetime [note: 'Desde cuándo aparece. Ej.: 1 de enero a las 00:00. Vacío = desde ya']
+  fecha_hora_fin_banner datetime [note: 'Vacío = sin fin']
+  orden_en_carrusel int [not null, default: 0]
+  banner_activo boolean [not null, default: true]
+  id_administradora int [not null, ref: > usuarios.id_usuario]
+  indexes {
+    (banner_activo, fecha_hora_inicio_banner, fecha_hora_fin_banner)
+  }
+}
+
+Table anuncios_carrusel {
+  id_anuncio int [pk, increment]
+  titulo_anuncio varchar(120) [not null]
+  texto_anuncio varchar(255)
+  imagen_anuncio varchar(255) [not null]
+  enlace_boton_anuncio varchar(255)
+  id_campana_descuento int [ref: > campanas_descuento.id_campana_descuento, note: 'Si es de una campaña, el botón lleva a sus lugares']
+  fecha_hora_inicio_anuncio datetime [not null]
+  fecha_hora_fin_anuncio datetime
+  orden_en_carrusel int [not null, default: 0]
+  anuncio_activo boolean [not null, default: true]
+  id_administradora int [not null, ref: > usuarios.id_usuario]
+  Note: 'Solo los publica BioTour.'
+}
+
+Table campanas_descuento {
+  id_campana_descuento int [pk, increment]
+  nombre_campana varchar(120) [not null, note: 'Ej.: Black Friday']
+  tipo_descuento tipo_descuento [not null]
+  valor_descuento int [not null, note: 'Ej.: 25 si es 25 %']
+  fecha_hora_inicio_campana datetime [not null]
+  fecha_hora_fin_campana datetime [not null]
+  campana_activa boolean [not null, default: true]
+  id_administradora int [not null, ref: > usuarios.id_usuario]
+  Note: 'Mientras está vigente, sus lugares muestran la etiqueta de descuento. Quién asume el descuento está por definir.'
+}
+
+Table lugares_en_campana {
+  id_campana_descuento int [not null, ref: > campanas_descuento.id_campana_descuento]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  indexes {
+    (id_campana_descuento, id_lugar) [pk]
+  }
+}
+
+Table cupones {
+  id_cupon int [pk, increment]
+  codigo_cupon varchar(30) [not null, unique]
+  descripcion_cupon varchar(150)
+  tipo_descuento tipo_descuento [not null]
+  valor_descuento int [not null]
+  alcance_cupon alcance_cupon [not null, default: 'todas_las_cabanas_de_biotour']
+  id_emprendedor int [ref: > emprendedores.id_emprendedor, note: 'Solo si el cupón es de una pyme']
+  id_unidad_reservable int [ref: > unidades_reservables.id_unidad_reservable, note: 'Solo si es para una sola cabaña']
+  nota_acuerdo_pyme text [note: 'Acuerdo entre BioTour y la pyme']
+  fecha_hora_inicio_cupon datetime [not null]
+  fecha_hora_fin_cupon datetime
+  usos_maximos_cupon int [note: 'Vacío = sin límite. Los usos se cuentan en reservas.id_cupon']
+  cupon_activo boolean [not null, default: true]
+  id_administradora int [not null, ref: > usuarios.id_usuario]
+  Note: 'Códigos que el viajero escribe al reservar. Por ahora solo para cabañas.'
+}
+
+Table versiones_terminos {
+  id_version_terminos int [pk, increment]
+  publico_de_terminos publico_de_terminos [not null, note: 'Términos para viajeros o para prestadores']
+  numero_version varchar(10) [not null, note: 'Ej.: 1.0, 1.1']
+  archivo_pdf_terminos varchar(255) [not null]
+  fecha_hora_vigencia_terminos datetime [not null, note: 'Desde cuándo rige']
+  pedir_nueva_aceptacion boolean [not null, default: true]
+  id_administradora int [not null, ref: > usuarios.id_usuario]
+  indexes {
+    (publico_de_terminos, numero_version) [unique]
+  }
+}
+
+Table aceptaciones_terminos {
+  id_usuario int [not null, ref: > usuarios.id_usuario]
+  id_version_terminos int [not null, ref: > versiones_terminos.id_version_terminos]
+  fecha_hora_aceptacion datetime [not null]
+  indexes {
+    (id_usuario, id_version_terminos) [pk]
+  }
+  Note: 'Quién aceptó qué versión y cuándo.'
+}
+
+// ---------------------------------------------------------------------
+// INTEGRACIONES EXTERNAS: MERCADO PAGO Y GOOGLE (equipo aliado)
+// ---------------------------------------------------------------------
+
+Table integraciones_mercado_pago {
+  id_emprendedor int [pk, ref: - emprendedores.id_emprendedor, note: 'Pyme formalizada que conectó su cuenta. Uno a uno']
+  id_cuenta_mercado_pago varchar(120) [not null, note: 'Identificador de su cuenta en Mercado Pago']
+  token_acceso_cifrado text [not null, note: 'Siempre cifrado. Dato sensible (Ley 21.719)']
+  token_renovacion_cifrado text [not null, note: 'Siempre cifrado']
+  fecha_hora_expiracion_token datetime [not null]
+  conexion_activa boolean [not null, default: true]
+  fecha_hora_vinculacion datetime [not null]
+  Note: 'Conexión de la pyme con su propia cuenta de Mercado Pago, para que los pagos de reservas lleguen directo a ella. El prototipo del profesor no la usa (el pago de reservas con tarjeta es simulado). Queda por si el pago de reservas pasa a ser real (ver POR DEFINIR).'
+}
+
+Table integraciones_google_calendar {
+  id_emprendedor int [pk, ref: - emprendedores.id_emprendedor, note: 'Emprendedor que conectó su cuenta de Google. Uno a uno']
+  correo_cuenta_google varchar(150) [not null]
+  token_acceso_cifrado text [not null, note: 'Siempre cifrado. Dato sensible (Ley 21.719)']
+  token_renovacion_cifrado text [not null, note: 'Siempre cifrado. Renueva el acceso sin volver a conectar']
+  fecha_hora_expiracion_token datetime [not null]
+  sincronizacion_activa boolean [not null, default: true]
+  fecha_hora_vinculacion datetime [not null]
+  fecha_hora_ultima_sincronizacion datetime
+  Note: 'Agregada por el equipo aliado. Conexión con Google Calendar para sincronizar reservas y bloqueos. Separada de usuarios por seguridad.'
+}
+
+Table resenas_google {
+  id_resena_google int [pk, increment]
+  id_lugar int [not null, ref: > lugares_turisticos.id_lugar]
+  id_resena_en_google varchar(120) [not null, note: 'Identificador en Google, para actualizar sin duplicar']
+  autor_resena_google varchar(120) [not null]
+  estrellas_google int [not null, note: 'De 1 a 5']
+  texto_resena_google text
+  fecha_hora_publicacion_google datetime
+  fecha_hora_sincronizacion_resena datetime [not null]
+  indexes {
+    (id_lugar, id_resena_en_google) [unique]
+  }
+  Note: 'Agregada por el equipo aliado. Reseñas de Google que se muestran aparte en la ficha. No se mezclan con el promedio de BioTour. Revisar las condiciones de Google Places sobre guardar su contenido.'
+}
+
+// ---------------------------------------------------------------------
+// BIOTOUR EMPRENDE (acompañamiento a la formalización, app emprende del prototipo)
+// ---------------------------------------------------------------------
+
+Table expedientes_formalizacion {
+  id_expediente int [pk, increment]
+  id_usuario_propietario int [not null, ref: > usuarios.id_usuario, note: 'Quién abrió el expediente']
+  id_emprendedor int [unique, ref: - emprendedores.id_emprendedor, note: 'La pyme, si ya postuló. Uno a uno']
+  id_usuario_asesor int [ref: > usuarios.id_usuario, note: 'Quién de BioTour lo acompaña']
+  ruta_formalizacion ruta_formalizacion [not null]
+  estado_expediente estado_expediente [not null, default: 'solicitado']
+  nombre_negocio varchar(120) [not null]
+  titular_negocio varchar(120) [not null]
+  rut_titular varchar(15)
+  rut_empresa varchar(15)
+  actividad_turistica actividad_turistica [not null]
+  id_comuna int [not null, ref: > comunas.id_comuna]
+  domicilio_negocio varchar(200)
+  fecha_inicio_negocio date
+  descripcion_negocio text [not null]
+  modo_acompanamiento modo_acompanamiento [not null]
+  fecha_proxima_revision date
+  fecha_hora_creacion_expediente datetime [not null]
+  fecha_hora_actualizacion_expediente datetime [not null]
+  Note: 'Expediente de una pyme que quiere formalizarse (emprende.Caso y portal.Formalizacion del prototipo, unidos en una tabla).'
+}
+
+Table tramites_formalizacion {
+  id_tramite int [pk, increment]
+  id_expediente int [not null, ref: > expedientes_formalizacion.id_expediente]
+  codigo_tramite varchar(32) [not null]
+  titulo_tramite varchar(140) [not null]
+  instrucciones_tramite text [not null]
+  enlace_tramite varchar(255) [note: 'Página oficial del trámite']
+  orden_en_expediente int [not null]
+  estado_tramite estado_tramite [not null, default: 'pendiente']
+  observacion_tramite text
+  fecha_hora_actualizacion_tramite datetime [not null]
+  indexes {
+    (id_expediente, codigo_tramite) [unique]
+  }
+}
+
+Table evidencias_tramite {
+  id_evidencia int [pk, increment]
+  id_tramite int [not null, ref: > tramites_formalizacion.id_tramite]
+  id_usuario_autor int [not null, ref: > usuarios.id_usuario]
+  nota_evidencia text [not null]
+  archivo_evidencia varchar(255) [note: 'Opcional. Archivo privado']
+  fecha_hora_evidencia datetime [not null]
+}
+
+Table solicitudes_acompanamiento {
+  id_solicitud_acompanamiento int [pk, increment]
+  id_expediente int [not null, ref: > expedientes_formalizacion.id_expediente]
+  tema_solicitud_acompanamiento tema_solicitud_acompanamiento [not null]
+  mensaje_solicitud text [not null]
+  estado_solicitud_acompanamiento estado_solicitud_acompanamiento [not null, default: 'abierta']
+  respuesta_solicitud text
+  fecha_hora_solicitud_acompanamiento datetime [not null]
+}
+
+Table eventos_expediente {
+  id_evento_expediente int [pk, increment]
+  id_expediente int [not null, ref: > expedientes_formalizacion.id_expediente]
+  id_usuario_que_actuo int [not null, ref: > usuarios.id_usuario]
+  accion_expediente varchar(160) [not null]
+  detalle_evento_expediente text
+  visible_para_emprendedor boolean [not null, default: true, note: 'Falso = nota interna de BioTour']
+  fecha_hora_evento_expediente datetime [not null]
+  Note: 'Historial y seguimiento del expediente (emprende.Evento y portal.Seguimiento del prototipo).'
+}
+
+// ---------------------------------------------------------------------
+// AVISOS E HISTORIAL (compartidos)
+// ---------------------------------------------------------------------
+
+Table avisos {
+  id_aviso int [pk, increment]
+  id_usuario_destinatario int [not null, ref: > usuarios.id_usuario]
+  id_reserva int [ref: > reservas.id_reserva, note: 'Solo si el aviso es sobre una reserva']
+  id_lugar int [ref: > lugares_turisticos.id_lugar, note: 'Solo si el aviso es sobre un lugar (ej. bajó de 3,0 con al menos cinco evaluaciones)']
+  tipo_aviso varchar(40) [not null, note: 'Ej.: reserva_aceptada, postulacion_rechazada, ficha_bajada, recordatorio_visita, alerta_baja_calificacion']
+  mensaje_aviso text
+  fecha_hora_aviso datetime [not null]
+  aviso_leido boolean [not null, default: false]
+  indexes {
+    (id_usuario_destinatario, aviso_leido)
+  }
+  Note: 'Antes se llamaba notificacion. Incluye el recordatorio de visitas para la administradora.'
+}
+
+Table historial_de_acciones {
+  id_accion int [pk, increment]
+  id_usuario_que_actuo int [not null, ref: > usuarios.id_usuario, note: 'Quién lo hizo']
+  accion_realizada varchar(60) [not null, note: 'Ej.: aprobó una postulación, suspendió una cuenta']
+  seccion_panel varchar(40) [note: 'Ej.: Postulaciones de pymes']
+  tabla_afectada varchar(40) [not null]
+  id_fila_afectada int [not null]
+  detalle_motivo text [note: 'Obligatorio al rechazar, sancionar, suspender o no publicar una evaluación']
+  fecha_hora_accion datetime [not null]
+  indexes {
+    fecha_hora_accion
+    (tabla_afectada, id_fila_afectada)
+  }
+  Note: 'Solo se agregan filas. Nunca se modifican ni se borran. Se consulta por día.'
+}
+
+// ---------------------------------------------------------------------
+// POR DEFINIR (no cambian tablas)
+// - Pago de reservas con tarjeta. En el prototipo es una simulación. Si pasa a ser real, falta definir cómo llega la plata
+//   a la pyme (integraciones_mercado_pago) y cómo se confirma el pago.
+// - Quién valida la cuenta bancaria de una pyme (el prototipo lo deja sin definir y pide no aprobarla automáticamente).
+// - Si BioTour Emprende lo programa nuestro equipo o el equipo aliado.
+// - Actividades que terminan después de medianoche (ej. observación de estrellas). Hoy la regla 10 supone que empiezan y terminan el mismo día.
+// - Si una evaluación reportada sigue visible mientras se revisa.
+// - Si los cupones son solo para cabañas o para cualquier unidad reservable.
+// - Quién asume el descuento de campañas y cupones.
+// - Dónde se muestra la evaluación del emprendedor al viajero, quién la ve y su plazo.
+// - Si las reseñas de Google se guardan o se muestran en vivo, según las condiciones de Google Places.
+// - Si una persona puede ser viajero y emprendedor con el mismo correo.
+// - Si una reserva de unidad y una de actividad del mismo lugar se pueden pagar juntas, en un solo pago.
+// - Varias salidas al día por actividad (hoy, solo el horario de operación).
+// - Reclamos e incidencias en el panel (hoy se resuelven fuera de la plataforma).
+// - Ley 21.719 (vigente desde el 15 de octubre de 2027): plazos para guardar postulaciones rechazadas.
+// - Si la pyme sube a la reserva la boleta o factura que emitió (ej. folio_documento_tributario y archivo_documento_tributario
+//   en reservas). Confirmar con el profesor si entra en el alcance.
+// - Si el voucher muestra el detalle del medio de pago de Mercado Pago (ej. "Débito Visa •••• 4242"). Hoy no se guarda.
+// ---------------------------------------------------------------------
+
+TableGroup cuentas {
+  usuarios
+  viajeros
+  emprendedores
+}
+
+TableGroup listas_de_biotour {
+  comunas
+  tipos_servicio
+  comodidades
+  categorias
+  planes_suscripcion
+  politicas_cancelacion
+  tramos_politica_cancelacion
+  criterios_evaluacion
+}
+
+TableGroup portal_publico {
+  tipos_servicio_del_emprendedor
+  documentos_del_emprendedor
+  comodidades_del_emprendedor
+  lugares_favoritos
+  categorias_del_viajero
+}
+
+TableGroup panel_administradora {
+  evaluaciones
+  calificaciones_por_criterio
+  sanciones_de_lugar
+  solicitudes_reincorporacion
+  archivos_solicitud_reincorporacion
+  suspensiones_de_cuenta
+  banners_portada
+  anuncios_carrusel
+  campanas_descuento
+  lugares_en_campana
+  cupones
+  versiones_terminos
+  aceptaciones_terminos
+  avisos
+  historial_de_acciones
+}
+
+TableGroup planes_y_pagos {
+  configuracion_planes
+  cuotas_suscripcion
+  ordenes_pago_mercado_pago
+  cambios_de_plan
+  videos_producidos_por_biotour
+}
+
+TableGroup biotour_emprende {
+  expedientes_formalizacion
+  tramites_formalizacion
+  evidencias_tramite
+  solicitudes_acompanamiento
+  eventos_expediente
+}
+
+TableGroup equipo_aliado {
+  lugares_turisticos
+  unidades_reservables
+  servicios_recreativos
+  servicios_complementarios
+  servicios_complementarios_compatibles
+  categorias_del_lugar
+  fotos_del_lugar
+  videos_del_lugar
+  fechas_bloqueadas
+  reservas
+  servicios_complementarios_de_la_reserva
+  configuracion_reservas
+  cuentas_bancarias
+  comprobantes_transferencia
+  abonos_reserva
+  eventos_reserva
+  noches_reservadas
+  integraciones_google_calendar
+  integraciones_mercado_pago
+  resenas_google
+}

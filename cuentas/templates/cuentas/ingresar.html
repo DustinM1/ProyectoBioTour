@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Ingresar{% endblock %}
+{% block contenido %}
+{# Vista del equipo B con el diseño del equipo A (cajas .box y campos .field del prototipo). #}
+<div class="wrap sec pag">
+  <h1>Ingresar a BioTour</h1>
+  <p class="bajada">Escribe el correo y la contraseña que usaste al crear tu cuenta.</p>
+  <div class="pag-g">
+    <form method="post" class="box" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="msg bad" role="alert">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "includes/campo.html" with campo=form.username %}
+      {% include "includes/campo.html" with campo=form.password %}
+      {% include "includes/campo.html" with campo=form.recordarme %}
+      <button type="submit" class="btn b-solid b-big pbtn" style="width:100%">Ingresar</button>
+      <p style="margin:0;text-align:center"><a class="lnk" href="{% url 'cuentas:olvide_contrasena' %}">¿Olvidaste tu contraseña?</a></p>
+    </form>
+    <aside class="box">
+      <h2>¿Primera vez en BioTour?</h2>
+      <p style="margin:0;color:var(--muted)">Crea tu cuenta de viajero en un solo paso. Es gratis.</p>
+      <a class="btn b-line" href="{% url 'cuentas:registro_viajero' %}">Crear mi cuenta</a>
+      <h2 style="margin-top:10px">¿Tienes un emprendimiento turístico?</h2>
+      <p style="margin:0;color:var(--muted)">Postula tu pyme y te contactamos.</p>
+      <a class="btn b-line" href="{% url 'portal:postula' %}">Postular mi pyme</a>
+    </aside>
+  </div>
+</div>
+{% endblock %}

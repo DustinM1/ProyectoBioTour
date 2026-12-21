@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Mi emprendimiento{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  <h1>Mi emprendimiento{% if emprendedor %}: {{ emprendedor.nombre_emprendimiento }}{% endif %}</h1>
+  <p class="bajada">Plan de hoy: {{ emprendedor.plan_efectivo }}.</p>
+
+  {% if por_confirmar or devoluciones or evaluaciones_sin_responder %}
+  <section class="box por-hacer">
+    <h2>Para hacer hoy</h2>
+    <ul>
+      {% for r in por_confirmar %}<li><span data-i="inbox"></span><span><b>{{ r.codigo_reserva }}</b> · {{ r.modalidad }} · el viajero subió el comprobante.</span><a class="btn b-solid b-pill" href="{% url 'reservas:detalle' r.codigo_reserva %}">Revisar y aceptar</a></li>{% endfor %}
+      {% for r in devoluciones %}<li><span data-i="alert"></span><span><b>{{ r.codigo_reserva }}</b> · devolver {{ r.monto_devolucion_pesos|pesos }} al viajero.</span><a class="btn b-solid b-pill" href="{% url 'reservas:detalle' r.codigo_reserva %}">Registrar devolución</a></li>{% endfor %}
+      {% if evaluaciones_sin_responder %}<li><span data-i="heart"></span><span>{% if evaluaciones_sin_responder == 1 %}1 evaluación{% else %}{{ evaluaciones_sin_responder }} evaluaciones{% endif %} sin tu respuesta.</span><a class="btn b-line b-pill" href="{% url 'fichas:evaluaciones' %}">Responder</a></li>{% endif %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <div class="lugares-emp">
+  {% for lugar in lugares %}
+    <section class="box lugar-emp" aria-labelledby="lugar-{{ lugar.pk }}">
+      <div class="le-cab">
+        <div><h2 id="lugar-{{ lugar.pk }}">{{ lugar.nombre_lugar }}</h2>
+          <p style="margin:0"><span class="est {% if lugar.estado_lugar == 'publicado' %}ok{% elif lugar.estado_lugar == 'borrador' or lugar.estado_lugar == 'pausado_por_pyme' %}warn{% else %}bad{% endif %}">{{ lugar.get_estado_lugar_display }}</span>
+          {% if lugar.reservas_habilitadas %}<span class="est ok">Recibe reservas</span>{% else %}<span class="est">No recibe reservas</span>{% endif %}</p></div>
+        <a class="btn b-solid b-pill" href="{% url 'fichas:lugar_editar' lugar.pk %}"><span data-i="edit"></span>Editar la ficha</a>
+      </div>
+      <ol class="pasos-ficha mini">{% for p in lugar.pasos %}<li class="{% if p.listo %}ok{% endif %}"><a href="{% url p.url lugar.pk %}"><b>{% if p.listo %}✓{% else %}{{ p.n }}{% endif %}</b><span>{{ p.nombre }}</span></a></li>{% endfor %}</ol>
+      {% if lugar.estado_lugar != 'publicado' and lugar.faltan_publicar %}<div class="msg warn"><span data-i="info"></span><span>Para publicar: {% for f in lugar.faltan_publicar %}{{ f }} {% endfor %}</span></div>{% endif %}
+      <p style="margin:0;color:var(--muted)">{{ lugar.unidades.all|length }} cabaña{{ lugar.unidades.all|length|pluralize }} o espacio{{ lugar.unidades.all|length|pluralize }} · {{ lugar.actividades.all|length }} actividad{{ lugar.actividades.all|length|pluralize:"es" }} · {{ lugar.fotos.all|length }} foto{{ lugar.fotos.all|length|pluralize }}</p>
+    </section>
+  {% empty %}
+    <div class="box vacio-grande"><span data-i="home"></span><h2>Todavía no tienes un lugar</h2><p>Crea la ficha de tu lugar en 5 pasos. Puedes guardar y seguir después.</p></div>
+  {% endfor %}
+  </div>
+  <a class="btn b-line" href="{% url 'fichas:lugar_nuevo' %}" style="width:max-content;margin-top:16px"><span data-i="plus"></span>Crear un lugar nuevo</a>
+
+  {% if proximas %}
+  <section class="box" style="margin-top:24px">
+    <h2>Próximas reservas aceptadas</h2>
+    <ul class="linea">{% for r in proximas %}<li><b><a class="lnk" href="{% url 'reservas:detalle' r.codigo_reserva %}">{{ r.codigo_reserva }}</a> · {{ r.modalidad }}</b><span>{% if r.es_de_unidad %}Llega el {{ r.fecha_llegada|date:"l j \d\e F" }}{% else %}{{ r.fecha_actividad|date:"l j \d\e F" }} a las {{ r.hora_inicio_actividad|time:"H:i" }}{% endif %} · {{ r.viajero.nombre_completo }} · {{ r.total_personas }} persona{{ r.total_personas|pluralize }}</span></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

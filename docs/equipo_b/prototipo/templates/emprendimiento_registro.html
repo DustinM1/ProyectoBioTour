@@ -1,0 +1,1729 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioTour - Publicar mi Emprendimiento</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    <style>
+        :root {
+            --bt-font-scale: 1;
+            --bt-focus-ring: 0 0 0 4px rgba(62, 79, 41, 0.25);
+        }
+        body.letra-grande {
+            --bt-font-scale: 1.16;
+        }
+        .topbar-solid {
+            background: linear-gradient(135deg, #26332c 0%, #3e4f29 100%);
+            padding: 18px 40px;
+        }
+        .emp-container {
+            max-width: 920px;
+            margin: 28px auto 72px auto;
+            padding: 0 20px;
+            font-size: calc(16px * var(--bt-font-scale));
+            line-height: 1.55;
+        }
+
+        /* Barra de apoyo superior */
+        .assist-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #eef3e8;
+            border: 2px solid #c7dab2;
+            border-radius: 16px;
+            padding: 12px 18px;
+            margin-bottom: 20px;
+        }
+        .assist-text {
+            font-size: calc(0.95rem * var(--bt-font-scale));
+            font-weight: 600;
+            color: #26332c;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-font-size {
+            background: #ffffff;
+            color: #26332c;
+            border: 2px solid #3e4f29;
+            border-radius: 50px;
+            padding: 9px 18px;
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-font-size:hover,
+        .btn-font-size.activo {
+            background: #3e4f29;
+            color: #ffffff;
+        }
+
+        /* Indicador de 5 pasos */
+        .wizard-steps {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 22px;
+        }
+        .w-step {
+            background: #ffffff;
+            border: 2px solid #d5dcd0;
+            border-radius: 14px;
+            padding: 12px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
+            cursor: pointer;
+            font-family: var(--font-sans);
+            color: #526058;
+            transition: all 0.2s;
+        }
+        .w-step-num {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #e5eadf;
+            color: #26332c;
+            font-weight: 800;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .w-step-label {
+            font-size: 0.84rem;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+        .w-step.active {
+            border-color: #3e4f29;
+            background: #eef3e8;
+            color: #26332c;
+            box-shadow: 0 4px 12px rgba(62, 79, 41, 0.14);
+        }
+        .w-step.active .w-step-num {
+            background: #3e4f29;
+            color: #ffffff;
+        }
+        .w-step.done {
+            border-color: #7a9458;
+            color: #26332c;
+        }
+        .w-step.done .w-step-num {
+            background: #2f7d32;
+            color: #ffffff;
+        }
+
+        /* Tarjeta principal */
+        .bt-card {
+            background: var(--bg-card, #ffffff);
+            border: 2px solid #d7ded1;
+            border-radius: 24px;
+            padding: 34px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.05);
+        }
+        .step-badge {
+            display: inline-block;
+            background: #eef3e8;
+            color: #26332c;
+            border: 1px solid #c7dab2;
+            font-size: calc(0.88rem * var(--bt-font-scale));
+            font-weight: 700;
+            padding: 6px 16px;
+            border-radius: 50px;
+            margin-bottom: 10px;
+        }
+        .step-title {
+            font-family: var(--font-serif);
+            font-size: calc(1.95rem * var(--bt-font-scale));
+            color: #1f2a22;
+            margin-bottom: 8px;
+            line-height: 1.25;
+        }
+        .step-lead {
+            font-size: calc(1.02rem * var(--bt-font-scale));
+            color: #46534b;
+            margin-bottom: 24px;
+        }
+
+        .step-panel {
+            display: none;
+            flex-direction: column;
+            gap: 22px;
+        }
+        .step-panel.active {
+            display: flex;
+        }
+
+        /* Alertas */
+        .bt-alert-error {
+            background: #fdecec;
+            border: 2px solid #d93025;
+            color: #8c1d18;
+            padding: 16px 20px;
+            border-radius: 14px;
+            font-size: calc(0.98rem * var(--bt-font-scale));
+            font-weight: 700;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .bt-tip-box {
+            background: #faf8f0;
+            border: 2px solid #e2d8b5;
+            border-radius: 14px;
+            padding: 14px 18px;
+            font-size: calc(0.94rem * var(--bt-font-scale));
+            color: #3a331d;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .bt-tip-box i {
+            color: #8c6d1f;
+            font-size: 1.2rem;
+            margin-top: 2px;
+        }
+
+        /* Campos */
+        .bt-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        .bt-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+        }
+        .bt-field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .bt-field label {
+            font-size: calc(0.98rem * var(--bt-font-scale));
+            font-weight: 700;
+            color: #1f2a22;
+        }
+        .req-mark {
+            color: #b42318;
+            font-weight: 800;
+        }
+        .field-help {
+            font-size: calc(0.86rem * var(--bt-font-scale));
+            color: #526058;
+            margin-top: -2px;
+        }
+        .bt-field input[type="text"],
+        .bt-field input[type="number"],
+        .bt-field input[type="url"],
+        .bt-field input[type="tel"],
+        .bt-field input[type="date"],
+        .bt-field input[type="time"],
+        .bt-field select,
+        .bt-field textarea {
+            font-family: var(--font-sans);
+            font-size: calc(1.02rem * var(--bt-font-scale));
+            color: #1f2a22;
+            background-color: #ffffff;
+            border: 2px solid #b9c4b2;
+            border-radius: 14px;
+            padding: 13px 16px;
+            min-height: 52px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .bt-field textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+        .bt-field input:focus,
+        .bt-field select:focus,
+        .bt-field textarea:focus {
+            border-color: #3e4f29;
+            box-shadow: var(--bt-focus-ring);
+        }
+        .input-invalid {
+            border-color: #d93025 !important;
+            background-color: #fff8f8 !important;
+        }
+
+        /* Pregunta SÍ / NO */
+        .yesno-box {
+            background: #faf9f5;
+            border: 2px solid #d5dcd0;
+            border-radius: 18px;
+            padding: 20px;
+        }
+        .yesno-question {
+            font-size: calc(1.08rem * var(--bt-font-scale));
+            font-weight: 700;
+            color: #1f2a22;
+            margin-bottom: 14px;
+        }
+        .yesno-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .yesno-btn {
+            background: #ffffff;
+            border: 2px solid #b9c4b2;
+            border-radius: 14px;
+            padding: 16px 18px;
+            font-family: var(--font-sans);
+            font-size: calc(1rem * var(--bt-font-scale));
+            font-weight: 700;
+            color: #26332c;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 60px;
+            transition: all 0.2s;
+        }
+        .yesno-btn.selected {
+            background: #3e4f29;
+            border-color: #3e4f29;
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(62, 79, 41, 0.2);
+        }
+        .calm-empty-msg {
+            background: #eef3e8;
+            border: 2px solid #c7dab2;
+            border-radius: 16px;
+            padding: 18px 20px;
+            color: #26332c;
+            font-size: calc(0.98rem * var(--bt-font-scale));
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Checkboxes grandes */
+        .big-chips-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .big-chip {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #ffffff;
+            border: 2px solid #c8d1c2;
+            border-radius: 14px;
+            padding: 13px 16px;
+            font-size: calc(0.96rem * var(--bt-font-scale));
+            font-weight: 600;
+            color: #1f2a22;
+            cursor: pointer;
+            min-height: 54px;
+        }
+        .big-chip:has(input:checked) {
+            background: #eef3e8;
+            border-color: #3e4f29;
+        }
+        .big-chip input {
+            width: 22px;
+            height: 22px;
+            accent-color: #3e4f29;
+            flex-shrink: 0;
+        }
+
+        /* Tarjetas dinámicas */
+        .cards-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .item-card {
+            background: #faf9f5;
+            border: 2px solid #cfd8c8;
+            border-left: 6px solid #3e4f29;
+            border-radius: 18px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .item-card.recreativo-card {
+            border-left-color: #26332c;
+        }
+        .item-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #dde3d7;
+        }
+        .item-badge {
+            background: #3e4f29;
+            color: #ffffff;
+            font-size: calc(0.92rem * var(--bt-font-scale));
+            font-weight: 700;
+            padding: 6px 16px;
+            border-radius: 50px;
+        }
+        .btn-remove-item {
+            background: #fdecec;
+            color: #9b1c1c;
+            border: 2px solid #f0b4b4;
+            border-radius: 12px;
+            padding: 9px 15px;
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .btn-add-big {
+            width: 100%;
+            background: #ffffff;
+            color: #26332c;
+            border: 2px dashed #3e4f29;
+            border-radius: 16px;
+            padding: 16px 20px;
+            font-family: var(--font-sans);
+            font-size: calc(1rem * var(--bt-font-scale));
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 58px;
+        }
+        .btn-add-big:hover {
+            background: #eef3e8;
+        }
+
+        /* Acordeón opcional */
+        details.soft-details {
+            background: #ffffff;
+            border: 2px solid #d5dcd0;
+            border-radius: 14px;
+            padding: 14px 18px;
+        }
+        details.soft-details summary {
+            font-size: calc(0.96rem * var(--bt-font-scale));
+            font-weight: 700;
+            color: #26332c;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .details-body {
+            margin-top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Políticas de cancelación */
+        .policy-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .policy-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            background: #ffffff;
+            border: 2px solid #c5cfc0;
+            border-radius: 16px;
+            padding: 16px 18px;
+            cursor: pointer;
+        }
+        .policy-card:has(input:checked) {
+            background: #eef3e8;
+            border-color: #3e4f29;
+            box-shadow: 0 4px 12px rgba(62, 79, 41, 0.12);
+        }
+        .policy-card input {
+            width: 24px;
+            height: 24px;
+            margin-top: 2px;
+            accent-color: #3e4f29;
+            flex-shrink: 0;
+        }
+        .policy-title {
+            font-size: calc(1.04rem * var(--bt-font-scale));
+            font-weight: 700;
+            color: #1f2a22;
+            display: block;
+            margin-bottom: 3px;
+        }
+        .policy-desc {
+            font-size: calc(0.92rem * var(--bt-font-scale));
+            color: #46534b;
+        }
+
+        /* Resumen final */
+        .final-review-box {
+            background: #eef3e8;
+            border: 2px solid #b9cfa1;
+            border-radius: 18px;
+            padding: 20px 22px;
+        }
+        .final-review-box h3 {
+            font-family: var(--font-serif);
+            font-size: calc(1.3rem * var(--bt-font-scale));
+            color: #26332c;
+            margin-bottom: 10px;
+        }
+        .review-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: calc(0.96rem * var(--bt-font-scale));
+            color: #1f2a22;
+        }
+
+        /* Navegación inferior */
+        .wizard-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 2px solid #e5eadf;
+        }
+        .btn-nav-back {
+            background: #ffffff;
+            color: #26332c;
+            border: 2px solid #3e4f29;
+            border-radius: 50px;
+            padding: 14px 26px;
+            font-family: var(--font-sans);
+            font-size: calc(1rem * var(--bt-font-scale));
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 54px;
+        }
+        .btn-nav-next,
+        .btn-publish {
+            background: #3e4f29;
+            color: #ffffff;
+            border: 2px solid #3e4f29;
+            border-radius: 50px;
+            padding: 14px 30px;
+            font-family: var(--font-sans);
+            font-size: calc(1.02rem * var(--bt-font-scale));
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 54px;
+        }
+        .btn-nav-next:hover,
+        .btn-publish:hover {
+            background: #26332c;
+            border-color: #26332c;
+        }
+        .btn-draft {
+            background: #faf9f5;
+            color: #26332c;
+            border: 2px solid #7a8a6c;
+            border-radius: 50px;
+            padding: 14px 24px;
+            font-family: var(--font-sans);
+            font-size: calc(0.98rem * var(--bt-font-scale));
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 54px;
+        }
+        .final-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 760px) {
+            .topbar-solid { padding: 16px 20px; }
+            .bt-card { padding: 22px 18px; }
+            .w-step-label { display: none; }
+            .bt-grid-2, .bt-grid-3, .yesno-buttons, .big-chips-grid { grid-template-columns: 1fr; }
+            .wizard-nav { flex-direction: column; align-items: stretch; }
+            .btn-nav-back, .btn-nav-next, .btn-draft, .btn-publish { justify-content: center; width: 100%; }
+            .final-buttons { flex-direction: column; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar-solid">
+        <nav class="navbar">
+            <a href="{% url 'index' %}" class="logo-container">
+                <div class="logo-main">BI<i class="fa-solid fa-mountain-sun logo-icon"></i><br>TOUR</div>
+                <span class="logo-sub">Discover • Travel • Experience</span>
+            </a>
+            <div class="nav-actions">
+                <a href="{% url 'emprendedor_registro' %}" class="btn-pill-light">
+                    <i class="fa-solid fa-arrow-left"></i> Volver atrás
+                </a>
+                <a href="{% url 'index' %}" class="btn-pill-light">
+                    <i class="fa-solid fa-house"></i> Inicio
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="emp-container">
+
+        <div class="assist-bar">
+            <div class="assist-text">
+                <i class="fa-solid fa-hand-holding-heart" style="color:#3e4f29;font-size:1.25rem;"></i>
+                <span>Hola <strong>{{ nombre_emprendedor|default:"Emprendedor" }}</strong>, completa tu ficha paso a paso.</span>
+            </div>
+            <button type="button" id="btnToggleFont" class="btn-font-size" aria-pressed="false">
+                <i class="fa-solid fa-text-height"></i> Letra más grande
+            </button>
+        </div>
+
+        <!-- Barra de 5 pasos -->
+        <nav class="wizard-steps" aria-label="Pasos para publicar tu emprendimiento">
+            <button type="button" class="w-step active" data-step="1">
+                <span class="w-step-num">1</span>
+                <span class="w-step-label">Tu lugar</span>
+            </button>
+            <button type="button" class="w-step" data-step="2">
+                <span class="w-step-num">2</span>
+                <span class="w-step-label">Alojamientos</span>
+            </button>
+            <button type="button" class="w-step" data-step="3">
+                <span class="w-step-num">3</span>
+                <span class="w-step-label">Servicios y extras</span>
+            </button>
+            <button type="button" class="w-step" data-step="4">
+                <span class="w-step-num">4</span>
+                <span class="w-step-label">Actividades</span>
+            </button>
+            <button type="button" class="w-step" data-step="5">
+                <span class="w-step-num">5</span>
+                <span class="w-step-label">Pagos y publicar</span>
+            </button>
+        </nav>
+
+        <section class="bt-card">
+
+            {% if error_publicacion %}
+                <div class="bt-alert-error">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <div>{{ error_publicacion }}</div>
+                </div>
+            {% endif %}
+
+            <div id="clientErrorBox" class="bt-alert-error hidden" role="alert">
+                <i class="fa-solid fa-circle-exclamation" style="font-size:1.3rem;"></i>
+                <div id="clientErrorMsg"></div>
+            </div>
+
+            <form id="formEmprendimiento" method="POST" action="{% url 'emprendimiento_registro' %}" novalidate>
+                {% csrf_token %}
+
+                <input type="hidden" id="estado_publicacion" name="estado_publicacion" value="publicado">
+                <input type="hidden" id="posee_alojamientos" name="posee_alojamientos" value="si">
+                <input type="hidden" id="posee_servicios" name="posee_servicios" value="no">
+                <input type="hidden" id="posee_recreativos" name="posee_recreativos" value="no">
+                <input type="hidden" id="indices_unidades" name="indices_unidades" value="0">
+                <input type="hidden" id="indices_servicios" name="indices_servicios" value="">
+                <input type="hidden" id="indices_recreativos" name="indices_recreativos" value="">
+
+                <!-- =========================================================
+                     PASO 1: DATOS GENERALES DEL LUGAR TURÍSTICO
+                     ========================================================= -->
+                <div class="step-panel active" data-step-panel="1">
+                    <div>
+                        <span class="step-badge">Paso 1 de 5</span>
+                        <h1 class="step-title">Cuéntanos sobre tu lugar</h1>
+                        <p class="step-lead">Esta será la ficha principal de tu emprendimiento. Los campos con <span class="req-mark">*</span> son obligatorios.</p>
+                    </div>
+
+                    <div class="bt-field">
+                        <label for="nombre_lugar">Nombre de tu emprendimiento o lugar <span class="req-mark">*</span></label>
+                        <input type="text" id="nombre_lugar" name="nombre_lugar" placeholder="Ej. Cabañas y Parque Nativo" required>
+                    </div>
+
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label for="id_comuna">Comuna <span class="req-mark">*</span></label>
+                            <select id="id_comuna" name="id_comuna" required>
+                                <option value="2" selected>Santa Bárbara</option>
+                                <option value="1">Los Ángeles</option>
+                                <option value="3">Antuco</option>
+                                <option value="4">Quilaco</option>
+                                <option value="5">Alto Biobío</option>
+                                <option value="6">Mulchén</option>
+                                <option value="7">Tucapel</option>
+                            </select>
+                        </div>
+                        <div class="bt-field">
+                            <label for="sector">Sector o localidad</label>
+                            <input type="text" id="sector" name="sector" placeholder="Ej. Camino a Ralco km 12">
+                        </div>
+                    </div>
+
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label for="ubicacion">Dirección o referencia para llegar <span class="req-mark">*</span></label>
+                            <input type="text" id="ubicacion" name="ubicacion" placeholder="Ej. Parcela 8, frente al puente" required>
+                            <span class="field-help"><i class="fa-solid fa-lock"></i> Solo visible para viajeros con cuenta.</span>
+                        </div>
+                        <div class="bt-field">
+                            <label for="telefono_lugar">Teléfono o WhatsApp de contacto <span class="req-mark">*</span></label>
+                            <input type="tel" id="telefono_lugar" name="telefono_lugar" placeholder="Ej. +56 9 8765 4321" required>
+                            <span class="field-help"><i class="fa-solid fa-lock"></i> Solo visible para viajeros con cuenta.</span>
+                        </div>
+                    </div>
+
+                    <div class="bt-field">
+                        <label>¿Qué tipo de experiencia encuentran aquí? (puedes marcar varias)</label>
+                        <div class="big-chips-grid">
+                            <label class="big-chip"><input type="checkbox" name="categorias" value="Naturaleza" checked> Naturaleza y bosque</label>
+                            <label class="big-chip"><input type="checkbox" name="categorias" value="Descanso y familia"> Descanso en familia</label>
+                            <label class="big-chip"><input type="checkbox" name="categorias" value="Aventura"> Turismo aventura</label>
+                            <label class="big-chip"><input type="checkbox" name="categorias" value="Río y piscina"> Río, agua o piscina</label>
+                            <label class="big-chip"><input type="checkbox" name="categorias" value="Termas y tinajas"> Termas y relajación</label>
+                            <label class="big-chip"><input type="checkbox" name="categorias" value="Nieve y montaña"> Nieve y montaña</label>
+                        </div>
+                    </div>
+
+                    <div class="bt-field">
+                        <label for="descripcion">Descripción de tu lugar <span class="req-mark">*</span></label>
+                        <textarea id="descripcion" name="descripcion" placeholder="Describe con tus palabras qué hace especial a tu lugar, el entorno y lo que disfrutan las visitas..." required></textarea>
+                    </div>
+
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label for="foto_general_url">Foto principal del lugar (portada) <span class="req-mark">*</span></label>
+                            <input type="url" id="foto_general_url" name="foto_general_url" placeholder="https://ejemplo.com/portada.jpg" required>
+                            <span class="field-help">Pega el enlace de tu foto (debe comenzar con https://).</span>
+                        </div>
+                        <div class="bt-field">
+                            <label for="video_url">Video en TikTok o Instagram (opcional)</label>
+                            <input type="url" id="video_url" name="video_url" placeholder="https://www.instagram.com/reel/...">
+                            <span class="field-help">Si no tienes video, deja este espacio vacío.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =========================================================
+                     PASO 2: ALOJAMIENTOS O ESPACIOS (unidades_reservables)
+                     ========================================================= -->
+                <div class="step-panel" data-step-panel="2">
+                    <div>
+                        <span class="step-badge">Paso 2 de 5</span>
+                        <h1 class="step-title">Cabañas, domos o espacios para reservar</h1>
+                        <p class="step-lead">Si tienes varias cabañas distintas (por ejemplo para 2, 4 o 6 personas), agrega una tarjeta para cada una con su foto y tarifa.</p>
+                    </div>
+
+                    <div class="yesno-box">
+                        <div class="yesno-question">¿Arriendas cabañas, domos, sitios de camping o espacios en tu lugar?</div>
+                        <div class="yesno-buttons">
+                            <button type="button" class="yesno-btn selected" id="btnAlojSi">
+                                <i class="fa-solid fa-check-circle"></i> Sí, tengo alojamientos o espacios
+                            </button>
+                            <button type="button" class="yesno-btn" id="btnAlojNo">
+                                <i class="fa-solid fa-times-circle"></i> No, solo ofrezco actividades
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="bloqueAlojamientos" class="cards-list">
+                        <div id="unidadesContainer" class="cards-list"></div>
+
+                        <button type="button" class="btn-add-big" id="btnAddUnidad">
+                            <i class="fa-solid fa-circle-plus" style="font-size:1.3rem;color:#3e4f29;"></i>
+                            Agregar otra cabaña, domo o espacio
+                        </button>
+                    </div>
+
+                    <div id="msgSinAlojamientos" class="calm-empty-msg hidden">
+                        <i class="fa-solid fa-circle-check" style="font-size:1.4rem;color:#2f7d32;"></i>
+                        <span>Sin problema. Continúa al siguiente paso y agrega tus actividades recreativas en el Paso 4.</span>
+                    </div>
+                </div>
+
+                <!-- =========================================================
+                     PASO 3: SERVICIOS COMPLEMENTARIOS Y FECHAS ESPECIALES
+                     ========================================================= -->
+                <div class="step-panel" data-step-panel="3">
+                    <div>
+                        <span class="step-badge">Paso 3 de 5</span>
+                        <h1 class="step-title">Servicios, comodidades y fechas especiales</h1>
+                        <p class="step-lead">Indica qué comodidades están incluidas (Wi-Fi, estacionamiento), si ofreces extras con valor (tinaja, desayuno) o atenciones para fechas especiales (como el 14 de febrero).</p>
+                    </div>
+
+                    <div class="yesno-box">
+                        <div class="yesno-question">¿Tu lugar o tus cabañas poseen servicios o extras?</div>
+                        <div class="yesno-buttons">
+                            <button type="button" class="yesno-btn" id="btnServSi">
+                                <i class="fa-solid fa-check-circle"></i> Sí, posee servicios
+                            </button>
+                            <button type="button" class="yesno-btn selected" id="btnServNo">
+                                <i class="fa-solid fa-times-circle"></i> No posee servicios por ahora
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="msgSinServicios" class="calm-empty-msg">
+                        <i class="fa-solid fa-circle-check" style="font-size:1.4rem;color:#2f7d32;"></i>
+                        <span>Tu emprendimiento se guardará igual sin servicios. Si más adelante sumas Wi-Fi, tinaja o algún detalle especial, podrás agregarlo desde tu panel.</span>
+                    </div>
+
+                    <div id="bloqueServicios" class="cards-list hidden">
+                        <div class="bt-field">
+                            <label>1. Marca las comodidades incluidas sin costo en todo tu lugar (opcional):</label>
+                            <div class="big-chips-grid">
+                                <label class="big-chip"><input type="checkbox" name="servicios_incluidos_generales" value="Wi-Fi"> Wi-Fi</label>
+                                <label class="big-chip"><input type="checkbox" name="servicios_incluidos_generales" value="Estacionamiento"> Estacionamiento</label>
+                                <label class="big-chip"><input type="checkbox" name="servicios_incluidos_generales" value="Piscina compartida"> Piscina</label>
+                                <label class="big-chip"><input type="checkbox" name="servicios_incluidos_generales" value="Quincho / Parrilla"> Quincho / Parrilla</label>
+                                <label class="big-chip"><input type="checkbox" name="servicios_incluidos_generales" value="Lavadora"> Lavadora</label>
+                                <label class="big-chip"><input type="checkbox" name="servicios_incluidos_generales" value="Calefacción"> Calefacción</label>
+                                <label class="big-chip"><input type="checkbox" name="servicios_incluidos_generales" value="Acceso a río"> Acceso a río</label>
+                                <label class="big-chip"><input type="checkbox" name="servicios_incluidos_generales" value="Acepta mascotas"> Acepta mascotas</label>
+                            </div>
+                        </div>
+
+                        <div class="bt-tip-box">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <div>
+                                <strong>¿Ofreces extras con valor (tinaja, desayuno, traslado) o algo especial para una sola cabaña o fecha (14 de febrero, Día del Niño)?</strong><br>
+                                Agrégalos aquí abajo uno por uno. Si solo querías marcar las opciones de arriba, ya puedes pasar al siguiente paso.
+                            </div>
+                        </div>
+
+                        <div id="serviciosContainer" class="cards-list"></div>
+
+                        <button type="button" class="btn-add-big" id="btnAddServicio">
+                            <i class="fa-solid fa-circle-plus" style="font-size:1.3rem;color:#3e4f29;"></i>
+                            Agregar un servicio adicional, por cabaña o de fecha especial
+                        </button>
+                    </div>
+                </div>
+
+                <!-- =========================================================
+                     PASO 4: ACTIVIDADES RECREATIVAS (servicios_recreativos)
+                     ========================================================= -->
+                <div class="step-panel" data-step-panel="4">
+                    <div>
+                        <span class="step-badge">Paso 4 de 5</span>
+                        <h1 class="step-title">Actividades y paseos recreativos</h1>
+                        <p class="step-lead">Por ejemplo: caminatas o trekking, circuitos de canopy (200 m, 300 m, 500 m), cabalgatas, kayak, ski o tours guiados.</p>
+                    </div>
+
+                    <div class="yesno-box">
+                        <div class="yesno-question">¿Ofreces actividades o experiencias recreativas?</div>
+                        <div class="yesno-buttons">
+                            <button type="button" class="yesno-btn" id="btnRecSi">
+                                <i class="fa-solid fa-check-circle"></i> Sí, ofrezco actividades
+                            </button>
+                            <button type="button" class="yesno-btn selected" id="btnRecNo">
+                                <i class="fa-solid fa-times-circle"></i> No ofrezco actividades
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="msgSinRecreativos" class="calm-empty-msg">
+                        <i class="fa-solid fa-circle-check" style="font-size:1.4rem;color:#2f7d32;"></i>
+                        <span>Entendido. Si más adelante incorporas paseos o actividades, podrás agregarlos desde tu panel.</span>
+                    </div>
+
+                    <div id="bloqueRecreativos" class="cards-list hidden">
+                        <div id="recreativosContainer" class="cards-list"></div>
+
+                        <button type="button" class="btn-add-big" id="btnAddRecreativo">
+                            <i class="fa-solid fa-person-hiking" style="font-size:1.3rem;color:#3e4f29;"></i>
+                            Agregar otra actividad o circuito
+                        </button>
+                    </div>
+                </div>
+
+                <!-- =========================================================
+                     PASO 5: POLÍTICA DE CANCELACIÓN, PAGOS Y PUBLICACIÓN
+                     ========================================================= -->
+                <div class="step-panel" data-step-panel="5">
+                    <div>
+                        <span class="step-badge">Paso 5 de 5 — Último paso</span>
+                        <h1 class="step-title">Cancelaciones, pagos y publicación</h1>
+                        <p class="step-lead">Elige tus reglas de cancelación y la cuenta donde recibirás las transferencias directas de los viajeros.</p>
+                    </div>
+
+                    <div class="bt-field">
+                        <label>Elige tu política de cancelación <span class="req-mark">*</span></label>
+                        <span class="field-help">Los viajeros verán esta condición antes de reservar. Puedes cambiarla cuando quieras sin afectar reservas anteriores.</span>
+                        <div class="policy-grid">
+                            <label class="policy-card">
+                                <input type="radio" name="politica_cancelacion_id" value="1" checked required>
+                                <div>
+                                    <span class="policy-title">Opción 1: Flexible</span>
+                                    <span class="policy-desc">El viajero puede cancelar sin costo avisando con al menos 48 horas de anticipación.</span>
+                                </div>
+                            </label>
+                            <label class="policy-card">
+                                <input type="radio" name="politica_cancelacion_id" value="2">
+                                <div>
+                                    <span class="policy-title">Opción 2: Moderada</span>
+                                    <span class="policy-desc">Devolución completa avisando con al menos 5 días de anticipación; entre 1 y 4 días antes se devuelve el 50%.</span>
+                                </div>
+                            </label>
+                            <label class="policy-card">
+                                <input type="radio" name="politica_cancelacion_id" value="3">
+                                <div>
+                                    <span class="policy-title">Opción 3: Estricta</span>
+                                    <span class="policy-desc">Sin devolución si se cancela con menos de 14 días de anticipación (solo reagendamiento según acuerdo).</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bt-field">
+                        <label style="font-size:calc(1.1rem * var(--bt-font-scale));color:#26332c;">
+                            <i class="fa-solid fa-building-columns"></i> Datos bancarios para recibir transferencias
+                        </label>
+                    </div>
+
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label for="banco">Banco <span class="req-mark">*</span></label>
+                            <select id="banco" name="banco" required>
+                                <option value="">Selecciona tu banco...</option>
+                                <option value="BancoEstado">BancoEstado</option>
+                                <option value="Banco de Chile">Banco de Chile</option>
+                                <option value="Banco Santander">Banco Santander</option>
+                                <option value="BCI">BCI</option>
+                                <option value="Scotiabank">Scotiabank</option>
+                                <option value="Banco Falabella">Banco Falabella</option>
+                                <option value="Itaú">Itaú</option>
+                                <option value="Otro">Otro banco</option>
+                            </select>
+                        </div>
+                        <div class="bt-field">
+                            <label for="tipo_cuenta">Tipo de cuenta <span class="req-mark">*</span></label>
+                            <select id="tipo_cuenta" name="tipo_cuenta" required>
+                                <option value="CuentaRUT">CuentaRUT</option>
+                                <option value="Cuenta Vista">Cuenta Vista</option>
+                                <option value="Cuenta Corriente">Cuenta Corriente</option>
+                                <option value="Cuenta de Ahorro">Cuenta de Ahorro</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bt-grid-3">
+                        <div class="bt-field">
+                            <label for="numero_cuenta">Número de cuenta <span class="req-mark">*</span></label>
+                            <input type="text" id="numero_cuenta" name="numero_cuenta" placeholder="Ej. 12345678" required>
+                        </div>
+                        <div class="bt-field">
+                            <label for="titular">Nombre del titular <span class="req-mark">*</span></label>
+                            <input type="text" id="titular" name="titular" placeholder="Ej. Pilar Meneses" required>
+                        </div>
+                        <div class="bt-field">
+                            <label for="rut_titular">RUT del titular <span class="req-mark">*</span></label>
+                            <input type="text" id="rut_titular" name="rut_titular" placeholder="Ej. 12.345.678-9" required>
+                        </div>
+                    </div>
+
+                    <details class="soft-details">
+                        <summary>
+                            <i class="fa-brands fa-google" style="color:#3e4f29;"></i>
+                            Opcional: Vincular opiniones de Google Maps y Calendario de Google
+                        </summary>
+                        <div class="details-body">
+                            <div class="bt-field">
+                                <label for="google_place_id">Enlace de tu negocio en Google Maps (si tienes)</label>
+                                <input type="text" id="google_place_id" name="google_place_id" placeholder="Pega aquí el enlace de Google Maps o déjalo vacío">
+                                <span class="field-help">Sirve para mostrar tus estrellas y comentarios de Google como respaldo adicional.</span>
+                            </div>
+                            <div class="bt-tip-box">
+                                <i class="fa-solid fa-calendar-days"></i>
+                                <div>¿Usas <strong>Calendario de Google</strong>? Apenas guardes tu ficha podrás conectarlo desde tu panel para sincronizar reservas y fechas ocupadas automáticamente.</div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="final-review-box">
+                        <h3><i class="fa-solid fa-clipboard-check"></i> Revisa tu resumen antes de finalizar</h3>
+                        <ul class="review-list" id="resumenFinalLista">
+                            <li>Completa los pasos anteriores para ver tu resumen aquí.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- =========================================================
+                     NAVEGACIÓN ENTRE PASOS
+                     ========================================================= -->
+                <div class="wizard-nav">
+                    <button type="button" id="btnPrevStep" class="btn-nav-back hidden">
+                        <i class="fa-solid fa-arrow-left"></i> Paso anterior
+                    </button>
+
+                    <button type="button" id="btnNextStep" class="btn-nav-next">
+                        Siguiente paso <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+
+                    <div id="finalActionGroup" class="final-buttons hidden">
+                        <button type="button" id="btnGuardarBorrador" class="btn-draft">
+                            <i class="fa-regular fa-floppy-disk"></i> Guardar como borrador
+                        </button>
+                        <button type="button" id="btnPublicarAhora" class="btn-publish">
+                            <i class="fa-solid fa-circle-check"></i> Publicar mi emprendimiento
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <!-- PLANTILLA: UNIDAD RESERVABLE -->
+    <template id="tplUnidad">
+        <div class="item-card" data-index="__IDX__">
+            <div class="item-card-header">
+                <span class="item-badge">Alojamiento #__NUM__</span>
+                <button type="button" class="btn-remove-item">
+                    <i class="fa-solid fa-trash"></i> Quitar
+                </button>
+            </div>
+
+            <div class="bt-grid-2">
+                <div class="bt-field">
+                    <label>¿Qué tipo de espacio es? <span class="req-mark">*</span></label>
+                    <select name="unidad___IDX___tipo_servicio" required>
+                        <option value="Cabaña" selected>Cabaña</option>
+                        <option value="Domo o glamping">Domo o glamping</option>
+                        <option value="Casa o departamento">Casa o departamento</option>
+                        <option value="Hostal">Hostal o habitación</option>
+                        <option value="Camping">Sitio de camping</option>
+                        <option value="Quincho">Quincho o espacio por el día</option>
+                        <option value="Local de eventos">Salón o local de eventos</option>
+                    </select>
+                </div>
+                <div class="bt-field">
+                    <label>Nombre para identificarlo <span class="req-mark">*</span></label>
+                    <input type="text" name="unidad___IDX___nombre" class="unidad-nombre-input" placeholder="Ej. Cabaña Los Robles (4 personas)" required>
+                </div>
+            </div>
+
+            <div class="bt-field">
+                <label>¿Cómo se reserva este espacio? <span class="req-mark">*</span></label>
+                <select name="unidad___IDX___tipo_ocupacion" class="unidad-ocupacion-select" required>
+                    <option value="ocupacion_completa" selected>Espacio completo para un solo grupo (ej. cabaña o domo)</option>
+                    <option value="por_cupos">Por persona / cupos (pueden reservar varias personas el mismo día)</option>
+                </select>
+            </div>
+
+            <div class="bt-grid-2">
+                <div class="bt-field">
+                    <label class="label-cap-unidad">¿Cuántas personas caben como máximo? <span class="req-mark">*</span></label>
+                    <input type="number" name="unidad___IDX___capacidad" min="1" value="4" required>
+                </div>
+                <div class="bt-field">
+                    <label class="label-precio-unidad">Valor por noche en pesos ($ CLP) <span class="req-mark">*</span></label>
+                    <input type="number" name="unidad___IDX___precio" min="1000" step="500" value="65000" required>
+                </div>
+            </div>
+
+            <div class="bt-field">
+                <label>Detalles y camas (qué tiene por dentro)</label>
+                <input type="text" name="unidad___IDX___descripcion" placeholder="Ej. 1 cama matrimonial, 2 camas individuales, cocina equipada">
+            </div>
+
+            <div class="bt-field">
+                <label>Foto propia de esta cabaña o espacio <span class="req-mark">*</span></label>
+                <input type="url" name="unidad___IDX___url_archivo" placeholder="https://ejemplo.com/cabana1.jpg" required>
+                <span class="field-help">Pega el enlace de la foto (debe comenzar con https://).</span>
+            </div>
+
+            <label class="big-chip">
+                <input type="checkbox" name="unidad___IDX___activa" checked>
+                <span>Mostrar disponible para reservar apenas publique</span>
+            </label>
+
+            <details class="soft-details">
+                <summary><i class="fa-solid fa-calendar-xmark" style="color:#3e4f29;"></i> Opcional: ¿Ya tienes fechas ocupadas aquí?</summary>
+                <div class="details-body">
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label>Ocupado desde</label>
+                            <input type="date" name="unidad___IDX___bloqueo_inicio">
+                        </div>
+                        <div class="bt-field">
+                            <label>Ocupado hasta</label>
+                            <input type="date" name="unidad___IDX___bloqueo_fin">
+                        </div>
+                    </div>
+                    <div class="bt-field">
+                        <label>Motivo (para que tú lo recuerdes)</label>
+                        <input type="text" name="unidad___IDX___bloqueo_motivo" placeholder="Ej. Reservado por WhatsApp o mantención">
+                    </div>
+                </div>
+            </details>
+        </div>
+    </template>
+
+    <!-- PLANTILLA: SERVICIO COMPLEMENTARIO -->
+    <template id="tplServicio">
+        <div class="item-card" data-index="__IDX__">
+            <div class="item-card-header">
+                <span class="item-badge">Servicio / Extra #__NUM__</span>
+                <button type="button" class="btn-remove-item">
+                    <i class="fa-solid fa-trash"></i> Quitar
+                </button>
+            </div>
+
+            <div class="bt-grid-2">
+                <div class="bt-field">
+                    <label>Nombre del servicio <span class="req-mark">*</span></label>
+                    <input type="text" name="servicio___IDX___nombre" placeholder="Ej. Tinaja caliente, Desayuno o Cena 14 de febrero" required>
+                </div>
+                <div class="bt-field">
+                    <label>¿Dónde está disponible?</label>
+                    <select name="servicio___IDX___unidad_ref" class="select-unidad-ref">
+                        <option value="">En todo mi lugar</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bt-grid-2">
+                <div class="bt-field">
+                    <label>¿Cómo se cobra? <span class="req-mark">*</span></label>
+                    <select name="servicio___IDX___tipo_cobro" class="select-tipo-cobro" required>
+                        <option value="incluido">Gratis / cortesía (incluido sin costo)</option>
+                        <option value="por_reserva" selected>Pago único por reserva (ej. tinaja o traslado)</option>
+                        <option value="por_persona">Pago por persona (ej. desayuno o comida)</option>
+                        <option value="por_noche">Pago por noche o día</option>
+                    </select>
+                </div>
+                <div class="bt-field wrapper-precio-serv">
+                    <label>Valor adicional en pesos ($ CLP) <span class="req-mark">*</span></label>
+                    <input type="number" name="servicio___IDX___precio" class="input-precio-serv" min="1000" step="500" value="20000" required>
+                </div>
+            </div>
+
+            <div class="bt-field">
+                <label>Descripción breve (opcional)</label>
+                <input type="text" name="servicio___IDX___descripcion" placeholder="Ej. Incluye 2 horas de agua caliente o vino de cortesía para parejas">
+            </div>
+
+            <label class="big-chip">
+                <input type="checkbox" class="check-fecha-especial" name="servicio___IDX___es_fecha_especial">
+                <span>Este servicio es solo para una fecha especial (ej. 14 de febrero, Día del Niño)</span>
+            </label>
+
+            <div class="bt-grid-2 wrapper-fechas-especiales hidden">
+                <div class="bt-field">
+                    <label>Disponible desde el día <span class="req-mark">*</span></label>
+                    <input type="date" name="servicio___IDX___fecha_inicio" class="input-fecha-esp" disabled>
+                </div>
+                <div class="bt-field">
+                    <label>Disponible hasta el día <span class="req-mark">*</span></label>
+                    <input type="date" name="servicio___IDX___fecha_fin" class="input-fecha-esp" disabled>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- PLANTILLA: SERVICIO RECREATIVO -->
+    <template id="tplRecreativo">
+        <div class="item-card recreativo-card" data-index="__IDX__">
+            <div class="item-card-header">
+                <span class="item-badge" style="background:#26332c;">Actividad #__NUM__</span>
+                <button type="button" class="btn-remove-item">
+                    <i class="fa-solid fa-trash"></i> Quitar
+                </button>
+            </div>
+
+            <div class="bt-grid-2">
+                <div class="bt-field">
+                    <label>Tipo de actividad <span class="req-mark">*</span></label>
+                    <select name="recreativo___IDX___tipo_servicio" required>
+                        <option value="Trekking o senderismo" selected>Trekking o caminata guiada</option>
+                        <option value="Canopy o tirolesa">Canopy o tirolesa</option>
+                        <option value="Cabalgata">Cabalgata</option>
+                        <option value="Kayak">Kayak o paseo en bote</option>
+                        <option value="Tour guiado">Tour guiado</option>
+                        <option value="Deportes de nieve">Deportes de nieve / Ski</option>
+                        <option value="Otro">Otra actividad recreativa</option>
+                    </select>
+                </div>
+                <div class="bt-field">
+                    <label>Nombre de la actividad o circuito <span class="req-mark">*</span></label>
+                    <input type="text" name="recreativo___IDX___nombre" placeholder="Ej. Circuito Canopy 500 metros" required>
+                </div>
+            </div>
+
+            <div class="bt-grid-3">
+                <div class="bt-field">
+                    <label>Cupos máximos <span class="req-mark">*</span></label>
+                    <input type="number" name="recreativo___IDX___capacidad" min="1" value="15" required>
+                </div>
+                <div class="bt-field">
+                    <label>Duración (minutos) <span class="req-mark">*</span></label>
+                    <input type="number" name="recreativo___IDX___duracion" min="15" step="15" value="90" required>
+                </div>
+                <div class="bt-field">
+                    <label>Valor por persona ($ CLP) <span class="req-mark">*</span></label>
+                    <input type="number" name="recreativo___IDX___precio" min="1000" step="500" value="15000" required>
+                </div>
+            </div>
+
+            <div class="bt-grid-2">
+                <div class="bt-field">
+                    <label>Horario de inicio de operación <span class="req-mark">*</span></label>
+                    <input type="time" name="recreativo___IDX___hora_inicio" value="09:00" required>
+                    <span class="field-help">Desde qué hora se puede reservar.</span>
+                </div>
+                <div class="bt-field">
+                    <label>Horario de término de operación <span class="req-mark">*</span></label>
+                    <input type="time" name="recreativo___IDX___hora_fin" value="18:00" required>
+                    <span class="field-help">Hora límite para que no termine de noche.</span>
+                </div>
+            </div>
+
+            <div class="bt-field">
+                <label>¿Qué incluye y qué deben saber las personas?</label>
+                <input type="text" name="recreativo___IDX___descripcion" placeholder="Ej. Incluye guía local, casco y arnés. Llevar zapatillas cómodas.">
+            </div>
+
+            <div class="bt-field">
+                <label>Foto de la actividad <span class="req-mark">*</span></label>
+                <input type="url" name="recreativo___IDX___url_archivo" placeholder="https://ejemplo.com/canopy.jpg" required>
+                <span class="field-help">Pega el enlace de la foto (debe comenzar con https://).</span>
+            </div>
+
+            <label class="big-chip">
+                <input type="checkbox" name="recreativo___IDX___activa" checked>
+                <span>Mostrar actividad disponible apenas publique</span>
+            </label>
+        </div>
+    </template>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // 1. TODAS LAS REFERENCIAS DEL DOM DECLARADAS PRIMERO (evita errores de inicialización)
+        const TOTAL_STEPS = 5;
+        let currentStep = 1;
+        let nextUnidadIdx = 0;
+        let nextServIdx = 0;
+        let nextRecIdx = 0;
+
+        const form = document.getElementById('formEmprendimiento');
+        const stepButtons = document.querySelectorAll('.w-step');
+        const stepPanels = document.querySelectorAll('.step-panel');
+        const btnPrev = document.getElementById('btnPrevStep');
+        const btnNext = document.getElementById('btnNextStep');
+        const finalGroup = document.getElementById('finalActionGroup');
+        const errorBox = document.getElementById('clientErrorBox');
+        const errorMsg = document.getElementById('clientErrorMsg');
+        const btnToggleFont = document.getElementById('btnToggleFont');
+
+        // Paso 2
+        const unidadesContainer = document.getElementById('unidadesContainer');
+        const tplUnidad = document.getElementById('tplUnidad');
+        const indicesUnidades = document.getElementById('indices_unidades');
+        const poseeAlojInput = document.getElementById('posee_alojamientos');
+        const bloqueAloj = document.getElementById('bloqueAlojamientos');
+        const msgSinAloj = document.getElementById('msgSinAlojamientos');
+
+        // Paso 3
+        const serviciosContainer = document.getElementById('serviciosContainer');
+        const tplServicio = document.getElementById('tplServicio');
+        const indicesServicios = document.getElementById('indices_servicios');
+        const poseeServInput = document.getElementById('posee_servicios');
+        const bloqueServ = document.getElementById('bloqueServicios');
+        const msgSinServ = document.getElementById('msgSinServicios');
+
+        // Paso 4
+        const recreativosContainer = document.getElementById('recreativosContainer');
+        const tplRecreativo = document.getElementById('tplRecreativo');
+        const indicesRecreativos = document.getElementById('indices_recreativos');
+        const poseeRecInput = document.getElementById('posee_recreativos');
+        const bloqueRec = document.getElementById('bloqueRecreativos');
+        const msgSinRec = document.getElementById('msgSinRecreativos');
+
+        // 2. FUNCIONES AUXILIARES
+        function mostrarError(texto) {
+            errorMsg.textContent = texto;
+            errorBox.classList.remove('hidden');
+            errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function limpiarError() {
+            errorBox.classList.add('hidden');
+            form.querySelectorAll('.input-invalid').forEach(el => el.classList.remove('input-invalid'));
+        }
+
+        function setInputsDisabled(container, disabled) {
+            container.querySelectorAll('input, select, textarea').forEach(el => {
+                if (el.classList.contains('input-fecha-esp')) {
+                    const card = el.closest('.item-card');
+                    const checked = card && card.querySelector('.check-fecha-especial')?.checked;
+                    el.disabled = disabled || !checked;
+                } else if (el.classList.contains('input-precio-serv')) {
+                    const card = el.closest('.item-card');
+                    const cobro = card && card.querySelector('.select-tipo-cobro')?.value;
+                    el.disabled = disabled || cobro === 'incluido';
+                } else {
+                    el.disabled = disabled;
+                }
+            });
+        }
+
+        function actualizarSelectUnidadesEnServicios() {
+            const opciones = [{ value: '', label: 'En todo mi lugar' }];
+            if (poseeAlojInput.value === 'si') {
+                unidadesContainer.querySelectorAll('.item-card').forEach((card, i) => {
+                    const nombre = card.querySelector('.unidad-nombre-input').value.trim() || `Alojamiento #${i + 1}`;
+                    opciones.push({ value: card.dataset.index, label: `Solo en: ${nombre}` });
+                });
+            }
+            serviciosContainer.querySelectorAll('.select-unidad-ref').forEach(sel => {
+                const prev = sel.value;
+                sel.innerHTML = '';
+                opciones.forEach(op => {
+                    const o = document.createElement('option');
+                    o.value = op.value;
+                    o.textContent = op.label;
+                    sel.appendChild(o);
+                });
+                if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+            });
+        }
+
+        function actualizarIndicesUnidades() {
+            const cards = unidadesContainer.querySelectorAll('.item-card');
+            const idxs = [];
+            cards.forEach((c, i) => {
+                idxs.push(c.dataset.index);
+                c.querySelector('.item-badge').textContent = `Alojamiento #${i + 1}`;
+                c.querySelector('.btn-remove-item').classList.toggle('hidden', cards.length === 1);
+            });
+            indicesUnidades.value = poseeAlojInput.value === 'si' ? idxs.join(',') : '';
+            actualizarSelectUnidadesEnServicios();
+        }
+
+        function actualizarIndicesServicios() {
+            const cards = serviciosContainer.querySelectorAll('.item-card');
+            const idxs = [];
+            cards.forEach((c, i) => {
+                idxs.push(c.dataset.index);
+                c.querySelector('.item-badge').textContent = `Servicio / Extra #${i + 1}`;
+            });
+            indicesServicios.value = poseeServInput.value === 'si' ? idxs.join(',') : '';
+        }
+
+        function actualizarIndicesRecreativos() {
+            const cards = recreativosContainer.querySelectorAll('.item-card');
+            const idxs = [];
+            cards.forEach((c, i) => {
+                idxs.push(c.dataset.index);
+                c.querySelector('.item-badge').textContent = `Actividad #${i + 1}`;
+                c.querySelector('.btn-remove-item').classList.toggle('hidden', cards.length === 1);
+            });
+            indicesRecreativos.value = poseeRecInput.value === 'si' ? idxs.join(',') : '';
+        }
+
+        // 3. CREADORES DE TARJETAS
+        function agregarUnidad() {
+            const idx = nextUnidadIdx++;
+            const html = tplUnidad.innerHTML
+                .replaceAll('__IDX__', idx)
+                .replaceAll('__NUM__', unidadesContainer.children.length + 1);
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html.trim();
+            const card = tmp.firstElementChild;
+
+            const selOcup = card.querySelector('.unidad-ocupacion-select');
+            const lblCap = card.querySelector('.label-cap-unidad');
+            const lblPrecio = card.querySelector('.label-precio-unidad');
+            selOcup.addEventListener('change', () => {
+                if (selOcup.value === 'por_cupos') {
+                    lblCap.innerHTML = '¿Cuántos cupos por día hay? <span class="req-mark">*</span>';
+                    lblPrecio.innerHTML = 'Valor por persona en pesos ($ CLP) <span class="req-mark">*</span>';
+                } else {
+                    lblCap.innerHTML = '¿Cuántas personas caben como máximo? <span class="req-mark">*</span>';
+                    lblPrecio.innerHTML = 'Valor por noche en pesos ($ CLP) <span class="req-mark">*</span>';
+                }
+            });
+
+            card.querySelector('.unidad-nombre-input').addEventListener('input', actualizarSelectUnidadesEnServicios);
+            card.querySelector('.btn-remove-item').addEventListener('click', () => {
+                card.remove();
+                actualizarIndicesUnidades();
+            });
+
+            unidadesContainer.appendChild(card);
+            actualizarIndicesUnidades();
+        }
+
+        function agregarServicio() {
+            const idx = nextServIdx++;
+            const html = tplServicio.innerHTML
+                .replaceAll('__IDX__', idx)
+                .replaceAll('__NUM__', serviciosContainer.children.length + 1);
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html.trim();
+            const card = tmp.firstElementChild;
+
+            const selCobro = card.querySelector('.select-tipo-cobro');
+            const wrapPrecio = card.querySelector('.wrapper-precio-serv');
+            const inpPrecio = card.querySelector('.input-precio-serv');
+            selCobro.addEventListener('change', () => {
+                const esGratis = selCobro.value === 'incluido';
+                wrapPrecio.classList.toggle('hidden', esGratis);
+                inpPrecio.disabled = esGratis;
+                if (esGratis) inpPrecio.value = 0;
+                else if (parseInt(inpPrecio.value || '0', 10) < 1000) inpPrecio.value = 15000;
+            });
+
+            const checkEsp = card.querySelector('.check-fecha-especial');
+            const wrapFechas = card.querySelector('.wrapper-fechas-especiales');
+            const inpFechas = card.querySelectorAll('.input-fecha-esp');
+            checkEsp.addEventListener('change', () => {
+                wrapFechas.classList.toggle('hidden', !checkEsp.checked);
+                inpFechas.forEach(i => {
+                    i.disabled = !checkEsp.checked;
+                    i.required = checkEsp.checked;
+                });
+            });
+
+            card.querySelector('.btn-remove-item').addEventListener('click', () => {
+                card.remove();
+                actualizarIndicesServicios();
+            });
+
+            serviciosContainer.appendChild(card);
+            actualizarSelectUnidadesEnServicios();
+            actualizarIndicesServicios();
+        }
+
+        function agregarRecreativo() {
+            const idx = nextRecIdx++;
+            const html = tplRecreativo.innerHTML
+                .replaceAll('__IDX__', idx)
+                .replaceAll('__NUM__', recreativosContainer.children.length + 1);
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html.trim();
+            const card = tmp.firstElementChild;
+
+            card.querySelector('.btn-remove-item').addEventListener('click', () => {
+                card.remove();
+                actualizarIndicesRecreativos();
+            });
+
+            recreativosContainer.appendChild(card);
+            actualizarIndicesRecreativos();
+        }
+
+        // 4. VALIDACIÓN Y NAVEGACIÓN POR PASOS
+        function validarPaso(step) {
+            limpiarError();
+            const panel = document.querySelector(`[data-step-panel="${step}"]`);
+            const campos = panel.querySelectorAll('input, select, textarea');
+
+            for (const campo of campos) {
+                if (campo.disabled || campo.closest('.hidden')) continue;
+
+                // Si escribió www... sin https://, lo completamos automáticamente
+                if (campo.type === 'url' && campo.value.trim() && /^www\./i.test(campo.value.trim())) {
+                    campo.value = 'https://' + campo.value.trim();
+                }
+
+                const esObligatorio = campo.hasAttribute('required');
+                const valor = campo.value.trim();
+
+                if (esObligatorio && !valor) {
+                    campo.classList.add('input-invalid');
+                    const lbl = campo.closest('.bt-field')?.querySelector('label')?.textContent?.replace('*', '').trim() || 'un campo obligatorio';
+                    mostrarError(`Por favor completa "${lbl}" antes de continuar.`);
+                    if (step === currentStep) campo.focus();
+                    return false;
+                }
+
+                if (valor && !campo.checkValidity()) {
+                    campo.classList.add('input-invalid');
+                    const lbl = campo.closest('.bt-field')?.querySelector('label')?.textContent?.replace('*', '').trim() || 'un campo';
+                    if (campo.validity.typeMismatch && campo.type === 'url') {
+                        mostrarError(`El enlace en "${lbl}" debe comenzar con https:// (por ejemplo: https://ejemplo.com/foto.jpg).`);
+                    } else {
+                        mostrarError(`Revisa el valor ingresado en "${lbl}".`);
+                    }
+                    if (step === currentStep) campo.focus();
+                    return false;
+                }
+            }
+
+            // Validación de rangos de fechas en Paso 2 (bloqueos opcionales)
+            if (step === 2 && poseeAlojInput.value === 'si') {
+                for (const card of unidadesContainer.querySelectorAll('.item-card')) {
+                    const b1 = card.querySelector('input[name$="_bloqueo_inicio"]').value;
+                    const b2 = card.querySelector('input[name$="_bloqueo_fin"]').value;
+                    if ((b1 && !b2) || (!b1 && b2)) {
+                        mostrarError('Si agregas fechas ocupadas en un alojamiento, completa tanto la fecha de inicio como la de término.');
+                        return false;
+                    }
+                    if (b1 && b2 && b2 < b1) {
+                        mostrarError('En fechas ocupadas, la fecha de término no puede ser anterior a la de inicio.');
+                        return false;
+                    }
+                }
+            }
+
+            // Validación de fechas especiales en Paso 3
+            if (step === 3 && poseeServInput.value === 'si') {
+                for (const card of serviciosContainer.querySelectorAll('.item-card')) {
+                    if (card.querySelector('.check-fecha-especial').checked) {
+                        const f1 = card.querySelector('input[name$="_fecha_inicio"]').value;
+                        const f2 = card.querySelector('input[name$="_fecha_fin"]').value;
+                        if (f2 < f1) {
+                            mostrarError('En un servicio de fecha especial, la fecha de término no puede ser anterior a la de inicio.');
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            // Validación de horarios y al menos 1 oferta reservable en Paso 4
+            if (step === 4) {
+                if (poseeRecInput.value === 'si') {
+                    for (const card of recreativosContainer.querySelectorAll('.item-card')) {
+                        const h1 = card.querySelector('input[name$="_hora_inicio"]').value;
+                        const h2 = card.querySelector('input[name$="_hora_fin"]').value;
+                        if (h1 && h2 && h2 <= h1) {
+                            mostrarError('En tus actividades recreativas, el horario de término debe ser posterior al de inicio.');
+                            return false;
+                        }
+                    }
+                }
+                if (poseeAlojInput.value === 'no' && poseeRecInput.value === 'no') {
+                    mostrarError('Debes agregar al menos un alojamiento (Paso 2) o una actividad recreativa (Paso 4) para que los viajeros puedan reservar.');
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        function actualizarResumenFinal() {
+            const lista = document.getElementById('resumenFinalLista');
+            const nombreLugar = document.getElementById('nombre_lugar').value.trim() || 'Tu emprendimiento';
+            const comunaSel = document.getElementById('id_comuna');
+            const comunaTxt = comunaSel.options[comunaSel.selectedIndex]?.text || '';
+            const cantAloj = poseeAlojInput.value === 'si' ? unidadesContainer.children.length : 0;
+            const cantServChecks = poseeServInput.value === 'si'
+                ? bloqueServ.querySelectorAll('input[name="servicios_incluidos_generales"]:checked').length : 0;
+            const cantServCards = poseeServInput.value === 'si' ? serviciosContainer.children.length : 0;
+            const cantRec = poseeRecInput.value === 'si' ? recreativosContainer.children.length : 0;
+            const polChecked = form.querySelector('input[name="politica_cancelacion_id"]:checked');
+            const polTxt = polChecked?.closest('.policy-card')?.querySelector('.policy-title')?.textContent || 'Flexible';
+
+            lista.innerHTML = `
+                <li><i class="fa-solid fa-location-dot" style="color:#3e4f29;"></i> <strong>Lugar:</strong> ${nombreLugar} (${comunaTxt})</li>
+                <li><i class="fa-solid fa-house-chimney" style="color:#3e4f29;"></i> <strong>Alojamientos o espacios:</strong> ${cantAloj > 0 ? cantAloj + ' registrado(s)' : 'Ninguno'}</li>
+                <li><i class="fa-solid fa-bell-concierge" style="color:#3e4f29;"></i> <strong>Servicios y extras:</strong> ${(cantServChecks + cantServCards) > 0 ? (cantServChecks + cantServCards) + ' configurado(s)' : 'Sin servicios por ahora'}</li>
+                <li><i class="fa-solid fa-person-hiking" style="color:#3e4f29;"></i> <strong>Actividades recreativas:</strong> ${cantRec > 0 ? cantRec + ' registrada(s)' : 'Ninguna'}</li>
+                <li><i class="fa-solid fa-shield-halved" style="color:#3e4f29;"></i> <strong>Cancelación:</strong> ${polTxt}</li>
+            `;
+        }
+
+        function irAPaso(destino) {
+            currentStep = destino;
+            limpiarError();
+
+            stepPanels.forEach(p => {
+                p.classList.toggle('active', parseInt(p.dataset.stepPanel, 10) === currentStep);
+            });
+            stepButtons.forEach(b => {
+                const n = parseInt(b.dataset.step, 10);
+                b.classList.toggle('active', n === currentStep);
+                b.classList.toggle('done', n < currentStep);
+            });
+
+            btnPrev.classList.toggle('hidden', currentStep === 1);
+            btnNext.classList.toggle('hidden', currentStep === TOTAL_STEPS);
+            finalGroup.classList.toggle('hidden', currentStep !== TOTAL_STEPS);
+
+            if (currentStep === 3) actualizarSelectUnidadesEnServicios();
+            if (currentStep === 5) actualizarResumenFinal();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 5. EVENTOS
+        btnToggleFont.addEventListener('click', () => {
+            const activo = document.body.classList.toggle('letra-grande');
+            btnToggleFont.classList.toggle('activo', activo);
+            btnToggleFont.setAttribute('aria-pressed', activo);
+            btnToggleFont.innerHTML = activo
+                ? '<i class="fa-solid fa-text-height"></i> Volver a letra normal'
+                : '<i class="fa-solid fa-text-height"></i> Letra más grande';
+        });
+
+        // Paso 2 botones
+        document.getElementById('btnAddUnidad').addEventListener('click', agregarUnidad);
+        document.getElementById('btnAlojSi').addEventListener('click', () => {
+            poseeAlojInput.value = 'si';
+            document.getElementById('btnAlojSi').classList.add('selected');
+            document.getElementById('btnAlojNo').classList.remove('selected');
+            bloqueAloj.classList.remove('hidden');
+            msgSinAloj.classList.add('hidden');
+            if (unidadesContainer.children.length === 0) agregarUnidad();
+            setInputsDisabled(unidadesContainer, false);
+            actualizarIndicesUnidades();
+        });
+        document.getElementById('btnAlojNo').addEventListener('click', () => {
+            poseeAlojInput.value = 'no';
+            document.getElementById('btnAlojNo').classList.add('selected');
+            document.getElementById('btnAlojSi').classList.remove('selected');
+            bloqueAloj.classList.add('hidden');
+            msgSinAloj.classList.remove('hidden');
+            setInputsDisabled(unidadesContainer, true);
+            actualizarIndicesUnidades();
+        });
+
+        // Paso 3 botones
+        document.getElementById('btnAddServicio').addEventListener('click', agregarServicio);
+        document.getElementById('btnServSi').addEventListener('click', () => {
+            poseeServInput.value = 'si';
+            document.getElementById('btnServSi').classList.add('selected');
+            document.getElementById('btnServNo').classList.remove('selected');
+            bloqueServ.classList.remove('hidden');
+            msgSinServ.classList.add('hidden');
+            setInputsDisabled(bloqueServ, false);
+            actualizarIndicesServicios();
+        });
+        document.getElementById('btnServNo').addEventListener('click', () => {
+            poseeServInput.value = 'no';
+            document.getElementById('btnServNo').classList.add('selected');
+            document.getElementById('btnServSi').classList.remove('selected');
+            bloqueServ.classList.add('hidden');
+            msgSinServ.classList.remove('hidden');
+            setInputsDisabled(bloqueServ, true);
+            actualizarIndicesServicios();
+        });
+
+        // Paso 4 botones
+        document.getElementById('btnAddRecreativo').addEventListener('click', agregarRecreativo);
+        document.getElementById('btnRecSi').addEventListener('click', () => {
+            poseeRecInput.value = 'si';
+            document.getElementById('btnRecSi').classList.add('selected');
+            document.getElementById('btnRecNo').classList.remove('selected');
+            bloqueRec.classList.remove('hidden');
+            msgSinRec.classList.add('hidden');
+            if (recreativosContainer.children.length === 0) agregarRecreativo();
+            setInputsDisabled(recreativosContainer, false);
+            actualizarIndicesRecreativos();
+        });
+        document.getElementById('btnRecNo').addEventListener('click', () => {
+            poseeRecInput.value = 'no';
+            document.getElementById('btnRecNo').classList.add('selected');
+            document.getElementById('btnRecSi').classList.remove('selected');
+            bloqueRec.classList.add('hidden');
+            msgSinRec.classList.remove('hidden');
+            setInputsDisabled(recreativosContainer, true);
+            actualizarIndicesRecreativos();
+        });
+
+        // Navegación
+        btnNext.addEventListener('click', () => {
+            if (validarPaso(currentStep) && currentStep < TOTAL_STEPS) {
+                irAPaso(currentStep + 1);
+            }
+        });
+
+        btnPrev.addEventListener('click', () => {
+            if (currentStep > 1) irAPaso(currentStep - 1);
+        });
+
+        stepButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = parseInt(btn.dataset.step, 10);
+                if (target < currentStep) {
+                    irAPaso(target);
+                } else if (target === currentStep + 1 && validarPaso(currentStep)) {
+                    irAPaso(target);
+                }
+            });
+        });
+
+        // Evitar envío accidental al presionar Enter antes del último paso
+        form.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                if (currentStep < TOTAL_STEPS && validarPaso(currentStep)) {
+                    irAPaso(currentStep + 1);
+                }
+            }
+        });
+
+        // Guardado final (Borrador o Publicado)
+        document.getElementById('btnGuardarBorrador').addEventListener('click', () => {
+            if (!validarPaso(1)) { irAPaso(1); return; }
+            document.getElementById('estado_publicacion').value = 'borrador';
+            form.submit();
+        });
+
+        document.getElementById('btnPublicarAhora').addEventListener('click', () => {
+            for (let s = 1; s <= TOTAL_STEPS; s++) {
+                if (!validarPaso(s)) {
+                    irAPaso(s);
+                    return;
+                }
+            }
+            document.getElementById('estado_publicacion').value = 'publicado';
+            form.submit();
+        });
+
+        // 6. INICIALIZACIÓN AL FINAL (cuando ya existe todo en memoria)
+        agregarUnidad();
+        setInputsDisabled(bloqueServ, true);
+        setInputsDisabled(bloqueRec, true);
+        irAPaso(1);
+    });
+    </script>
+</body>
+</html>

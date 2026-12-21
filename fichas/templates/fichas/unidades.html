@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Paso 2 · {{ lugar.nombre_lugar }}{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  {% include "fichas/_menu.html" %}
+  {% include "fichas/_pasos_ficha.html" %}
+  <section class="box">
+    <div class="box-cab"><h2>Paso 2 · Cabañas y espacios</h2><a class="btn b-solid b-pill" href="{% url 'fichas:unidad_nueva' lugar.pk %}"><span data-i="plus"></span>Agregar</a></div>
+    <p style="margin:0;color:var(--muted)">Lo que el viajero reserva por noche: cabañas, domos, sitios de camping. Si no tienes, sigue al paso 3.</p>
+    <ul class="items">
+    {% for u in items %}
+      <li class="{% if not u.unidad_activa %}pausado{% endif %}">
+        <div class="it-tx"><b>{{ u.nombre_unidad }}</b><span>{{ u.tipo_servicio }} · {{ u.get_tipo_ocupacion_display }} · hasta {{ u.capacidad_personas }} personas · {{ u.precio_base_pesos|pesos }} por noche · llegada {{ u.hora_ingreso|time:"H:i" }}, salida {{ u.hora_salida|time:"H:i" }}</span>
+          <span class="est {% if u.unidad_activa %}ok{% else %}warn{% endif %}">{{ u.unidad_activa|yesno:"Activa,En pausa" }}</span></div>
+        <div class="fila-btn">
+          <a class="btn b-line b-pill" href="{% url 'fichas:unidad_editar' lugar.pk u.pk %}"><span data-i="edit"></span>Editar</a>
+          <form method="post" action="{% url 'fichas:unidad_activar' lugar.pk u.pk %}">{% csrf_token %}<button type="submit" class="btn b-ghost">{% if u.unidad_activa %}Pausar{% else %}Activar{% endif %}</button></form>
+        </div>
+      </li>
+    {% empty %}<li class="vacio-it">Todavía no agregas cabañas ni espacios.</li>{% endfor %}
+    </ul>
+  </section>
+  <a class="btn b-solid b-big pbtn" href="{% url 'fichas:actividades' lugar.pk %}" style="width:max-content;margin-top:16px">Seguir al paso 3</a>
+</div>
+{% endblock %}

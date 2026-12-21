@@ -1,0 +1,24 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Política de cancelación{% endblock %}
+{% block ruta %}Listas de la página › <a href="{% url 'panel:politicas' %}" style="color:inherit">Políticas de cancelación</a> › {% if politica %}{{ politica }}{% else %}Nueva{% endif %}{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>{% if politica %}{{ politica }}{% else %}Crear una política{% endif %}</h1></div><div class="acts"><a class="btn sec" href="{% url 'panel:politicas' %}"><svg class="ico"><use href="#i-left"/></svg>Volver</a></div></div>
+<section class="card" style="max-width:760px"><div class="bd">
+<form method="post" class="form">{% csrf_token %}
+  {% if usada %}
+    <p class="note warn"><svg class="ico"><use href="#i-alert"/></svg><span>Esta política ya se usó en reservas, así que sus tramos no cambian (regla 25). Solo puedes activarla o desactivarla.</span></p>
+    <ul class="tl">{% for t in politica.tramos.all %}<li><span class="d">{{ t.porcentaje_devolucion }} %</span><span>{{ t|texto_tramo }}</span><span></span></li>{% endfor %}</ul>
+    <label class="chk"><input type="checkbox" name="politica_activa" {% if politica.politica_activa %}checked{% endif %}><span>Activa (las pymes la pueden elegir)</span></label>
+  {% else %}
+    {% include "includes/formulario_panel.html" with formulario=form %}
+    <h3 class="sec-h">Tramos</h3>
+    <p class="sub" style="margin:0">De mayor a menor anticipación. El de 0 días dice cuánto se devuelve con menos tiempo.</p>
+    {{ tramos.management_form }}
+    {% for t in tramos %}<div class="f2">{% include "includes/formulario_panel.html" with formulario=t %}</div>{% endfor %}
+    <p class="sub" style="margin:0">¿Necesitas otro tramo? Guarda y vuelve a editar: aparece uno más vacío.</p>
+  {% endif %}
+  <div><button type="submit" class="btn pri">Guardar</button></div>
+</form>
+</div></section>
+{% endblock %}

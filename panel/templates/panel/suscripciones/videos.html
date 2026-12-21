@@ -1,0 +1,28 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Videos del mes{% endblock %}
+{% block ruta %}Pymes › Videos del mes{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Videos del mes · {{ mes|date:"F \d\e Y"|capfirst }}</h1>
+  <p>El plan Impulso BioTour incluye videos que BioTour graba y publica para la pyme cada mes. Aquí ves a quién le falta su video. Cuando lo publiques, toca "Registrar video" en su fila y la pyme sale de la lista.</p></div></div>
+
+<section class="card"><div class="hd"><h2>Les falta su video este mes ({{ pendientes|length }})</h2></div><div class="bd" style="display:grid;gap:10px">
+  {% for fila in pendientes %}
+  <div class="okbox">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><b>{{ fila.pyme.nombre_emprendimiento }}</b><span class="sub">{{ fila.pyme.plan_suscripcion_vigente.nombre_comercial_plan }} · lleva {{ fila.hechos }} de {{ fila.incluidos }}</span></div>
+      <button type="button" class="btn pri" data-abre="video{{ fila.pyme.pk }}"><svg class="ico"><use href="#i-plus"/></svg>Registrar video</button>
+    </div>
+    <form method="post" class="form" id="video{{ fila.pyme.pk }}" hidden>{% csrf_token %}
+      <input type="hidden" name="emprendedor" value="{{ fila.pyme.pk }}">
+      <div class="f2">{% include "includes/formulario_panel.html" with formulario=fila.formulario %}</div>
+      <div class="acts-f"><button type="submit" class="btn pri">Guardar</button><button type="button" class="btn sec" data-cierra="video{{ fila.pyme.pk }}">Cancelar</button></div>
+    </form>
+  </div>
+  {% empty %}<div class="empty"><b>Ninguna. Todas tienen sus videos del mes.</b></div>{% endfor %}
+</div></section>
+
+<section class="card"><div class="hd"><h2>Últimos videos registrados</h2></div><div class="bd">
+  <ul class="tl">{% for video in videos %}<li><span class="d">{{ video.fecha_mes_video|date:"F Y"|capfirst }}</span><span>{{ video.titulo_video_producido }}<span class="sub">{{ video.emprendedor }}{% if video.redes_publicacion_video %} · {{ video.redes_publicacion_video }}{% endif %}</span></span><span>{% if video.enlace_video_producido %}<a class="lk" href="{{ video.enlace_video_producido }}" target="_blank" rel="noopener">Ver</a>{% endif %}</span></li>{% empty %}<li><span></span><span>Todavía no hay videos.</span><span></span></li>{% endfor %}</ul>
+</div></section>
+{% endblock %}

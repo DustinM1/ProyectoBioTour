@@ -1,0 +1,43 @@
+{% extends "panel/base_panel.html" %}
+{% block titulo %}Evaluaciones{% endblock %}
+{% block ruta %}Contenido del portal › Evaluaciones{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Evaluaciones por revisar</h1><p>Las evaluaciones y las respuestas de las pymes se publican solo después de revisarlas. Para no publicar una, escribe el motivo.</p></div></div>
+
+<section class="card"><div class="hd"><h2>Evaluaciones nuevas ({{ evaluaciones|length }})</h2></div><div class="bd" style="display:grid;gap:12px">
+  {% for e in evaluaciones %}
+  <article class="okbox">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>{{ e.reserva.lugar }}</b><span class="st {% if e.estrellas_generales >= 4 %}ok{% elif e.estrellas_generales >= 3 %}warn{% else %}bad{% endif %}">{{ e.estrellas_generales }} de 5 estrellas</span></div>
+    <span class="sub">{{ e.get_tipo_evaluacion_display }} · {{ e.fecha_hora_evaluacion|date:"d-m-Y H:i" }}</span>
+    {% if e.texto_evaluacion %}<p style="margin:0">{{ e.texto_evaluacion }}</p>{% else %}<p style="margin:0;color:var(--muted)">(sin texto)</p>{% endif %}
+    {% if e.calificaciones.all %}<p class="sub" style="margin:0">{% for c in e.calificaciones.all %}{{ c.criterio_evaluacion }}: {{ c.estrellas_criterio }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+    <form method="post" action="{% url 'panel:revisar_evaluacion' e.pk %}" class="form">{% csrf_token %}
+      <div class="f"><label for="m{{ e.pk }}">Motivo (solo si no la publicas)</label><input id="m{{ e.pk }}" name="motivo" type="text"></div>
+      <div class="acts-f"><button type="submit" name="accion" value="publicar" class="btn pri"><svg class="ico"><use href="#i-check"/></svg>Publicar</button><button type="submit" name="accion" value="no_publicar" class="btn dan-ghost">No publicar</button></div>
+    </form>
+  </article>
+  {% empty %}<div class="empty"><b>No hay evaluaciones por revisar</b></div>{% endfor %}
+</div></section>
+
+<section class="card"><div class="hd"><h2>Respuestas de las pymes ({{ respuestas|length }})</h2></div><div class="bd" style="display:grid;gap:12px">
+  {% for e in respuestas %}
+  <article class="okbox">
+    <b>{{ e.reserva.lugar }} responde</b>
+    <p class="sub" style="margin:0">A la evaluación: {{ e.texto_evaluacion|default:"(sin texto)" }} ({{ e.estrellas_generales }} de 5)</p>
+    <p style="margin:0">{{ e.respuesta_emprendedor }}</p>
+    <form method="post" action="{% url 'panel:revisar_respuesta' e.pk %}" class="form">{% csrf_token %}
+      <div class="f"><label for="r{{ e.pk }}">Motivo (solo si no la publicas)</label><input id="r{{ e.pk }}" name="motivo" type="text"></div>
+      <div class="acts-f"><button type="submit" name="accion" value="publicar" class="btn pri"><svg class="ico"><use href="#i-check"/></svg>Publicar</button><button type="submit" name="accion" value="no_publicar" class="btn dan-ghost">No publicar</button></div>
+    </form>
+  </article>
+  {% empty %}<div class="empty"><b>No hay respuestas por revisar</b></div>{% endfor %}
+</div></section>
+
+{% if recientes %}
+<section class="card"><div class="hd"><h2>Revisadas hace poco</h2></div>
+<div class="tw" style="border:0;border-radius:0"><table class="t">
+  <thead><tr><th>Lugar</th><th>Estrellas</th><th>Estado</th><th>Revisada</th></tr></thead>
+  <tbody>{% for e in recientes %}<tr><td class="first" data-l="Lugar">{{ e.reserva.lugar }}</td><td data-l="Estrellas">{{ e.estrellas_generales }}</td><td data-l="Estado"><span class="st {% if e.estado_evaluacion == 'publicada' %}ok{% else %}bad{% endif %}">{{ e.get_estado_evaluacion_display }}</span></td><td data-l="Revisada">{{ e.fecha_hora_revision_evaluacion|date:"d-m-Y H:i"|default:"-" }}</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,325 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioTour - Acceso y Registro de Viajeros</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    <style>
+        .topbar-solid {
+            background: linear-gradient(135deg, #26332c 0%, #3e4f29 100%);
+            padding: 18px 48px;
+        }
+
+        .auth-wrapper {
+            max-width: 580px;
+            margin: 42px auto 64px auto;
+            padding: 0 24px;
+        }
+
+        .bt-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            border-radius: 22px;
+            padding: 32px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        .page-badge {
+            display: inline-block;
+            background-color: var(--bg-cream);
+            color: var(--green-primary);
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 5px 14px;
+            border-radius: 50px;
+            margin-bottom: 10px;
+        }
+
+        .bt-card h1 {
+            font-family: var(--font-serif);
+            font-size: 1.9rem;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+        }
+
+        .bt-subtitle {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin-bottom: 22px;
+            line-height: 1.45;
+        }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: var(--bg-main);
+            padding: 6px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+        }
+
+        .auth-tab {
+            border: none;
+            background: transparent;
+            padding: 11px 12px;
+            border-radius: 10px;
+            font-family: var(--font-sans);
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .auth-tab.active {
+            background: var(--green-primary);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(79, 99, 54, 0.22);
+        }
+
+        .auth-panel {
+            display: none;
+        }
+
+        .auth-panel.active {
+            display: block;
+        }
+
+        .bt-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .bt-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .bt-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .bt-field label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .bt-field input {
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            color: var(--text-dark);
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 11px 14px;
+            outline: none;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .bt-field input:focus {
+            border-color: var(--green-primary);
+            background-color: #ffffff;
+        }
+
+        .bt-info-banner {
+            background: #eef3e8;
+            border: 1px solid #d5e2c6;
+            color: var(--green-hover);
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bt-error-banner {
+            background: #fdecea;
+            border: 1px solid #d93025;
+            color: #8c1d18;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .btn-submit-full {
+            width: 100%;
+            border: none;
+            cursor: pointer;
+            padding: 13px 20px;
+            font-size: 0.95rem;
+            margin-top: 6px;
+            justify-content: center;
+        }
+
+        .auth-footer-note {
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: 14px;
+        }
+
+        .auth-footer-note a {
+            color: var(--green-primary);
+            font-weight: 700;
+        }
+
+        @media (max-width: 640px) {
+            .topbar-solid { padding: 16px 20px; }
+            .bt-grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar-solid">
+        <nav class="navbar" aria-label="Navegación principal">
+            <a href="{% url 'index' %}" class="logo-container" aria-label="Volver al inicio de BioTour">
+                <div class="logo-main">BI<i class="fa-solid fa-mountain-sun logo-icon" aria-hidden="true"></i><br>TOUR</div>
+                <span class="logo-sub">Discover • Travel • Experience</span>
+            </a>
+
+            <div class="nav-actions">
+                <a href="{% url 'index' %}" class="btn-pill-light">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al inicio
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="auth-wrapper">
+        <section class="bt-card">
+            <span class="page-badge">Cuenta Viajero • Acceso a Reservas</span>
+            <h1>Bienvenido a BioTour</h1>
+            <p class="bt-subtitle">Crea tu cuenta de viajero o inicia sesión para acceder al formulario de reservas y gestionar tus viajes.</p>
+
+            <!-- Mensaje de error (validación o bloqueo tras 3 intentos fallidos) -->
+            {% if error_acceso %}
+            <div class="bt-error-banner" role="alert">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <span>{{ error_acceso }}</span>
+            </div>
+            {% endif %}
+
+            <!-- Selector Registro / Inicio de sesión -->
+            <div class="auth-tabs" role="tablist">
+                <button type="button" class="auth-tab {% if tab_activa != 'login' %}active{% endif %}" data-target="panel-registro" role="tab">
+                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Registrarse
+                </button>
+                <button type="button" class="auth-tab {% if tab_activa == 'login' %}active{% endif %}" data-target="panel-login" role="tab">
+                    <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Iniciar sesión
+                </button>
+            </div>
+
+            <!-- PANEL 1: REGISTRO DE VIAJERO -->
+            <div class="auth-panel {% if tab_activa != 'login' %}active{% endif %}" id="panel-registro" role="tabpanel">
+                <form method="POST" action="{% url 'viajero_acceso' %}" class="bt-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="registro">
+
+                    <div class="bt-info-banner">
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        <span>Se crea tu cuenta en la tabla <strong>Usuario</strong> con rol <strong>Viajero</strong> y te lleva directo a reservar.</span>
+                    </div>
+
+                    <div class="bt-field">
+                        <label for="reg_nombre">Nombre</label>
+                        <input type="text" id="reg_nombre" name="nombre" placeholder="Ej. Camila" required>
+                    </div>
+
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label for="reg_ap_paterno">Apellido paterno</label>
+                            <input type="text" id="reg_ap_paterno" name="apellido_paterno" placeholder="Ej. Rojas" required>
+                        </div>
+                        <div class="bt-field">
+                            <label for="reg_ap_materno">Apellido materno (opcional)</label>
+                            <input type="text" id="reg_ap_materno" name="apellido_materno" placeholder="Ej. Soto">
+                        </div>
+                    </div>
+
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label for="reg_correo">Correo electrónico</label>
+                            <input type="email" id="reg_correo" name="correo" placeholder="camila@correo.cl" required>
+                        </div>
+                        <div class="bt-field">
+                            <label for="reg_telefono">Teléfono</label>
+                            <input type="tel" id="reg_telefono" name="telefono" placeholder="+56 9 1234 5678" required>
+                        </div>
+                    </div>
+
+                    <div class="bt-field">
+                        <label for="reg_password">Contraseña</label>
+                        <input type="password" id="reg_password" name="password" placeholder="Mínimo 8 caracteres" minlength="8" required>
+                    </div>
+
+                    <button type="submit" class="btn-green-action btn-submit-full">
+                        Crear cuenta y pasar a reservar <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- PANEL 2: INICIAR SESIÓN -->
+            <div class="auth-panel {% if tab_activa == 'login' %}active{% endif %}" id="panel-login" role="tabpanel">
+                <form method="POST" action="{% url 'viajero_acceso' %}" class="bt-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="login">
+
+                    <div class="bt-field">
+                        <label for="login_correo">Correo electrónico</label>
+                        <input type="email" id="login_correo" name="correo" placeholder="tu@correo.cl" required>
+                    </div>
+
+                    <div class="bt-field">
+                        <label for="login_password">Contraseña</label>
+                        <input type="password" id="login_password" name="password" placeholder="Tu contraseña" required>
+                    </div>
+
+                    <button type="submit" class="btn-green-action btn-submit-full">
+                        Ingresar e ir a reservas <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </div>
+
+            <p class="auth-footer-note">
+                ¿Tienes un alojamiento o actividad? <a href="{% url 'emprendedor_registro' %}">Postula como emprendedor</a>
+            </p>
+        </section>
+    </main>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const tabs = document.querySelectorAll('.auth-tab');
+        const panels = document.querySelectorAll('.auth-panel');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                panels.forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.target).classList.add('active');
+            });
+        });
+    });
+    </script>
+</body>
+</html>

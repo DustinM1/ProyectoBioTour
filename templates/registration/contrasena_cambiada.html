@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Contraseña cambiada{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <div class="box" style="max-width:560px;margin:0 auto">
+    <h1>Tu contraseña quedó cambiada</h1>
+    <p style="margin:0">La próxima vez que ingreses, usa la contraseña nueva.</p>
+    <a class="btn b-solid pbtn" href="{% url 'cuentas:mi_perfil' %}" style="width:max-content">Volver a mi perfil</a>
+  </div>
+</div>
+{% endblock %}

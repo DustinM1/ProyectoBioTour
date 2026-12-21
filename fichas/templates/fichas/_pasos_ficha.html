@@ -1,0 +1,16 @@
+{% if lugar %}
+<div class="ficha-cab">
+  <div><h1>{{ lugar.nombre_lugar }}</h1>
+    <p class="bajada"><span class="est {% if lugar.estado_lugar == 'publicado' %}ok{% elif lugar.estado_lugar == 'borrador' or lugar.estado_lugar == 'pausado_por_pyme' %}warn{% else %}bad{% endif %}">{{ lugar.get_estado_lugar_display }}</span>
+    {% if lugar.reservas_habilitadas %}<span class="est ok">Recibe reservas</span>{% else %}<span class="est">No recibe reservas por la página</span>{% endif %}</p></div>
+  <div class="fila-btn">
+    <a class="btn b-line b-pill" href="{% url 'fichas:fotos' lugar.pk %}"><span data-i="upload"></span>Fotos ({{ lugar.fotos.count }})</a>
+    {% if lugar.estado_lugar == 'publicado' %}<a class="btn b-line b-pill" href="{% url 'portal:ficha_lugar' lugar.pk %}" target="_blank" rel="noopener"><span data-i="eye"></span>Ver como viajero</a>{% endif %}
+  </div>
+</div>
+<ol class="pasos-ficha" aria-label="Pasos de la ficha">
+  {% for p in pasos %}
+  <li class="{% if p.n == paso_actual %}on{% elif p.listo %}ok{% endif %}"><a href="{% url p.url lugar.pk %}" {% if p.n == paso_actual %}aria-current="step"{% endif %}><b>{% if p.listo and p.n != paso_actual %}✓{% else %}{{ p.n }}{% endif %}</b><span>{{ p.nombre }}</span></a></li>
+  {% endfor %}
+</ol>
+{% endif %}

@@ -1,0 +1,11 @@
+{% load biotour %}{% comment %}
+Tarjeta de lugar del diseño del equipo (variante "e" de destacados). Foto real si la pyme subió fotos;
+si no, el dibujo de paisaje del diseño. Precio "desde" calculado con sus unidades o actividades.
+{% endcomment %}<a class="c-dk" href="{% url 'portal:ficha_lugar' lugar.id_lugar %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}" data-ty="{{ lugar.tipo_tarjeta|default:'aloj' }}">
+  {% with foto=lugar.fotos.all|first %}<div class="ph{% if foto %} con-foto{% endif %}">{% if foto %}<i class="foto" aria-hidden="true" style="background-image:url('{{ foto.archivo_foto.url }}')"></i>{% endif %}<span>{{ lugar.nombre_lugar }}</span></div>{% endwith %}
+  {% if not lugar.reservas_habilitadas %}<span class="badge o">Solo publicidad · Contacto directo</span>{% elif lugar.campana %}<span class="badge o">{{ lugar.campana.etiqueta }} · {{ lugar.campana.nombre_campana }}</span>{% endif %}
+  <div class="bd"><b>{{ lugar.nombre_lugar }}</b>
+    <small>{{ lugar.comuna }}{% if lugar.sector_lugar %} · {{ lugar.sector_lugar }}{% endif %}{% if lugar.precio_desde %} · desde {{ lugar.precio_desde|pesos }} {{ lugar.unidad_precio }}{% endif %}</small>
+    <span class="rt">{% if lugar.total_evaluaciones %}<span class="st-i" aria-hidden="true">★</span>{{ lugar.promedio_biotour|nota }} · <span class="cat">{{ lugar.promedio_biotour|rango_calificacion }}</span> <small>({{ lugar.total_evaluaciones }} evaluaciones)</small>{% elif lugar.reservas_habilitadas %}<span class="nuevo">Nuevo en BioTour</span><small>Sin evaluaciones todavía</small>{% else %}<small>Se contacta directo con el lugar</small>{% endif %}</span>
+    <span class="vm">Ver más <i>+</i></span></div>
+</a>

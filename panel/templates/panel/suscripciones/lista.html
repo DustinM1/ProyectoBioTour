@@ -1,0 +1,27 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Suscripciones{% endblock %}
+{% block ruta %}Pymes › Suscripciones de las pymes{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Suscripciones de las pymes</h1><p>La cotización de BioTour a tu Medida se guarda en los datos comerciales de cada pyme.</p></div></div>
+<div class="tw"><table class="t">
+  <thead><tr><th>Pyme</th><th>Plan de hoy</th><th>Pagado hasta</th><th>Gracia</th><th>Descenso programado</th><th class="num">Cuotas pendientes</th><th class="num">En revisión</th><th>Cotización</th><th class="go"><span class="sr">Abrir</span></th></tr></thead>
+  <tbody>
+  {% for fila in filas %}
+  <tr class="row">
+    <td class="first" data-l="Pyme"><b>{{ fila.pyme.nombre_emprendimiento }}</b></td>
+    <td data-l="Plan de hoy">{{ fila.pyme.plan_efectivo }}</td>
+    <td data-l="Pagado hasta">{{ fila.pyme.fecha_hora_fin_ciclo_plan|date:"d-m-Y"|default:"-" }}</td>
+    <td data-l="Gracia">{% if fila.pyme.en_gracia %}<span class="st warn">En gracia</span>{% else %}-{% endif %}</td>
+    <td data-l="Descenso programado">{{ fila.pyme.plan_suscripcion_siguiente.nombre_comercial_plan|default:"-" }}</td>
+    <td class="num" data-l="Cuotas pendientes">{{ fila.pendientes }}</td>
+    <td class="num" data-l="En revisión">{{ fila.en_revision }}</td>
+    <td data-l="Cotización">{% if fila.pyme.solicita_cotizacion_plan %}Pidió cotizar{% if fila.pyme.precio_plan_acordado_pesos %} · {{ fila.pyme.precio_plan_acordado_pesos|pesos }}{% endif %}{% else %}-{% endif %}</td>
+    <td class="go"><a class="btn pri sm" href="{% url 'panel:detalle_postulacion' fila.pyme.pk %}" aria-label="Ver {{ fila.pyme.nombre_emprendimiento }}">Ver<svg class="ico"><use href="#i-right"/></svg></a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="9"><div class="empty"><b>No hay pymes aprobadas</b></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

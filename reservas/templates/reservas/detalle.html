@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Reserva {{ reserva.codigo_reserva }}{% endblock %}
+{% block contenido %}
+{% comment %}
+Detalle de una reserva. Lo ven el viajero y la pyme dueña del lugar (nunca la administradora, regla 34).
+La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
+{% endcomment %}
+<div class="wrap sec pag">
+  <a class="crumb no-print" href="{% if rol == 'pyme' %}{% url 'fichas:reservas_recibidas' %}{% else %}{% url 'reservas:mis_reservas' %}{% endif %}"><span data-i="arrow"></span>{% if rol == 'pyme' %}Volver a reservas recibidas{% else %}Volver a mis reservas{% endif %}</a>
+  <h1>Reserva {{ reserva.codigo_reserva }}</h1>
+  <p class="bajada"><span class="est {{ reserva.estado_reserva|clase_estado }}">{{ reserva.get_estado_reserva_display }}</span></p>
+
+  <div class="pag-g">
+    <div style="display:grid;gap:20px;min-width:0">
+
+      {# ---------- Lo que tiene que hacer ahora el viajero ---------- #}
+      {% if rol == 'viajero' and reserva.estado_reserva == 'esperando_pago' %}
+      <section class="box paso-ahora no-print">
+        <h2>Ahora, haz la transferencia</h2>
+        <p style="margin:0">Transfiere <strong>{{ reserva.precio_total_pesos|pesos }}</strong> a esta cuenta y sube el comprobante antes del <strong>{{ reserva.plazo_subir_comprobante|date:"l j \d\e F, H:i" }}</strong>.</p>
+        <dl class="kv2 banco">
+          <div><dt>Banco</dt><dd>{{ lugar.banco_cuenta }}</dd></div>
+          <div><dt>Tipo de cuenta</dt><dd>{{ lugar.tipo_cuenta_bancaria }}</dd></div>
+          <div><dt>Número</dt><dd>{{ lugar.numero_cuenta_bancaria }}</dd></div>
+          <div><dt>Titular</dt><dd>{{ lugar.titular_cuenta_bancaria }}</dd></div>
+          <div><dt>RUT</dt><dd>{{ lugar.rut_titular_cuenta }}</dd></div>
+          <div><dt>Mensaje de la transferencia</dt><dd>{{ reserva.codigo_reserva }}</dd></div>
+        </dl>
+        <form method="post" action="{% url 'reservas:comprobante' reserva.codigo_reserva %}" enctype="multipart/form-data" style="display:grid;gap:12px" novalidate>{% csrf_token %}
+          {% include "includes/campo.html" with campo=form_comprobante.comprobante %}
+          <button type="submit" class="btn b-solid b-big pbtn" style="width:max-content"><span data-i="upload"></span>Subir el comprobante</button>
+        </form>
+      </section>
+      {% endif %}
+
+      {% if rol == 'viajero' and puede_evaluar %}
+      <section class="box paso-ahora no-print">
+        <h2>¿Cómo te fue en {{ lugar.nombre_lugar }}?</h2>
+        <p style="margin:0">Tu opinión ayuda a otros viajeros y al lugar.</p>
+        <a class="btn b-solid pbtn" href="{% url 'reservas:evaluar' reserva.codigo_reserva %}" style="width:max-content">Evaluar mi visita</a>
+      </section>
+      {% endif %}
+
+      {# ---------- Acciones de la pyme (Integrante 4) ---------- #}
+      {% if rol == 'pyme' %}
+      {% if puede_aceptar %}
+      <section class="box paso-ahora no-print">
+        <h2>El viajero subió el comprobante</h2>
+        <p style="margin:0">Revisa que la transferencia de <strong>{{ reserva.precio_total_pesos|pesos }}</strong> llegó a tu cuenta y acepta la reserva.</p>
+        {% if reserva.archivo_comprobante_transferencia %}<a class="lnk" href="{{ reserva.archivo_comprobante_transferencia.url }}" target="_blank" rel="noopener">Ver el comprobante</a>{% endif %}
+        <form method="post" action="{% url 'fichas:aceptar_reserva' reserva.codigo_reserva %}">{% csrf_token %}
+          <button type="submit" class="btn b-solid b-big pbtn"><span data-i="check"></span>Aceptar la reserva</button>
+        </form>
+      </section>
+      {% endif %}
+      {% if puede_devolver %}
+      <section class="box paso-ahora no-print">
+        <h2>Devuelve {{ reserva.monto_devolucion_pesos|pesos }} al viajero</h2>
+        <p style="margin:0">Cuando hagas la transferencia, sube aquí el comprobante. El viajero recibe un aviso.</p>
+        <form method="post" action="{% url 'fichas:registrar_devolucion' reserva.codigo_reserva %}" enctype="multipart/form-data" style="display:grid;gap:12px" novalidate>{% csrf_token %}
+          {% include "includes/campo.html" with campo=form_devolucion.comprobante %}
+          <button type="submit" class="btn b-solid pbtn" style="width:max-content">Registrar la devolución</button>
+        </form>
+      </section>
+      {% endif %}
+      {% if puede_evaluar_viajero %}
+      <section class="box no-print">
+        <h2>Evalúa al viajero (opcional)</h2>
+        <p style="margin:0;color:var(--muted)">Solo lo ve BioTour.</p>
+        <form method="post" action="{% url 'fichas:evaluar_viajero' reserva.codigo_reserva %}" style="display:grid;gap:12px" novalidate>{% csrf_token %}
+          {% for campo in form_evaluar_viajero %}{% include "includes/campo.html" with campo=campo %}{% endfor %}
+          <button type="submit" class="btn b-line" style="width:max-content">Guardar evaluación</button>
+        </form>
+      </section>
+      {% endif %}
+      {% endif %}
+
+      {# ---------- Voucher (se imprime) ---------- #}
+      <section class="box voucher{% if reserva.estado_reserva == 'cancelada' %} anulado{% endif %}" id="voucher">
+        <div class="voucher-cab">
+          <span class="logo" style="color:var(--tacc)"><span class="m" data-i="mount"></span>BioTour</span>
+          <span>{% if reserva.estado_reserva == 'aceptada' %}Voucher{% elif reserva.estado_reserva == 'pendiente_confirmacion' %}Pago recibido, pendiente de confirmación de la pyme{% elif reserva.estado_reserva == 'cancelada' %}Reserva cancelada{% else %}Reserva {{ reserva.get_estado_reserva_display|lower }}{% endif %}</span>
+        </div>
+        <p class="voucher-cod">{{ reserva.codigo_reserva }}</p>
+        <dl class="kv2">
+          <div><dt>Lugar</dt><dd>{{ lugar.nombre_lugar }} · {{ lugar.comuna }}</dd></div>
+          <div><dt>Qué</dt><dd>{{ reserva.modalidad }}</dd></div>
+          {% if reserva.es_de_unidad %}
+          <div><dt>Llegada</dt><dd>{{ reserva.fecha_llegada|date:"l j \d\e F \d\e Y" }}, desde las {{ reserva.hora_ingreso_reserva|time:"H:i" }}</dd></div>
+          <div><dt>Salida</dt><dd>{{ reserva.fecha_salida|date:"l j \d\e F \d\e Y" }}, hasta las {{ reserva.hora_salida_reserva|time:"H:i" }}</dd></div>
+          {% else %}
+          <div><dt>Día</dt><dd>{{ reserva.fecha_actividad|date:"l j \d\e F \d\e Y" }}</dd></div>
+          <div><dt>Horario</dt><dd>De {{ reserva.hora_inicio_actividad|time:"H:i" }} a {{ reserva.hora_fin_actividad|time:"H:i" }}</dd></div>
+          {% endif %}
+          <div><dt>Personas</dt><dd>{{ reserva.cantidad_adultos }} adulto{{ reserva.cantidad_adultos|pluralize }}{% if reserva.cantidad_ninos %} y {{ reserva.cantidad_ninos }} niño{{ reserva.cantidad_ninos|pluralize }}{% endif %}</dd></div>
+          <div><dt>A nombre de</dt><dd>{{ reserva.viajero.nombre_completo }}</dd></div>
+          {% if rol == 'pyme' or reserva.estado_reserva == 'aceptada' %}<div><dt>Teléfono del viajero</dt><dd>{{ reserva.viajero.telefono_viajero|default:"-" }}</dd></div>{% endif %}
+          {% if reserva.estado_reserva == 'aceptada' %}
+          <div><dt>Dirección</dt><dd>{{ lugar.direccion_lugar|default:"-" }}{% if lugar.sector_lugar %} · {{ lugar.sector_lugar }}{% endif %}</dd></div>
+          <div><dt>Contacto del lugar</dt><dd>{{ lugar.telefono_lugar|default:lugar.whatsapp_lugar|default:"-" }}</dd></div>
+          {% endif %}
+        </dl>
+        <table class="cuenta-t">
+          <tr><td>{{ reserva.modalidad }}</td><td>{{ precio_base|pesos }}</td></tr>
+          {% for a in adicionales %}<tr class="sub"><td>{{ a.servicio_complementario.nombre_servicio_complementario }}</td><td>{{ a.subtotal_pesos|pesos }}</td></tr>{% endfor %}
+          {% if reserva.descuento_aplicado_pesos %}<tr class="desc"><td>Descuento{% if reserva.campana_descuento %} {{ reserva.campana_descuento }}{% elif reserva.cupon %} (cupón {{ reserva.cupon }}){% endif %}</td><td>−{{ reserva.descuento_aplicado_pesos|pesos }}</td></tr>{% endif %}
+          <tr class="fila-total"><td>{% if reserva.estado_reserva == 'esperando_pago' %}Total a pagar{% else %}Total pagado{% endif %}</td><td>{{ reserva.precio_total_pesos|pesos }}</td></tr>
+          {% if reserva.estado_reserva == 'cancelada' %}<tr class="desc"><td>Devolución ({{ reserva.porcentaje_devolucion_aplicado|default:0 }} %){% if reserva.fecha_hora_devolucion %} · devuelta el {{ reserva.fecha_hora_devolucion|date:"j-m-Y" }}{% endif %}</td><td>{{ reserva.monto_devolucion_pesos|default:0|pesos }}</td></tr>{% endif %}
+        </table>
+        {% if reserva.estado_reserva == 'cancelada' and reserva.motivo_cancelacion %}<p style="margin:0"><strong>Motivo de la cancelación:</strong> {{ reserva.motivo_cancelacion }}</p>{% endif %}
+        <p class="voucher-pie">Política de cancelación: {{ reserva.politica_cancelacion_al_reservar|default:"-" }}. Este voucher no es un documento tributario. La boleta o factura la emite el prestador.</p>
+      </section>
+
+      <div class="fila-btn no-print">
+        <button type="button" class="btn b-line" onclick="window.print()"><span data-i="copy"></span>Imprimir</button>
+        {% if puede_cancelar %}
+          {% if rol == 'viajero' %}<a class="btn b-line b-peligro" href="{% url 'reservas:cancelar' reserva.codigo_reserva %}">Cancelar mi reserva</a>
+          {% else %}<button type="button" class="btn b-line b-peligro" data-abrir="cancelarPyme">Cancelar esta reserva</button>{% endif %}
+        {% endif %}
+        {% if rol == 'pyme' and puede_no_se_presento %}<button type="button" class="btn b-line" data-abrir="noVino">El viajero no llegó</button>{% endif %}
+      </div>
+
+      {% if rol == 'pyme' and puede_cancelar %}
+      <form method="post" action="{% url 'fichas:cancelar_reserva' reserva.codigo_reserva %}" class="box no-print" id="cancelarPyme" hidden data-confirmar="¿Seguro que quieres cancelar esta reserva? El viajero recibe el 100 % de vuelta." novalidate>{% csrf_token %}
+        <h2>Cancelar la reserva</h2>
+        <p style="margin:0">Si cancelas tú, al viajero se le devuelve el 100 %{% if reserva.estado_reserva != 'esperando_pago' %} ({{ reserva.precio_total_pesos|pesos }}){% endif %}.</p>
+        {% include "includes/campo.html" with campo=form_motivo.motivo %}
+        <button type="submit" class="btn b-solid b-peligro" style="width:max-content">Cancelar la reserva</button>
+      </form>
+      {% endif %}
+      {% if rol == 'pyme' and puede_no_se_presento %}
+      <form method="post" action="{% url 'fichas:no_se_presento' reserva.codigo_reserva %}" class="box no-print" id="noVino" hidden data-confirmar="¿Confirmas que el viajero no llegó?" novalidate>{% csrf_token %}
+        <h2>El viajero no llegó</h2>
+        <p style="margin:0">La reserva queda como "No se presentó" y no hay devolución.</p>
+        {% include "includes/campo.html" with campo=form_motivo.motivo %}
+        <button type="submit" class="btn b-solid" style="width:max-content">Confirmar</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <aside style="display:grid;gap:20px;min-width:0" class="no-print">
+      <section class="box">
+        <h2>Historia de la reserva</h2>
+        <ul class="linea">
+          <li><b>Reservada</b><span>{{ reserva.fecha_hora_solicitud_reserva|date:"j-m-Y H:i" }}</span></li>
+          {% if reserva.fecha_hora_subida_comprobante %}<li><b>Comprobante subido</b><span>{{ reserva.fecha_hora_subida_comprobante|date:"j-m-Y H:i" }}</span></li>{% endif %}
+          {% if reserva.fecha_hora_respuesta_pyme %}<li><b>Aceptada por el lugar</b><span>{{ reserva.fecha_hora_respuesta_pyme|date:"j-m-Y H:i" }}</span></li>{% endif %}
+          {% if reserva.fecha_hora_solicitud_cancelacion %}<li><b>Cancelada{% if reserva.cancelada_por %} por {{ reserva.get_cancelada_por_display|lower }}{% endif %}</b><span>{{ reserva.fecha_hora_solicitud_cancelacion|date:"j-m-Y H:i" }}</span></li>{% endif %}
+          {% if reserva.fecha_hora_devolucion %}<li><b>Devolución registrada</b><span>{{ reserva.fecha_hora_devolucion|date:"j-m-Y H:i" }}</span></li>{% endif %}
+        </ul>
+      </section>
+      {% if reserva.politica_cancelacion_al_reservar %}
+      <section class="box">
+        <h2>Si necesitas cancelar</h2>
+        <p style="margin:0;color:var(--muted)">Política {{ reserva.politica_cancelacion_al_reservar }}, la que regía al reservar.</p>
+        <div class="pol-t">{% for t in reserva.politica_cancelacion_al_reservar.tramos.all %}<div class="pol-r"><div class="top"><b>{{ t|texto_tramo }}</b><span>{{ t.porcentaje_devolucion }} %</span></div><div class="bar"><i {% if t.porcentaje_devolucion > 0 and t.porcentaje_devolucion < 100 %}class="m" {% endif %}style="width:{{ t.porcentaje_devolucion }}%"></i></div></div>{% endfor %}</div>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

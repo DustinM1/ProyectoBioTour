@@ -1,0 +1,66 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}{{ lugar.nombre_lugar }}{% endblock %}
+{% block ruta %}<a href="{% url 'panel:lugares' %}" style="color:inherit">Lugares</a> › {{ lugar.nombre_lugar }}{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>{{ lugar.nombre_lugar }}</h1>
+  <p><span class="st {% if lugar.estado_lugar == 'publicado' %}ok{% elif lugar.estado_lugar == 'borrador' or lugar.estado_lugar == 'pausado_por_pyme' %}warn{% else %}bad{% endif %}">{{ lugar.get_estado_lugar_display }}</span> · {{ lugar.emprendedor.nombre_emprendimiento }} · {{ lugar.comuna }}</p></div>
+  <div class="acts">{% if lugar.estado_lugar == 'publicado' %}<a class="btn sec" href="{% url 'portal:ficha_lugar' lugar.pk %}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext"/></svg>Ver la ficha</a>{% endif %}
+  <a class="btn sec" href="{% url 'panel:detalle_postulacion' lugar.emprendedor.pk %}">Ver la pyme</a></div></div>
+
+<div class="grid2">
+<div style="display:grid;gap:14px;min-width:0">
+  <section class="card"><div class="hd"><h2>Datos</h2></div><div class="bd"><dl class="kv">
+    <div><dt>Recibe reservas</dt><dd>{{ lugar.reservas_habilitadas|yesno:"Sí,No (solo publicidad)" }}</dd></div>
+    <div><dt>Política de cancelación</dt><dd>{{ lugar.politica_cancelacion|default:"-" }}</dd></div>
+    <div><dt>Calificación BioTour</dt><dd>{% if total_evaluaciones %}{{ promedio|nota }} ({{ total_evaluaciones }} evaluaciones){% else %}Sin evaluaciones{% endif %}</dd></div>
+    <div><dt>Publicado por primera vez</dt><dd>{{ lugar.fecha_hora_primera_publicacion|date:"d-m-Y"|default:"-" }}</dd></div>
+  </dl></div></section>
+
+  <section class="card"><div class="hd"><h2>Solicitudes para volver a publicarse</h2></div><div class="bd" style="display:grid;gap:12px">
+    {% for s in solicitudes %}
+    <article class="okbox">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>{{ s.fecha_hora_solicitud_reincorporacion|date:"d-m-Y H:i" }}{% if s.es_revision_por_error %} · revisión por error{% endif %}</b>
+        <span class="st {% if s.estado_solicitud == 'aprobada' %}ok{% elif s.estado_solicitud == 'rechazada' %}bad{% else %}warn{% endif %}">{{ s.get_estado_solicitud_display }}</span></div>
+      <p style="margin:0">{{ s.antecedentes_mejora }}</p>
+      {% for a in s.archivos.all %}<a class="lk" href="{{ a.archivo_adjunto.url }}" target="_blank" rel="noopener">Ver archivo adjunto {{ forloop.counter }}</a>{% endfor %}
+      {% if s.estado_solicitud == 'pendiente' %}
+      <span class="sub">Responder a más tardar el {{ s.fecha_limite_respuesta|date:"l j \d\e F" }}.</span>
+      <form method="post" action="{% url 'panel:responder_solicitud' s.pk %}" class="form">{% csrf_token %}
+        <div class="f"><label for="rs{{ s.pk }}">Respuesta para la pyme</label><textarea id="rs{{ s.pk }}" name="motivo" rows="2"></textarea></div>
+        <div class="acts-f"><button type="submit" name="accion" value="aprobar" class="btn pri"><svg class="ico"><use href="#i-check"/></svg>Aprobar y volver a publicar</button><button type="submit" name="accion" value="rechazar" class="btn dan-ghost">Rechazar</button></div>
+      </form>
+      {% else %}<span class="sub">Respuesta: {{ s.motivo_respuesta_solicitud }}{% if s.fecha_fin_seguimiento %} · seguimiento hasta el {{ s.fecha_fin_seguimiento|date:"d-m-Y" }}{% endif %}</span>{% endif %}
+    </article>
+    {% empty %}<div class="empty"><b>No hay solicitudes</b></div>{% endfor %}
+  </div></section>
+
+  <section class="card"><div class="hd"><h2>Historial de sanciones</h2></div><div class="bd">
+    <ul class="tl">{% for s in sanciones %}<li><span class="d">{{ s.fecha_hora_inicio_sancion|date:"d-m-Y" }}</span><span>{{ s.get_tipo_sancion_display }}<span class="sub">{{ s.motivo_sancion }}{% if s.fecha_hora_fin_sancion %} · hasta {{ s.fecha_hora_fin_sancion|date:"d-m-Y H:i" }}{% endif %}</span></span><span></span></li>{% empty %}<li><span></span><span>Sin sanciones.</span><span></span></li>{% endfor %}</ul>
+  </div></section>
+</div>
+
+<aside class="card"><div class="hd"><h2>Acciones</h2></div><div class="bd" style="display:grid;gap:14px">
+  <div class="okbox"><h3>Verificado en persona</h3>
+    <p style="margin:0">{% if lugar.verificado_en_visita %}La ficha dice "Verificado en persona por BioTour".{% else %}Márcalo después de visitar el lugar.{% endif %}</p>
+    <form method="post" action="{% url 'panel:verificar_lugar' lugar.pk %}">{% csrf_token %}<button type="submit" class="btn {% if lugar.verificado_en_visita %}sec{% else %}pri{% endif %}">{% if lugar.verificado_en_visita %}Quitar "verificado"{% else %}<svg class="ico"><use href="#i-check"/></svg>Marcar como verificado{% endif %}</button></form>
+  </div>
+  {% if sancion %}
+  <div class="danger"><h3>Sanción vigente: {{ sancion.get_tipo_sancion_display }}</h3>
+    <p style="margin:0">{{ sancion.motivo_sancion }}</p>
+    <span class="sub">Desde el {{ sancion.fecha_hora_inicio_sancion|date:"d-m-Y H:i" }}{% if sancion.fecha_hora_fin_sancion %} hasta el {{ sancion.fecha_hora_fin_sancion|date:"d-m-Y H:i" }}{% else %}, sin fecha de fin{% endif %}</span>
+    <form method="post" action="{% url 'panel:levantar_sancion' lugar.pk %}" class="form" data-confirmar="¿Levantar la sanción? El lugar vuelve a publicarse.">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=form_motivo %}
+      <button type="submit" class="btn pri">Levantar la sanción</button></form>
+  </div>
+  {% else %}
+  <div class="danger"><h3>Sancionar</h3>
+    <p style="margin:0">El lugar deja de aparecer en el portal. Las reservas ya aceptadas se cumplen.</p>
+    <form method="post" action="{% url 'panel:sancionar' lugar.pk %}" class="form" data-confirmar="¿Aplicar la sanción? El lugar dejará de aparecer.">{% csrf_token %}
+      {% include "includes/formulario_panel.html" with formulario=form_sancion %}
+      <button type="submit" class="btn dan">Aplicar la sanción</button></form>
+  </div>
+  {% endif %}
+</div></aside>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Reservar · paso 3 de 3{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <a class="crumb" href="{% if datos.hay_adicionales %}{% url 'reservas:paso_adicionales' %}{% elif datos.tipo == 'u' %}{% url 'reservas:nueva_unidad' datos.modalidad.pk %}{% else %}{% url 'reservas:nueva_actividad' datos.modalidad.pk %}{% endif %}"><span data-i="arrow"></span>Volver al paso anterior</a>
+  {% include "reservas/_pasos.html" with paso=3 %}
+  <h1>Revisa tu reserva</h1>
+  <p class="bajada">Paso 3 de 3 · Si todo está bien, confirma. Después haces la transferencia y subes el comprobante.</p>
+  <div class="pag-g">
+    <div style="display:grid;gap:20px;min-width:0">
+      <section class="box">
+        <h2>{{ datos.modalidad }}</h2>
+        <dl class="kv2">
+          {% if datos.tipo == 'u' %}
+          <div><dt>Llegada</dt><dd>{{ datos.llegada|date:"l j \d\e F" }}, desde las {{ datos.modalidad.hora_ingreso|time:"H:i" }}</dd></div>
+          <div><dt>Salida</dt><dd>{{ datos.salida|date:"l j \d\e F" }}, hasta las {{ datos.modalidad.hora_salida|time:"H:i" }}</dd></div>
+          <div><dt>Noches</dt><dd>{{ datos.noches }}</dd></div>
+          {% else %}
+          <div><dt>Día</dt><dd>{{ datos.fecha|date:"l j \d\e F" }}</dd></div>
+          <div><dt>Horario</dt><dd>De {{ datos.hora|time:"H:i" }} a {{ datos.hora_fin|time:"H:i" }}</dd></div>
+          {% endif %}
+          <div><dt>Personas</dt><dd>{{ datos.adultos }} adulto{{ datos.adultos|pluralize }}{% if datos.ninos %} y {{ datos.ninos }} niño{{ datos.ninos|pluralize }}{% endif %}</dd></div>
+        </dl>
+        <table class="cuenta-t">
+          <tr><td>{{ datos.modalidad }}</td><td>{{ calculo.base|pesos }}</td></tr>
+          {% for s, subtotal in calculo.detalle_adicionales %}<tr><td>{{ s.nombre_servicio_complementario }}</td><td>{{ subtotal|pesos }}</td></tr>{% endfor %}
+          {% if calculo.descuento %}<tr class="desc"><td>{% if calculo.campana %}Descuento {{ calculo.campana.nombre_campana }}{% else %}Cupón {{ calculo.cupon.codigo_cupon }}{% endif %}</td><td>−{{ calculo.descuento|pesos }}</td></tr>{% endif %}
+          {% if cupon and calculo.campana %}<tr class="sub"><td colspan="2">El descuento de la campaña es mayor que el del cupón, así que se usa ese. No se suman.</td></tr>{% endif %}
+          <tr class="fila-total"><td>Total</td><td>{{ calculo.total|pesos }}</td></tr>
+        </table>
+      </section>
+      <form method="post" class="box" novalidate>{% csrf_token %}
+        <h2>Pago por transferencia</h2>
+        <p style="margin:0">Al confirmar, verás los datos de la cuenta de {{ lugar.nombre_lugar }}. Tienes {{ horas_plazo }} horas para transferir y subir el comprobante. Si no, la reserva se cancela sola y las fechas quedan libres.</p>
+        {% if datos.tipo == 'u' %}
+        <div class="cupon-fila">
+          {% include "includes/campo.html" with campo=form.cupon %}
+          <button type="submit" name="aplicar_cupon" value="1" class="btn b-line" formnovalidate>Aplicar</button>
+        </div>
+        {% endif %}
+        {% include "includes/campo.html" with campo=form.acepto %}
+        <button type="submit" name="confirmar" value="1" class="btn b-solid b-big pbtn" style="width:max-content">Confirmar mi reserva</button>
+      </form>
+    </div>
+    {% include "reservas/_resumen.html" with modalidad=datos.modalidad %}
+  </div>
+</div>
+{% endblock %}

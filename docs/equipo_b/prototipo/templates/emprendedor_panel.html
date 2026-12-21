@@ -1,0 +1,1524 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioTour - Mi Panel de Emprendimiento</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    <style>
+        :root {
+            --bt-font-scale: 1;
+            --bt-focus-ring: 0 0 0 4px rgba(62, 79, 41, 0.25);
+        }
+        body.letra-grande {
+            --bt-font-scale: 1.15;
+        }
+        .topbar-solid {
+            background: linear-gradient(135deg, #26332c 0%, #3e4f29 100%);
+            padding: 18px 40px;
+        }
+        .panel-container {
+            max-width: 1100px;
+            margin: 28px auto 72px auto;
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            font-size: calc(16px * var(--bt-font-scale));
+            line-height: 1.5;
+        }
+
+        /* Barra superior de accesibilidad */
+        .assist-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #eef3e8;
+            border: 2px solid #c7dab2;
+            border-radius: 16px;
+            padding: 12px 18px;
+        }
+        .assist-text {
+            font-size: calc(0.95rem * var(--bt-font-scale));
+            font-weight: 600;
+            color: #26332c;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-font-size {
+            background: #ffffff;
+            color: #26332c;
+            border: 2px solid #3e4f29;
+            border-radius: 50px;
+            padding: 9px 18px;
+            font-family: var(--font-sans);
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-font-size:hover,
+        .btn-font-size.activo {
+            background: #3e4f29;
+            color: #ffffff;
+        }
+
+        /* Alertas grandes */
+        .bt-alert-ok {
+            background: #e9f5ea;
+            border: 2px solid #7ab986;
+            color: #164e24;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-size: calc(0.98rem * var(--bt-font-scale));
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .bt-alert-error {
+            background: #fdecec;
+            border: 2px solid #d93025;
+            color: #8c1d18;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-size: calc(0.98rem * var(--bt-font-scale));
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .bt-alert-warn {
+            background: #fef8e7;
+            border: 2px solid #e6c36a;
+            color: #6b4e08;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-size: calc(0.95rem * var(--bt-font-scale));
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        /* Cabecera del Recinto */
+        .hero-card {
+            background: var(--bg-card, #ffffff);
+            border: 2px solid #d7ded1;
+            border-radius: 24px;
+            padding: 28px 32px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+        }
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .hero-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .badge-estado {
+            font-size: calc(0.84rem * var(--bt-font-scale));
+            font-weight: 800;
+            padding: 6px 14px;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .estado-Publicado { background: #e4f3e6; color: #165e2a; border: 1px solid #a8d5b2; }
+        .estado-Borrador { background: #fef3c7; color: #854d0e; border: 1px solid #f5d07a; }
+        .estado-Pausado { background: #eceff1; color: #455a64; border: 1px solid #cfd8dc; }
+        .badge-meta {
+            background: #f5f2e8;
+            color: #26332c;
+            font-size: calc(0.84rem * var(--bt-font-scale));
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 50px;
+        }
+        .hero-card h1 {
+            font-family: var(--font-serif);
+            font-size: calc(2.05rem * var(--bt-font-scale));
+            color: #1f2a22;
+            margin-bottom: 8px;
+        }
+        .hero-desc {
+            color: #46534b;
+            font-size: calc(0.98rem * var(--bt-font-scale));
+            max-width: 680px;
+        }
+        .hero-policy-line {
+            margin-top: 12px;
+            font-size: calc(0.9rem * var(--bt-font-scale));
+            color: #26332c;
+            background: #faf9f5;
+            border: 1px solid #dce2d6;
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .reputation-box {
+            background: #faf9f5;
+            border: 2px solid #d5dcd0;
+            border-radius: 18px;
+            padding: 16px 20px;
+            font-size: calc(0.9rem * var(--bt-font-scale));
+            min-width: 260px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .reputation-box strong.rep-title {
+            color: #3e4f29;
+            font-size: calc(0.96rem * var(--bt-font-scale));
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .rep-score {
+            font-size: calc(1.3rem * var(--bt-font-scale));
+            font-weight: 800;
+            color: #1f2a22;
+        }
+        .rep-new-badge {
+            background: #eef3e8;
+            color: #26332c;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 10px;
+            display: inline-block;
+            width: fit-content;
+        }
+        .hero-quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #e5eadf;
+        }
+
+        /* KPIs */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+        .kpi-card {
+            background: #ffffff;
+            border: 2px solid #dce2d6;
+            border-radius: 18px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: #eef3e8;
+            color: #3e4f29;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+        .kpi-num {
+            font-size: calc(1.45rem * var(--bt-font-scale));
+            font-weight: 800;
+            color: #1f2a22;
+            line-height: 1.1;
+        }
+        .kpi-label {
+            font-size: calc(0.84rem * var(--bt-font-scale));
+            color: #46534b;
+            font-weight: 600;
+        }
+
+        /* Pestañas grandes */
+        .panel-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: #ffffff;
+            border: 2px solid #c5cfc0;
+            color: #1f2a22;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-family: var(--font-sans);
+            font-size: calc(0.94rem * var(--bt-font-scale));
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 50px;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: #3e4f29;
+            border-color: #3e4f29;
+            color: #ffffff;
+            box-shadow: 0 6px 14px rgba(62, 79, 41, 0.2);
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Tarjetas de sección */
+        .section-card {
+            background: #ffffff;
+            border: 2px solid #d7ded1;
+            border-radius: 24px;
+            padding: 28px 30px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+        }
+        .section-head {
+            margin-bottom: 18px;
+        }
+        .section-head h2 {
+            font-family: var(--font-serif);
+            font-size: calc(1.6rem * var(--bt-font-scale));
+            color: #1f2a22;
+            margin-bottom: 4px;
+        }
+        .section-head p {
+            color: #46534b;
+            font-size: calc(0.95rem * var(--bt-font-scale));
+        }
+
+        /* Tarjetas de unidades y actividades */
+        .units-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        .unit-box {
+            background: #faf9f5;
+            border: 2px solid #d5dcd0;
+            border-radius: 18px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .unit-box.paused {
+            opacity: 0.72;
+            border-style: dashed;
+        }
+        .unit-media {
+            height: 170px;
+            background: #e5eadf;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #3e4f29;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .unit-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .unit-status-pill {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            padding: 5px 13px;
+            border-radius: 50px;
+            font-size: 0.82rem;
+            font-weight: 800;
+        }
+        .unit-status-pill.on { background: #1e6b34; color: #ffffff; }
+        .unit-status-pill.off { background: #546e7a; color: #ffffff; }
+        .unit-origin-pill {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            background: rgba(38, 51, 44, 0.88);
+            color: #ffffff;
+        }
+        .unit-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+        .unit-body h3 {
+            font-size: calc(1.15rem * var(--bt-font-scale));
+            font-weight: 800;
+            color: #1f2a22;
+        }
+        .unit-price-line {
+            font-size: calc(1.2rem * var(--bt-font-scale));
+            font-weight: 800;
+            color: #3e4f29;
+        }
+        .unit-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .mini-tag {
+            background: #eef3e8;
+            color: #26332c;
+            font-size: calc(0.8rem * var(--bt-font-scale));
+            font-weight: 700;
+            padding: 4px 11px;
+            border-radius: 50px;
+        }
+        .unit-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid #dce2d6;
+        }
+
+        /* Formularios amigables */
+        .bt-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .bt-field label {
+            font-size: calc(0.92rem * var(--bt-font-scale));
+            font-weight: 700;
+            color: #1f2a22;
+        }
+        .bt-field input,
+        .bt-field select,
+        .bt-field textarea {
+            font-family: var(--font-sans);
+            font-size: calc(0.98rem * var(--bt-font-scale));
+            color: #1f2a22;
+            background-color: #ffffff;
+            border: 2px solid #b9c4b2;
+            border-radius: 12px;
+            padding: 11px 14px;
+            min-height: 48px;
+            outline: none;
+        }
+        .bt-field input:focus,
+        .bt-field select:focus,
+        .bt-field textarea:focus {
+            border-color: #3e4f29;
+            box-shadow: var(--bt-focus-ring);
+        }
+        .bt-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .bt-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+        /* Botones claros y grandes */
+        .btn-ui {
+            border-radius: 12px;
+            padding: 11px 18px;
+            font-family: var(--font-sans);
+            font-size: calc(0.92rem * var(--bt-font-scale));
+            font-weight: 700;
+            cursor: pointer;
+            border: 2px solid #b9c4b2;
+            background: #ffffff;
+            color: #1f2a22;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 46px;
+        }
+        .btn-ui-green {
+            background: #3e4f29;
+            border-color: #3e4f29;
+            color: #ffffff;
+        }
+        .btn-ui-green:hover { background: #26332c; border-color: #26332c; }
+        .btn-ui-danger {
+            background: #fdecec;
+            border-color: #f0b4b4;
+            color: #9b1c1c;
+        }
+        .btn-ui-warn {
+            background: #fef3c7;
+            border-color: #e6c36a;
+            color: #784808;
+        }
+
+        /* Acordeones */
+        details.soft-box {
+            margin-top: 14px;
+            background: #ffffff;
+            border: 2px solid #cfd8c8;
+            border-radius: 14px;
+            padding: 13px 16px;
+        }
+        details.soft-box summary {
+            font-size: calc(0.94rem * var(--bt-font-scale));
+            font-weight: 700;
+            color: #26332c;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .inline-form-body {
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Tarjetas de Servicios y Reservas */
+        .list-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .row-card {
+            background: #faf9f5;
+            border: 2px solid #dce2d6;
+            border-radius: 16px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .row-card.paused { opacity: 0.65; }
+        .row-card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            min-width: 240px;
+        }
+        .row-card-title {
+            font-size: calc(1.04rem * var(--bt-font-scale));
+            font-weight: 800;
+            color: #1f2a22;
+        }
+        .row-card-sub {
+            font-size: calc(0.9rem * var(--bt-font-scale));
+            color: #46534b;
+        }
+
+        /* Estados de reserva */
+        .status-tag {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: calc(0.82rem * var(--bt-font-scale));
+            font-weight: 800;
+        }
+        .status-Pendiente_Pago { background: #fef3c7; color: #854d0e; }
+        .status-Confirmada { background: #e4f3e6; color: #165e2a; }
+        .status-Cancelada { background: #fdecec; color: #9b1c1c; }
+
+        /* Políticas y Google */
+        .policy-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: #faf9f5;
+            border: 2px solid #c5cfc0;
+            border-radius: 14px;
+            padding: 14px 16px;
+            cursor: pointer;
+        }
+        .policy-card:has(input:checked) {
+            background: #eef3e8;
+            border-color: #3e4f29;
+        }
+        .policy-card input {
+            width: 22px;
+            height: 22px;
+            accent-color: #3e4f29;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        .google-box {
+            background: #faf9f5;
+            border: 2px solid #cfd8c8;
+            border-radius: 16px;
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .big-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            border: 2px solid #c8d1c2;
+            border-radius: 12px;
+            padding: 11px 14px;
+            font-size: calc(0.92rem * var(--bt-font-scale));
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .big-chip input {
+            width: 20px;
+            height: 20px;
+            accent-color: #3e4f29;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 26px 20px;
+            color: #46534b;
+            font-size: calc(0.96rem * var(--bt-font-scale));
+            font-weight: 600;
+            background: #faf9f5;
+            border: 2px dashed #cfd8c8;
+            border-radius: 16px;
+            margin-top: 14px;
+        }
+        .hidden { display: none !important; }
+
+        @media (max-width: 820px) {
+            .topbar-solid { padding: 16px 20px; }
+            .kpi-grid, .units-grid, .bt-grid-2, .bt-grid-3 { grid-template-columns: 1fr; }
+            .hero-card, .section-card { padding: 22px 18px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar-solid">
+        <nav class="navbar">
+            <a href="{% url 'index' %}" class="logo-container">
+                <div class="logo-main">BI<i class="fa-solid fa-mountain-sun logo-icon"></i><br>TOUR</div>
+                <span class="logo-sub">Discover • Travel • Experience</span>
+            </a>
+            <div class="nav-actions">
+                <a href="{% url 'emprendimiento_registro' %}" class="btn-pill-light">
+                    <i class="fa-solid fa-plus"></i> Crear otro lugar
+                </a>
+                <a href="{% url 'index' %}" class="btn-pill-light">
+                    <i class="fa-solid fa-house"></i> Inicio
+                </a>
+                <a href="{% url 'emprendedor_logout' %}" class="btn-pill-light">
+                    <i class="fa-solid fa-right-from-bracket"></i> Salir
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="panel-container">
+
+        <!-- Barra de apoyo visual -->
+        <div class="assist-bar">
+            <div class="assist-text">
+                <i class="fa-solid fa-hand-holding-heart" style="color:#3e4f29;font-size:1.25rem;"></i>
+                <span>Panel de <strong>{{ emp.emprendedor }}</strong> — Todos los cambios que hagas aquí se reflejan al instante.</span>
+            </div>
+            <button type="button" id="btnToggleFont" class="btn-font-size" aria-pressed="false">
+                <i class="fa-solid fa-text-height"></i> Letra más grande
+            </button>
+        </div>
+
+        {% if mensaje_ok %}
+            <div class="bt-alert-ok">
+                <i class="fa-solid fa-circle-check" style="font-size:1.3rem;"></i>
+                <span>{{ mensaje_ok }}</span>
+            </div>
+        {% endif %}
+
+        {% if mensaje_error %}
+            <div class="bt-alert-error">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size:1.3rem;"></i>
+                <span>{{ mensaje_error }}</span>
+            </div>
+        {% endif %}
+
+        <!-- Aviso si está en Borrador o Pausado -->
+        {% if emp.estado == 'Borrador' %}
+            <div class="bt-alert-warn">
+                <div>
+                    <i class="fa-solid fa-eye-slash"></i>
+                    <strong>Tu emprendimiento está guardado como Borrador.</strong> Los viajeros todavía no pueden verlo ni reservar.
+                </div>
+                <form method="POST" action="{% url 'emprendedor_panel' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="cambiar_estado_lugar">
+                    <input type="hidden" name="nuevo_estado_lugar" value="Publicado">
+                    <button type="submit" class="btn-ui btn-ui-green">
+                        <i class="fa-solid fa-globe"></i> Publicar ahora en BioTour
+                    </button>
+                </form>
+            </div>
+        {% elif emp.estado == 'Pausado' %}
+            <div class="bt-alert-warn">
+                <div>
+                    <i class="fa-solid fa-pause-circle"></i>
+                    <strong>Tu ficha está pausada temporalmente.</strong> Puedes volver a publicarla cuando quieras sin pedir aprobación.
+                </div>
+                <form method="POST" action="{% url 'emprendedor_panel' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="cambiar_estado_lugar">
+                    <input type="hidden" name="nuevo_estado_lugar" value="Publicado">
+                    <button type="submit" class="btn-ui btn-ui-green">
+                        <i class="fa-solid fa-play"></i> Volver a publicar
+                    </button>
+                </form>
+            </div>
+        {% endif %}
+
+        <!-- Cabecera del Lugar Turístico -->
+        <section class="hero-card">
+            <div class="hero-top">
+                <div style="flex:1;min-width:260px;">
+                    <div class="hero-badges">
+                        <span class="badge-estado estado-{{ emp.estado }}">
+                            {% if emp.estado == 'Publicado' %}<i class="fa-solid fa-circle-check"></i> Publicado y visible
+                            {% elif emp.estado == 'Borrador' %}<i class="fa-regular fa-file-lines"></i> Borrador (oculto)
+                            {% else %}<i class="fa-solid fa-pause"></i> Pausado por ti{% endif %}
+                        </span>
+                        <span class="badge-meta"><i class="fa-solid fa-location-dot"></i> {{ emp.comuna }}, Biobío</span>
+                        <span class="badge-meta">{{ emp.categoria }}</span>
+                    </div>
+                    <h1>{{ emp.nombre_lugar }}</h1>
+                    <p class="hero-desc">{{ emp.descripcion }}</p>
+
+                    <div class="hero-policy-line">
+                        <i class="fa-solid fa-shield-halved" style="color:#3e4f29;"></i>
+                        <span><strong>Cancelación actual:</strong> {{ emp.politica_cancelacion|default:"Flexible (sin costo avisando con 48 horas de anticipación)" }}</span>
+                    </div>
+                </div>
+
+                <!-- Reputación BioTour (formato Catalina) -->
+                <div class="reputation-box">
+                    <strong class="rep-title"><i class="fa-solid fa-star" style="color:#d4a017;"></i> Tu calificación en BioTour</strong>
+                    {% if emp.promedio_calificacion %}
+                        <div class="rep-score">
+                            <i class="fa-solid fa-star" style="color:#d4a017;"></i> {{ emp.promedio_calificacion }} / 5,0
+                        </div>
+                        <div style="font-weight:700;color:#1e6b34;">
+                            {% if emp.promedio_calificacion >= 4.5 %}Excelente
+                            {% elif emp.promedio_calificacion >= 4.0 %}Muy bueno
+                            {% elif emp.promedio_calificacion >= 3.0 %}Bueno
+                            {% else %}Requiere atención{% endif %}
+                        </div>
+                    {% else %}
+                        <span class="rep-new-badge">Nuevo en BioTour</span>
+                        <div style="color:#526058;">Sin evaluaciones todavía</div>
+                    {% endif %}
+                    <div style="font-size:0.86rem;color:#46534b;border-top:1px solid #e2e7dc;padding-top:6px;margin-top:4px;">
+                        Google Calendar:
+                        {% if emp.google_calendar_conectado %}
+                            <strong style="color:#1e6b34;">Conectado</strong>
+                        {% else %}
+                            <span style="color:#6b7280;">Sin vincular</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-quick-actions">
+                {% if emp.estado == 'Publicado' %}
+                    <form method="POST" action="{% url 'emprendedor_panel' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="cambiar_estado_lugar">
+                        <input type="hidden" name="nuevo_estado_lugar" value="Pausado">
+                        <button type="submit" class="btn-ui btn-ui-warn">
+                            <i class="fa-solid fa-pause"></i> Ocultar mi lugar temporalmente
+                        </button>
+                    </form>
+                {% endif %}
+                <a href="{% url 'reservas' %}" class="btn-ui">
+                    <i class="fa-solid fa-eye"></i> Ver cómo reservan los viajeros
+                </a>
+            </div>
+        </section>
+
+        <!-- Indicadores rápidos -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-icon"><i class="fa-solid fa-house-chimney"></i></div>
+                <div>
+                    <div class="kpi-num">{{ unidades_activas }} / {{ emp.unidades|length }}</div>
+                    <div class="kpi-label">Espacios y actividades activas</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon"><i class="fa-solid fa-bell-concierge"></i></div>
+                <div>
+                    <div class="kpi-num">{{ total_servicios }}</div>
+                    <div class="kpi-label">Servicios y extras</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon"><i class="fa-solid fa-calendar-xmark"></i></div>
+                <div>
+                    <div class="kpi-num">{{ total_bloqueos }}</div>
+                    <div class="kpi-label">Fechas cerradas</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                <div>
+                    <div class="kpi-num">{{ reservas_pendientes }}</div>
+                    <div class="kpi-label">Reservas por confirmar</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pestañas grandes y claras -->
+        <div class="panel-tabs" role="tablist">
+            <button type="button" class="tab-btn {% if tab_activa == 'unidades' %}active{% endif %}" data-tab="unidades">
+                <i class="fa-solid fa-layer-group"></i> 1. Alojamientos y Actividades
+            </button>
+            <button type="button" class="tab-btn {% if tab_activa == 'servicios' %}active{% endif %}" data-tab="servicios">
+                <i class="fa-solid fa-bell-concierge"></i> 2. Servicios y Extras
+            </button>
+            <button type="button" class="tab-btn {% if tab_activa == 'bloqueos' %}active{% endif %}" data-tab="bloqueos">
+                <i class="fa-solid fa-calendar-xmark"></i> 3. Fechas Ocupadas
+            </button>
+            <button type="button" class="tab-btn {% if tab_activa == 'reservas' %}active{% endif %}" data-tab="reservas">
+                <i class="fa-solid fa-book-open"></i> 4. Reservas Recibidas
+            </button>
+            <button type="button" class="tab-btn {% if tab_activa == 'config' %}active{% endif %}" data-tab="config">
+                <i class="fa-solid fa-sliders"></i> 5. Mi Ficha, Pagos y Google
+            </button>
+        </div>
+
+        <!-- ===============================================================
+             TAB 1: ALOJAMIENTOS Y ACTIVIDADES RECREATIVAS
+             =============================================================== -->
+        <section id="tab-unidades" class="section-card tab-panel {% if tab_activa == 'unidades' %}active{% endif %}">
+            <div class="section-head">
+                <h2>Tus alojamientos y actividades recreativas</h2>
+                <p>Aquí puedes cambiar precios, ajustar la cantidad de personas, pausar una opción o agregar una nueva.</p>
+            </div>
+
+            {% if emp.unidades %}
+                <div class="units-grid">
+                    {% for u in emp.unidades %}
+                        <article class="unit-box {% if not u.activa %}paused{% endif %}">
+                            <div class="unit-media">
+                                <img src="{{ u.multimedia.url }}" alt="{{ u.nombre_unidad }}"
+                                     onerror="this.style.display='none'; this.parentElement.insertAdjacentHTML('beforeend', '<span><i class=\'fa-solid fa-image\'></i> Foto registrada</span>');">
+                                <span class="unit-origin-pill">
+                                    {% if u.origen == 'servicio_recreativo' %}
+                                        <i class="fa-solid fa-person-hiking"></i> Actividad
+                                    {% else %}
+                                        <i class="fa-solid fa-house-chimney"></i> Alojamiento / Espacio
+                                    {% endif %}
+                                </span>
+                                <span class="unit-status-pill {% if u.activa %}on{% else %}off{% endif %}">
+                                    {% if u.activa %}Disponible{% else %}Pausada{% endif %}
+                                </span>
+                            </div>
+                            <div class="unit-body">
+                                <h3>{{ u.nombre_unidad }}</h3>
+                                <div class="unit-price-line">
+                                    {{ u.precio_fmt }}
+                                    <span style="font-size:0.84rem;color:#526058;font-weight:600;">
+                                        {% if u.tipo_reserva == 'Por_Exclusividad' %}/ noche o jornada{% else %}/ persona{% endif %}
+                                    </span>
+                                </div>
+                                <div class="unit-tags">
+                                    <span class="mini-tag">{{ u.tipo_reserva_label }}</span>
+                                    <span class="mini-tag">Máx. {{ u.capacidad }} personas</span>
+                                    {% if u.duracion_minutos %}<span class="mini-tag"><i class="fa-regular fa-clock"></i> {{ u.duracion_minutos }} min</span>{% endif %}
+                                    {% if u.hora_inicio and u.hora_fin %}<span class="mini-tag">Horario {{ u.hora_inicio }} a {{ u.hora_fin }}</span>{% endif %}
+                                    {% if u.descripcion_camas %}<span class="mini-tag">{{ u.descripcion_camas }}</span>{% endif %}
+                                </div>
+                                {% if u.servicios %}
+                                    <div style="font-size:0.88rem;color:#46534b;">
+                                        <strong>Incluye / extras:</strong> {{ u.servicios|join:", " }}
+                                    </div>
+                                {% endif %}
+
+                                <details class="soft-box" style="margin-top:6px;">
+                                    <summary><i class="fa-solid fa-pen"></i> Cambiar precio o capacidad</summary>
+                                    <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="editar_unidad">
+                                        <input type="hidden" name="unidad_id" value="{{ u.id }}">
+                                        <div class="bt-grid-2">
+                                            <div class="bt-field">
+                                                <label>Nuevo precio ($ CLP)</label>
+                                                <input type="number" name="precio" value="{{ u.precio }}" min="1000" step="500" required>
+                                            </div>
+                                            <div class="bt-field">
+                                                <label>Máximo de personas</label>
+                                                <input type="number" name="capacidad" value="{{ u.capacidad }}" min="1" required>
+                                            </div>
+                                        </div>
+                                        {% if u.origen == 'servicio_recreativo' %}
+                                            <div class="bt-grid-2">
+                                                <div class="bt-field">
+                                                    <label>Hora de inicio</label>
+                                                    <input type="time" name="hora_inicio" value="{{ u.hora_inicio|default:'09:00' }}">
+                                                </div>
+                                                <div class="bt-field">
+                                                    <label>Hora de término</label>
+                                                    <input type="time" name="hora_fin" value="{{ u.hora_fin|default:'18:00' }}">
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                        <button type="submit" class="btn-ui btn-ui-green">
+                                            <i class="fa-solid fa-check"></i> Guardar cambios
+                                        </button>
+                                    </form>
+                                </details>
+
+                                <div class="unit-actions">
+                                    <form method="POST" action="{% url 'emprendedor_panel' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="toggle_unidad">
+                                        <input type="hidden" name="unidad_id" value="{{ u.id }}">
+                                        <button type="submit" class="btn-ui">
+                                            {% if u.activa %}
+                                                <i class="fa-solid fa-pause"></i> Pausar temporalmente
+                                            {% else %}
+                                                <i class="fa-solid fa-play"></i> Volver a activar
+                                            {% endif %}
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">Todavía no has agregado alojamientos ni actividades. Usa los botones de abajo para sumar el primero.</div>
+            {% endif %}
+
+            <!-- Agregar nuevo alojamiento -->
+            <details class="soft-box" style="margin-top:22px;">
+                <summary><i class="fa-solid fa-house-medical" style="color:#3e4f29;"></i> Agregar una nueva cabaña, domo o espacio</summary>
+                <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="agregar_unidad">
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label>Nombre para identificarlo</label>
+                            <input type="text" name="nombre_unidad" placeholder="Ej. Cabaña Los Coihues (6 personas)" required>
+                        </div>
+                        <div class="bt-field">
+                            <label>¿Cómo se reserva?</label>
+                            <select name="tipo_reserva">
+                                <option value="Por_Exclusividad">Espacio completo (cabaña, domo, salón)</option>
+                                <option value="Por_cupos">Por persona / cupos (camping, piscina por el día)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="bt-grid-3">
+                        <div class="bt-field">
+                            <label>Máximo de personas</label>
+                            <input type="number" name="capacidad" min="1" value="4" required>
+                        </div>
+                        <div class="bt-field">
+                            <label>Valor ($ CLP)</label>
+                            <input type="number" name="precio" min="1000" step="500" value="65000" required>
+                        </div>
+                        <div class="bt-field">
+                            <label>Foto de esta unidad (URL)</label>
+                            <input type="url" name="url_archivo" placeholder="https://ejemplo.com/cabana.jpg" required>
+                        </div>
+                    </div>
+                    <div class="bt-field">
+                        <label>Detalles y camas (opcional)</label>
+                        <input type="text" name="descripcion_camas" placeholder="Ej. 1 cama matrimonial, 2 individuales">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn-ui btn-ui-green">
+                            <i class="fa-solid fa-plus"></i> Guardar nuevo alojamiento
+                        </button>
+                    </div>
+                </form>
+            </details>
+
+            <!-- Agregar nueva actividad recreativa -->
+            <details class="soft-box">
+                <summary><i class="fa-solid fa-person-hiking" style="color:#26332c;"></i> Agregar una nueva actividad recreativa (trekking, canopy, cabalgata...)</summary>
+                <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="agregar_recreativo">
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label>Nombre de la actividad o circuito</label>
+                            <input type="text" name="nombre_recreativo" placeholder="Ej. Circuito Canopy 500 metros" required>
+                        </div>
+                        <div class="bt-field">
+                            <label>Foto de la actividad (URL)</label>
+                            <input type="url" name="url_archivo" placeholder="https://ejemplo.com/canopy.jpg" required>
+                        </div>
+                    </div>
+                    <div class="bt-grid-3">
+                        <div class="bt-field">
+                            <label>Cupos máximos</label>
+                            <input type="number" name="capacidad" min="1" value="15" required>
+                        </div>
+                        <div class="bt-field">
+                            <label>Duración (minutos)</label>
+                            <input type="number" name="duracion_minutos" min="15" step="15" value="90" required>
+                        </div>
+                        <div class="bt-field">
+                            <label>Valor por persona ($ CLP)</label>
+                            <input type="number" name="precio" min="1000" step="500" value="15000" required>
+                        </div>
+                    </div>
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label>Horario de inicio</label>
+                            <input type="time" name="hora_inicio" value="09:00" required>
+                        </div>
+                        <div class="bt-field">
+                            <label>Horario de término</label>
+                            <input type="time" name="hora_fin" value="18:00" required>
+                        </div>
+                    </div>
+                    <div class="bt-field">
+                        <label>Qué incluye (opcional)</label>
+                        <input type="text" name="descripcion" placeholder="Ej. Guía local, casco y arnés incluidos">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn-ui btn-ui-green">
+                            <i class="fa-solid fa-plus"></i> Guardar nueva actividad
+                        </button>
+                    </div>
+                </form>
+            </details>
+        </section>
+
+        <!-- ===============================================================
+             TAB 2: SERVICIOS, COMODIDADES Y FECHAS ESPECIALES
+             =============================================================== -->
+        <section id="tab-servicios" class="section-card tab-panel {% if tab_activa == 'servicios' %}active{% endif %}">
+            <div class="section-head">
+                <h2>Servicios, comodidades y fechas especiales</h2>
+                <p>Administra aquí lo que incluye tu lugar (como Wi-Fi o piscina), los extras con cobro (tinaja, desayuno) y los detalles para fechas especiales (14 de febrero, Día del Niño).</p>
+            </div>
+
+            <!-- Formulario para sumar un servicio nuevo -->
+            <details class="soft-box" open>
+                <summary><i class="fa-solid fa-circle-plus" style="color:#3e4f29;"></i> Agregar un servicio, extra pagado o atención por fecha especial</summary>
+                <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="agregar_servicio">
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label>Nombre del servicio</label>
+                            <input type="text" name="nombre_servicio" placeholder="Ej. Tinaja caliente, Wi-Fi o Vino 14 de febrero" required>
+                        </div>
+                        <div class="bt-field">
+                            <label>¿Dónde aplica?</label>
+                            <select name="unidad_id">
+                                <option value="">En todo mi lugar</option>
+                                {% for u in emp.unidades %}
+                                    <option value="{{ u.id }}">Solo en: {{ u.nombre_unidad }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="bt-grid-2">
+                        <div class="bt-field">
+                            <label>¿Cómo se cobra?</label>
+                            <select name="tipo_cobro" id="panelTipoCobro">
+                                <option value="incluido">Gratis / cortesía (sin costo extra)</option>
+                                <option value="por_reserva" selected>Pago único por reserva (ej. tinaja)</option>
+                                <option value="por_persona">Pago por persona (ej. desayuno)</option>
+                                <option value="por_noche">Pago por noche o día</option>
+                            </select>
+                        </div>
+                        <div class="bt-field" id="panelPrecioServWrap">
+                            <label>Valor adicional ($ CLP)</label>
+                            <input type="number" name="precio_servicio" id="panelPrecioServInput" min="1000" step="500" value="20000">
+                        </div>
+                    </div>
+                    <div class="bt-field">
+                        <label>Descripción breve (opcional)</label>
+                        <input type="text" name="descripcion_servicio" placeholder="Ej. 2 horas de agua caliente o cortesía para parejas">
+                    </div>
+
+                    <label class="big-chip">
+                        <input type="checkbox" name="es_fecha_especial" id="panelCheckFechaEsp">
+                        <span>Es solo para una fecha especial (ej. 14 de febrero o Día del Niño)</span>
+                    </label>
+
+                    <div class="bt-grid-2 hidden" id="panelFechasEspWrap">
+                        <div class="bt-field">
+                            <label>Disponible desde</label>
+                            <input type="date" name="fecha_inicio">
+                        </div>
+                        <div class="bt-field">
+                            <label>Disponible hasta</label>
+                            <input type="date" name="fecha_fin">
+                        </div>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="btn-ui btn-ui-green">
+                            <i class="fa-solid fa-plus"></i> Guardar servicio
+                        </button>
+                    </div>
+                </form>
+            </details>
+
+            {% if emp.servicios %}
+                <div class="list-cards">
+                    {% for s in emp.servicios %}
+                        <div class="row-card {% if not s.activo %}paused{% endif %}">
+                            <div class="row-card-info">
+                                <div class="row-card-title">
+                                    {{ s.nombre }}
+                                    {% if s.es_adicional %}
+                                        <span class="mini-tag" style="margin-left:6px;">Extra: {{ s.precio_fmt }}</span>
+                                    {% else %}
+                                        <span class="mini-tag" style="margin-left:6px;">Incluido gratis</span>
+                                    {% endif %}
+                                </div>
+                                <div class="row-card-sub">
+                                    <strong>Aplica en:</strong> {{ s.alcance_label|default:"Todo el lugar" }}
+                                    {% if s.fecha_inicio %}
+                                        · <strong>Solo fechas:</strong> {{ s.fecha_inicio }} al {{ s.fecha_fin }}
+                                    {% else %}
+                                        · Disponible todo el año
+                                    {% endif %}
+                                    {% if s.descripcion %} — {{ s.descripcion }}{% endif %}
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <form method="POST" action="{% url 'emprendedor_panel' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="accion" value="toggle_servicio">
+                                    <input type="hidden" name="servicio_id" value="{{ s.id }}">
+                                    <button type="submit" class="btn-ui">
+                                        {% if s.activo %}<i class="fa-solid fa-pause"></i> Pausar{% else %}<i class="fa-solid fa-play"></i> Activar{% endif %}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{% url 'emprendedor_panel' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="accion" value="eliminar_servicio">
+                                    <input type="hidden" name="servicio_id" value="{{ s.id }}">
+                                    <button type="submit" class="btn-ui btn-ui-danger">
+                                        <i class="fa-solid fa-trash"></i> Quitar
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fa-solid fa-bell-concierge"></i> No tienes servicios adicionales registrados aún. Si tu lugar no ofrece servicios extra, puedes dejarlo vacío sin problema.
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- ===============================================================
+             TAB 3: FECHAS OCUPADAS / BLOQUEOS
+             =============================================================== -->
+        <section id="tab-bloqueos" class="section-card tab-panel {% if tab_activa == 'bloqueos' %}active{% endif %}">
+            <div class="section-head">
+                <h2>Cerrar fechas ocupadas (evitar doble reserva)</h2>
+                <p>Anota aquí los días que ya arrendaste por WhatsApp, por teléfono o en los que harás mantención.</p>
+            </div>
+
+            <form method="POST" action="{% url 'emprendedor_panel' %}" style="background:#faf9f5;padding:20px;border-radius:16px;border:2px solid #dce2d6;display:flex;flex-direction:column;gap:14px;">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="agregar_bloqueo">
+                <div class="bt-grid-2">
+                    <div class="bt-field">
+                        <label>¿Qué espacio o actividad quieres cerrar?</label>
+                        <select name="unidad_id" required>
+                            {% for u in emp.unidades %}
+                                <option value="{{ u.id }}">{{ u.nombre_unidad }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="bt-field">
+                        <label>Motivo (para que tú lo recuerdes)</label>
+                        <input type="text" name="motivo" placeholder="Ej. Arrendado por WhatsApp o mantención">
+                    </div>
+                </div>
+                <div class="bt-grid-3">
+                    <div class="bt-field">
+                        <label>Ocupado desde</label>
+                        <input type="date" name="bloqueo_inicio" required>
+                    </div>
+                    <div class="bt-field">
+                        <label>Ocupado hasta</label>
+                        <input type="date" name="bloqueo_fin" required>
+                    </div>
+                    <div class="bt-field" style="justify-content:flex-end;">
+                        <button type="submit" class="btn-ui btn-ui-green">
+                            <i class="fa-solid fa-lock"></i> Cerrar estas fechas
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            {% if total_bloqueos > 0 %}
+                <div class="list-cards">
+                    {% for u in emp.unidades %}
+                        {% for b in u.bloqueos %}
+                            <div class="row-card">
+                                <div class="row-card-info">
+                                    <div class="row-card-title">{{ u.nombre_unidad }}</div>
+                                    <div class="row-card-sub">
+                                        <i class="fa-regular fa-calendar"></i> Del <strong>{{ b.inicio }}</strong> al <strong>{{ b.fin }}</strong>
+                                        · Motivo: {{ b.motivo }}
+                                    </div>
+                                </div>
+                                <form method="POST" action="{% url 'emprendedor_panel' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="accion" value="eliminar_bloqueo">
+                                    <input type="hidden" name="unidad_id" value="{{ u.id }}">
+                                    <input type="hidden" name="bloqueo_id" value="{{ b.id }}">
+                                    <button type="submit" class="btn-ui btn-ui-danger">
+                                        <i class="fa-solid fa-unlock"></i> Volver a abrir fechas
+                                    </button>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fa-solid fa-calendar-check"></i> No tienes fechas cerradas. Todo está abierto para recibir reservas.
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- ===============================================================
+             TAB 4: RESERVAS RECIBIDAS Y EVALUACIÓN AL VIAJERO
+             =============================================================== -->
+        <section id="tab-reservas" class="section-card tab-panel {% if tab_activa == 'reservas' %}active{% endif %}">
+            <div class="section-head">
+                <h2>Reservas recibidas</h2>
+                <p>Cuando revises la transferencia en tu banco, presiona <strong>Confirmar pago</strong>. Después de la estadía también puedes calificar al viajero.</p>
+            </div>
+
+            {% if emp.reservas %}
+                <div class="list-cards">
+                    {% for r in emp.reservas %}
+                        <div class="row-card" style="flex-direction:column;align-items:stretch;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+                                <div class="row-card-info">
+                                    <div class="row-card-title">
+                                        Reserva #{{ r.id }} — {{ r.viajero }}
+                                        <span class="status-tag status-{{ r.estado }}" style="margin-left:8px;">
+                                            {% if r.estado == 'Pendiente_Pago' %}Esperando tu confirmación
+                                            {% elif r.estado == 'Confirmada' %}Confirmada
+                                            {% else %}Cancelada{% endif %}
+                                        </span>
+                                    </div>
+                                    <div class="row-card-sub">
+                                        <strong>Espacio / actividad:</strong> {{ r.unidad }} ·
+                                        <strong>Fechas:</strong> {{ r.fecha_inicio }} al {{ r.fecha_fin }} ·
+                                        <strong>Personas:</strong> {{ r.personas }} ·
+                                        <strong>Total:</strong> <strong style="color:#3e4f29;">{{ r.total_fmt }}</strong>
+                                    </div>
+                                    {% if r.motivo_cancelacion %}
+                                        <div class="row-card-sub" style="color:#9b1c1c;">
+                                            <strong>Motivo de cancelación:</strong> {{ r.motivo_cancelacion }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                {% if r.estado == 'Pendiente_Pago' %}
+                                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                                        <form method="POST" action="{% url 'emprendedor_panel' %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="accion" value="cambiar_estado_reserva">
+                                            <input type="hidden" name="reserva_id" value="{{ r.id }}">
+                                            <input type="hidden" name="nuevo_estado" value="Confirmada">
+                                            <button type="submit" class="btn-ui btn-ui-green">
+                                                <i class="fa-solid fa-check"></i> Confirmar pago
+                                            </button>
+                                        </form>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            {% if r.estado == 'Pendiente_Pago' %}
+                                <details class="soft-box" style="margin-top:4px;">
+                                    <summary style="color:#9b1c1c;"><i class="fa-solid fa-ban"></i> Cancelar esta reserva (con motivo)</summary>
+                                    <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="accion" value="cambiar_estado_reserva">
+                                        <input type="hidden" name="reserva_id" value="{{ r.id }}">
+                                        <input type="hidden" name="nuevo_estado" value="Cancelada">
+                                        <div class="bt-field">
+                                            <label>¿Por qué se cancela esta reserva?</label>
+                                            <input type="text" name="motivo_cancelacion" placeholder="Ej. No se recibió la transferencia dentro del plazo" required>
+                                        </div>
+                                        <div>
+                                            <button type="submit" class="btn-ui btn-ui-danger">
+                                                <i class="fa-solid fa-xmark"></i> Confirmar cancelación
+                                            </button>
+                                        </div>
+                                    </form>
+                                </details>
+                            {% elif r.estado == 'Confirmada' %}
+                                {% if r.resena_al_viajero %}
+                                    <div style="background:#eef3e8;padding:10px 14px;border-radius:12px;font-size:0.9rem;color:#26332c;">
+                                        <i class="fa-solid fa-star" style="color:#d4a017;"></i>
+                                        <strong>Ya calificaste a {{ r.viajero }}:</strong> {{ r.resena_al_viajero.estrellas }}/5 estrellas
+                                        {% if r.resena_al_viajero.comentario %} — "{{ r.resena_al_viajero.comentario }}"{% endif %}
+                                    </div>
+                                {% else %}
+                                    <details class="soft-box" style="margin-top:4px;">
+                                        <summary><i class="fa-regular fa-star" style="color:#3e4f29;"></i> Calificar al viajero {{ r.viajero }} (opcional)</summary>
+                                        <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="accion" value="evaluar_viajero">
+                                            <input type="hidden" name="reserva_id" value="{{ r.id }}">
+                                            <div class="bt-grid-2">
+                                                <div class="bt-field">
+                                                    <label>¿Cómo fue el trato y cuidado del lugar?</label>
+                                                    <select name="estrellas" required>
+                                                        <option value="5">5 estrellas — Excelente viajero</option>
+                                                        <option value="4">4 estrellas — Muy bueno</option>
+                                                        <option value="3">3 estrellas — Aceptable</option>
+                                                        <option value="2">2 estrellas — Deficiente</option>
+                                                        <option value="1">1 estrella — Muy deficiente</option>
+                                                    </select>
+                                                </div>
+                                                <div class="bt-field">
+                                                    <label>Comentario breve (opcional)</label>
+                                                    <input type="text" name="comentario" placeholder="Ej. Muy respetuoso y dejó todo ordenado">
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <button type="submit" class="btn-ui btn-ui-green">
+                                                    <i class="fa-solid fa-paper-plane"></i> Enviar evaluación del viajero
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </details>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">Aún no tienes reservas recibidas para este lugar.</div>
+            {% endif %}
+        </section>
+
+        <!-- ===============================================================
+             TAB 5: MI FICHA, POLÍTICA DE CANCELACIÓN, PAGOS Y GOOGLE
+             =============================================================== -->
+        <section id="tab-config" class="section-card tab-panel {% if tab_activa == 'config' %}active{% endif %}">
+            <div class="section-head">
+                <h2>Datos de tu lugar, cancelación, pagos y Google</h2>
+                <p>Puedes actualizar tu información, cambiar tu política de cancelación o conectar tu Calendario de Google cuando lo necesites.</p>
+            </div>
+
+            <!-- 1. Datos generales del lugar -->
+            <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body" style="margin-top:0;">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="editar_lugar">
+
+                <h3 style="font-size:1.15rem;color:#26332c;"><i class="fa-solid fa-map-location-dot"></i> Información del lugar</h3>
+                <div class="bt-grid-2">
+                    <div class="bt-field">
+                        <label>Nombre del emprendimiento</label>
+                        <input type="text" name="nombre_lugar" value="{{ emp.nombre_lugar }}" required>
+                    </div>
+                    <div class="bt-field">
+                        <label>Comuna</label>
+                        <select name="id_comuna">
+                            {% for cid, cname in comunas_demo.items %}
+                                <option value="{{ cid }}" {% if emp.comuna == cname %}selected{% endif %}>{{ cname }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="bt-grid-2">
+                    <div class="bt-field">
+                        <label>Dirección o referencia</label>
+                        <input type="text" name="ubicacion" value="{{ emp.ubicacion|default:'' }}" placeholder="Ej. Camino a Ralco km 12">
+                    </div>
+                    <div class="bt-field">
+                        <label>Teléfono o WhatsApp</label>
+                        <input type="tel" name="telefono" value="{{ emp.telefono|default:'' }}" placeholder="Ej. +56 9 8765 4321">
+                    </div>
+                </div>
+                <div class="bt-field">
+                    <label>Descripción</label>
+                    <textarea name="descripcion" rows="3" required>{{ emp.descripcion }}</textarea>
+                </div>
+                <div>
+                    <button type="submit" class="btn-ui btn-ui-green">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar datos del lugar
+                    </button>
+                </div>
+            </form>
+
+            <hr style="border:none;border-top:2px solid #e5eadf;margin:26px 0;">
+
+            <!-- 2. Política de cancelación y datos bancarios -->
+            <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="editar_politica_pagos">
+
+                <h3 style="font-size:1.15rem;color:#26332c;"><i class="fa-solid fa-shield-halved"></i> Política de cancelación</h3>
+                <p style="font-size:0.9rem;color:#46534b;margin-top:-6px;">Si cambias de política, aplicará solo a reservas nuevas (las anteriores mantienen su acuerdo original).</p>
+
+                {% for pid, ptexto in politicas_demo.items %}
+                    <label class="policy-card">
+                        <input type="radio" name="politica_cancelacion_id" value="{{ pid }}" {% if emp.politica_cancelacion_id|default:'1' == pid %}checked{% endif %}>
+                        <span><strong>Opción {{ pid }}:</strong> {{ ptexto }}</span>
+                    </label>
+                {% endfor %}
+
+                <h3 style="font-size:1.15rem;color:#26332c;margin-top:12px;"><i class="fa-solid fa-building-columns"></i> Cuenta bancaria para transferencias</h3>
+                <div class="bt-grid-2">
+                    <div class="bt-field">
+                        <label>Banco</label>
+                        <input type="text" name="banco" value="{{ emp.datos_bancarios.banco|default:'' }}" placeholder="Ej. BancoEstado">
+                    </div>
+                    <div class="bt-field">
+                        <label>Tipo de cuenta</label>
+                        <input type="text" name="tipo_cuenta" value="{{ emp.datos_bancarios.tipo_cuenta|default:'' }}" placeholder="Ej. CuentaRUT o Cuenta Corriente">
+                    </div>
+                </div>
+                <div class="bt-grid-3">
+                    <div class="bt-field">
+                        <label>Número de cuenta</label>
+                        <input type="text" name="numero_cuenta" value="{{ emp.datos_bancarios.numero_cuenta|default:'' }}" placeholder="Ej. 12345678">
+                    </div>
+                    <div class="bt-field">
+                        <label>Titular</label>
+                        <input type="text" name="titular" value="{{ emp.datos_bancarios.titular|default:emp.emprendedor }}">
+                    </div>
+                    <div class="bt-field">
+                        <label>RUT del titular</label>
+                        <input type="text" name="rut_titular" value="{{ emp.datos_bancarios.rut_titular|default:'' }}" placeholder="Ej. 12.345.678-9">
+                    </div>
+                </div>
+
+                <div class="bt-field" style="margin-top:6px;">
+                    <label><i class="fa-brands fa-google"></i> Enlace de tu lugar en Google Maps (para mostrar reseñas de Google como extra)</label>
+                    <input type="text" name="google_place_id" value="{{ emp.google_place_id|default:'' }}" placeholder="Pega aquí tu enlace o ID de Google Maps (opcional)">
+                </div>
+
+                <div>
+                    <button type="submit" class="btn-ui btn-ui-green">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar política, pagos y Google Maps
+                    </button>
+                </div>
+            </form>
+
+            <hr style="border:none;border-top:2px solid #e5eadf;margin:26px 0;">
+
+            <!-- 3. Conexión con Google Calendar -->
+            <div class="google-box">
+                <div style="flex:1;min-width:250px;">
+                    <h3 style="font-size:1.12rem;color:#26332c;margin-bottom:4px;">
+                        <i class="fa-solid fa-calendar-days" style="color:#3e4f29;"></i> Calendario de Google
+                    </h3>
+                    <p style="font-size:0.92rem;color:#46534b;">
+                        {% if emp.google_calendar_conectado %}
+                            Tu calendario está <strong>conectado (modo demostración)</strong>. Tus reservas y fechas cerradas se mantienen sincronizadas.
+                        {% else %}
+                            Conecta tu Calendario de Google para que las reservas de BioTour y tus fechas cerradas aparezcan solas en tu celular.
+                        {% endif %}
+                    </p>
+                </div>
+                <form method="POST" action="{% url 'emprendedor_panel' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="toggle_google_calendar">
+                    {% if emp.google_calendar_conectado %}
+                        <button type="submit" class="btn-ui btn-ui-danger">
+                            <i class="fa-solid fa-link-slash"></i> Desconectar Google Calendar
+                        </button>
+                    {% else %}
+                        <button type="submit" class="btn-ui btn-ui-green">
+                            <i class="fa-brands fa-google"></i> Conectar mi Google Calendar
+                        </button>
+                    {% endif %}
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Letra más grande
+        const btnFont = document.getElementById('btnToggleFont');
+        btnFont.addEventListener('click', () => {
+            const activo = document.body.classList.toggle('letra-grande');
+            btnFont.classList.toggle('activo', activo);
+            btnFont.setAttribute('aria-pressed', activo);
+            btnFont.innerHTML = activo
+                ? '<i class="fa-solid fa-text-height"></i> Volver a letra normal'
+                : '<i class="fa-solid fa-text-height"></i> Letra más grande';
+        });
+
+        // Pestañas
+        const btns = document.querySelectorAll('.tab-btn');
+        const panels = document.querySelectorAll('.tab-panel');
+        btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.tab;
+                btns.forEach(b => b.classList.toggle('active', b === btn));
+                panels.forEach(p => p.classList.toggle('active', p.id === `tab-${target}`));
+            });
+        });
+
+        // Mostrar/ocultar precio y fechas especiales en el formulario de Servicios
+        const selCobro = document.getElementById('panelTipoCobro');
+        const wrapPrecio = document.getElementById('panelPrecioServWrap');
+        const inpPrecio = document.getElementById('panelPrecioServInput');
+        if (selCobro) {
+            selCobro.addEventListener('change', () => {
+                const gratis = selCobro.value === 'incluido';
+                wrapPrecio.classList.toggle('hidden', gratis);
+                inpPrecio.disabled = gratis;
+            });
+        }
+
+        const checkEsp = document.getElementById('panelCheckFechaEsp');
+        const wrapFechas = document.getElementById('panelFechasEspWrap');
+        if (checkEsp) {
+            checkEsp.addEventListener('change', () => {
+                wrapFechas.classList.toggle('hidden', !checkEsp.checked);
+            });
+        }
+    });
+    </script>
+</body>
+</html>

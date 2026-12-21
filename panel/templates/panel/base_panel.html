@@ -1,0 +1,82 @@
+{% load static biotour %}<!DOCTYPE html>
+{% comment %}
+Panel de la administradora con el diseño del equipo (panel_administradora.html, diseño sobrio).
+CSS copiado tal cual en static/css/panel.css. Las páginas llenan los bloques "titulo", "ruta" y "contenido".
+{% endcomment %}
+<html lang="es-CL" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block titulo %}Panel{% endblock %} · Panel BioTour</title>
+<link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+<script>(function(){var r=document.documentElement,t=null,g=null;try{t=localStorage.getItem('biotour_tema');g=localStorage.getItem('biotour_letra_grande')}catch(e){}if(t==='dark')r.setAttribute('data-theme','dark');if(g==='si')r.classList.add('letra-grande')})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{% static 'css/panel.css' %}">
+<link rel="stylesheet" href="{% static 'css/panel_ajustes.css' %}">
+</head>
+<body>
+{% include "panel/_iconos.html" %}
+{% pendientes_postulaciones as n_post %}{% evaluaciones_por_revisar as n_eval %}{% solicitudes_pendientes as n_solic %}
+{% with u=request.resolver_match.url_name s=request.resolver_match.kwargs.seccion %}
+<div class="app">
+  <aside class="side" id="side" aria-label="Menú del panel">
+    <a class="brand" href="{% url 'panel:inicio' %}"><i aria-hidden="true"></i><span class="sr">BioTour</span><small>Panel de la administradora</small></a>
+    <nav class="nav" id="nav">
+      <a href="{% url 'panel:inicio' %}" {% if u == 'inicio' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span>Resumen general</span></a>
+      <button type="button" class="nav-g" data-g="Pymes" aria-expanded="true"><span>Pymes</span>{% if n_post %}<span class="cnt">{{ n_post }}</span>{% endif %}<svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <div class="nav-i">
+        <a href="{% url 'panel:lista_postulaciones' %}" {% if u == 'lista_postulaciones' or u == 'detalle_postulacion' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-inbox"/></svg><span>Postulaciones</span>{% if n_post %}<span class="cnt" aria-label="{{ n_post }} pendientes">{{ n_post }}</span>{% endif %}</a>
+        <a href="{% url 'panel:lista_suscripciones' %}" {% if u == 'lista_suscripciones' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg><span>Suscripciones</span></a>
+        <a href="{% url 'panel:videos' %}" {% if u == 'videos' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-slides"/></svg><span>Videos del mes</span></a>
+        <a href="{% url 'panel:lugares' %}" {% if u == 'lugares' or u == 'detalle_lugar' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-store"/></svg><span>Lugares</span>{% if n_solic %}<span class="cnt">{{ n_solic }}</span>{% endif %}</a>
+        <a href="{% url 'panel:contenido_lista' 'planes' %}" {% if s == 'planes' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><span>Planes y precios</span></a>
+        <a href="{% url 'panel:configuracion_planes' %}" {% if u == 'configuracion_planes' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg><span>Prueba gratis y pagos</span></a>
+      </div>
+      <button type="button" class="nav-g" data-g="Contenido del portal" aria-expanded="true"><span>Contenido del portal</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <div class="nav-i">
+        <a href="{% url 'panel:contenido_lista' 'banners' %}" {% if s == 'banners' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg><span>Banner de portada</span></a>
+        <a href="{% url 'panel:contenido_lista' 'anuncios' %}" {% if s == 'anuncios' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-slides"/></svg><span>Anuncios del carrusel</span></a>
+        <a href="{% url 'panel:contenido_lista' 'campanas' %}" {% if s == 'campanas' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg><span>Campañas de descuento</span></a>
+        <a href="{% url 'panel:contenido_lista' 'cupones' %}" {% if s == 'cupones' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg><span>Cupones</span></a>
+        <a href="{% url 'panel:evaluaciones' %}" {% if u == 'evaluaciones' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>Evaluaciones</span>{% if n_eval %}<span class="cnt">{{ n_eval }}</span>{% endif %}</a>
+        <a href="{% url 'panel:lista_terminos' %}" {% if u == 'lista_terminos' or u == 'nueva_version_terminos' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg><span>Términos y condiciones</span></a>
+      </div>
+      <button type="button" class="nav-g" data-g="Cuentas y control" aria-expanded="true"><span>Cuentas y control</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <div class="nav-i">
+        <a href="{% url 'panel:lista_cuentas' %}" {% if u == 'lista_cuentas' or u == 'detalle_cuenta' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Cuentas</span></a>
+        <a href="{% url 'panel:historial' %}" {% if u == 'historial' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg><span>Historial</span></a>
+      </div>
+      <button type="button" class="nav-g" data-g="Listas de la página" aria-expanded="true"><span>Listas de la página</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <div class="nav-i">
+        <a href="{% url 'panel:contenido_lista' 'comunas' %}" {% if s == 'comunas' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-tags"/></svg><span>Comunas</span></a>
+        <a href="{% url 'panel:contenido_lista' 'categorias' %}" {% if s == 'categorias' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-tags"/></svg><span>Categorías</span></a>
+        <a href="{% url 'panel:contenido_lista' 'tipos' %}" {% if s == 'tipos' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-tags"/></svg><span>Tipos de servicio</span></a>
+        <a href="{% url 'panel:contenido_lista' 'comodidades' %}" {% if s == 'comodidades' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-tags"/></svg><span>Comodidades</span></a>
+        <a href="{% url 'panel:contenido_lista' 'criterios' %}" {% if s == 'criterios' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>Criterios de evaluación</span></a>
+        <a href="{% url 'panel:politicas' %}" {% if u == 'politicas' or u == 'politica_nueva' or u == 'politica_editar' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg><span>Políticas de cancelación</span></a>
+      </div>
+    </nav>
+    <div class="side-foot">
+      <div class="me"><span class="av" aria-hidden="true">{{ user.nombre_para_mostrar|iniciales }}</span><div><b>{{ user.nombre_para_mostrar }}</b><small>Administradora</small></div></div>
+      <a href="{% url 'portal:inicio' %}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-ext"/></svg>Ver el portal</a>
+      <button type="button" id="themeBtn"><svg class="ico"><use href="#i-moon"/></svg><span>Modo oscuro</span></button>
+      <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit"><svg class="ico"><use href="#i-out"/></svg>Cerrar sesión</button></form>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="ibtn menu-btn" type="button" id="menuBtn" aria-label="Abrir menú" aria-controls="side" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <span class="crumb">{% block ruta %}Inicio{% endblock %}</span>
+      <span class="when">{% now "l j \d\e F \d\e Y" %}</span>
+    </header>
+    <main class="page" id="page" tabindex="-1">
+      {% if messages or terminos_por_aceptar %}<div class="mensajes">{% for m in messages %}<div class="note {% if m.tags == 'error' %}bad{% elif m.tags == 'warning' %}warn{% endif %}" role="status"><svg class="ico"><use href="#i-{% if m.tags == 'error' or m.tags == 'warning' %}alert{% else %}check{% endif %}"/></svg><span>{{ m }}</span></div>{% endfor %}</div>{% endif %}
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endwith %}
+<script src="{% static 'js/panel.js' %}"></script>
+</body>
+</html>

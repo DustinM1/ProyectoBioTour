@@ -1,0 +1,334 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioTur - Descubre el Biobío como nunca antes</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- CSS principal -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .btn-pill-green {
+            background-color: var(--green-primary);
+            color: #ffffff;
+            padding: 9px 18px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .btn-pill-green:hover {
+            background-color: var(--green-hover);
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="hero-section">
+        <!-- BARRA DE NAVEGACIÓN -->
+        <nav class="navbar">
+            <a href="{% url 'index' %}" class="logo-container">
+                <div class="logo-main">BI<i class="fa-solid fa-mountain-sun logo-icon"></i><br>TOUR</div>
+                <span class="logo-sub">Discover • Travel • Experience</span>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="#">Destinos</a></li>
+                <li><a href="#">Experiencias</a></li>
+                <li><a href="#">Alojamientos</a></li>
+                <li><a href="#">Gastronomía</a></li>
+                <li><a href="#">Rutas</a></li>
+                <li><a href="#">Eventos</a></li>
+                <li><a href="#">Blog</a></li>
+            </ul>
+
+            <div class="nav-actions">
+                <!-- BOTÓN NUEVO HACIA VIAJEROS.HTML -->
+                <a href="{% url 'reservas' %}" class="btn-pill-green">
+                    <i class="fa-solid fa-calendar-check"></i> Reservar (Viajeros)
+                </a>
+                <a href="{% url 'emprendedor_registro' %}" class="btn-pill-light">
+                <i class="fa-solid fa-house-chimney-user"></i> Soy Emprendedor
+                </a>
+                <a href="#" class="btn-pill-light">
+                    <i class="fa-regular fa-heart"></i> Favoritos
+                </a>
+                <a href="{% url 'viajero_acceso' %}" class="btn-pill-light">
+                    <i class="fa-regular fa-user"></i> Iniciar sesión
+                </a>
+                <button class="btn-menu-circle" aria-label="Menú">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </nav>
+
+        <!-- CONTENIDO CENTRAL DEL HERO -->
+        <div class="hero-body">
+            <div class="hero-text-left">
+                <h1>
+                    <strong>Descubre<br>el Biobío</strong><br>
+                    <span class="light-title">como nunca antes</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Naturaleza, cultura y experiencias auténticas<br>
+                    en las 14 comunas de la Provincia del Biobío.
+                </p>
+            </div>
+
+            <div class="hero-text-right">
+                <p class="handwritten-quote">
+                    El turismo se vive<br>en la Región del Biobío
+                </p>
+            </div>
+        </div>
+
+        <!-- BUSCADOR FLOTANTE CON PESTAÑAS -->
+        <div class="search-widget-wrapper">
+            <div class="search-tabs">
+                <button class="search-tab active" type="button">
+                    <i class="fa-solid fa-magnifying-glass tab-icon"></i>
+                    <div class="tab-text">
+                        <strong>Busca directamente</strong>
+                        <span>Alojamientos, actividades y más</span>
+                    </div>
+                </button>
+
+                <button class="search-tab" type="button">
+                    <i class="fa-regular fa-star tab-icon"></i>
+                    <div class="tab-text">
+                        <strong>Ofertas y destacados</strong>
+                        <span>Lo mejor de la semana</span>
+                    </div>
+                </button>
+            </div>
+
+            <div class="search-bar-main">
+                <div class="search-field">
+                    <i class="fa-solid fa-compass field-icon"></i>
+                    <div class="field-content">
+                        <label>¿Qué te gustaría hacer?</label>
+                        <input type="text" placeholder="Playa, montaña, río, viñas...">
+                    </div>
+                </div>
+
+                <div class="field-divider"></div>
+
+                <div class="search-field">
+                    <i class="fa-solid fa-location-dot field-icon"></i>
+                    <div class="field-content">
+                        <label>¿Dónde?</label>
+                        <select>
+                            <option>Provincia del Biobío</option>
+                            <option>Los Ángeles</option>
+                            <option>Santa Bárbara</option>
+                            <option>Antuco</option>
+                            <option>Quilaco</option>
+                            <option>Alto Biobío</option>
+                        </select>
+                    </div>
+                    <i class="fa-solid fa-chevron-down select-arrow"></i>
+                </div>
+
+                <div class="field-divider"></div>
+
+                <div class="search-field">
+                    <i class="fa-regular fa-calendar field-icon"></i>
+                    <div class="field-content">
+                        <label>¿Cuándo?</label>
+                        <input type="text" placeholder="Fechas de tu viaje" onfocus="(this.type='date')" onblur="(this.type='text')">
+                    </div>
+                </div>
+
+                <div class="field-divider"></div>
+
+                <div class="search-field">
+                    <i class="fa-solid fa-user-group field-icon"></i>
+                    <div class="field-content">
+                        <label>¿Cuántos?</label>
+                        <input type="number" min="1" placeholder="Personas">
+                    </div>
+                </div>
+
+                <div class="field-divider"></div>
+
+                <div class="search-field">
+                    <i class="fa-solid fa-coins field-icon"></i>
+                    <div class="field-content">
+                        <label>Presupuesto</label>
+                        <select>
+                            <option>Cualquier precio</option>
+                            <option>Hasta $30.000</option>
+                            <option>$30.000 - $70.000</option>
+                            <option>Más de $70.000</option>
+                        </select>
+                    </div>
+                    <i class="fa-solid fa-chevron-down select-arrow"></i>
+                </div>
+
+                <a href="{% url 'reservas' %}" class="btn-search-ia">
+                    <i class="fa-solid fa-magnifying-glass"></i> Buscar
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-wrapper">
+        <!-- CATEGORÍAS -->
+        <section class="categories-section">
+            <div class="categories-list">
+                <a href="" class="category-item">
+                    <div class="cat-icon-circle"><i class="fa-solid fa-house-chimney"></i></div>
+                    <span>Cabañas</span>
+                </a>
+                <a href="" class="category-item">
+                    <div class="cat-icon-circle"><i class="fa-solid fa-campground"></i></div>
+                    <span>Camping</span>
+                </a>
+                <a href="" class="category-item">
+                    <div class="cat-icon-circle"><i class="fa-solid fa-person-hiking"></i></div>
+                    <span>Trekking</span>
+                </a>
+                <a href="" class="category-item">
+                    <div class="cat-icon-circle"><i class="fa-solid fa-water"></i></div>
+                    <span>Ríos y Lagos</span>
+                </a>
+                <a href="" class="category-item">
+                    <div class="cat-icon-circle"><i class="fa-solid fa-utensils"></i></div>
+                    <span>Gastronomía</span>
+                </a>
+                <a href="" class="category-item">
+                    <div class="cat-icon-circle"><i class="fa-solid fa-wine-glass"></i></div>
+                    <span>Viñas</span>
+                </a>
+                <a href="" class="category-item">
+                    <div class="cat-icon-circle"><i class="fa-solid fa-horse"></i></div>
+                    <span>Cabalgatas</span>
+                </a>
+                <a href="" class="category-item">
+                    <div class="cat-icon-circle"><i class="fa-solid fa-hot-tub-person"></i></div>
+                    <span>Tinajas</span>
+                </a>
+            </div>
+            <div class="categories-arrows">
+                <button class="arrow-btn" aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></button>
+                <button class="arrow-btn" aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </section>
+
+        <!-- COMUNAS -->
+        <section class="comunas-section">
+            <div class="comunas-info-left">
+                <h2>Explora por comuna</h2>
+                <a href="#" class="link-mapa">Ver mapa interactivo →</a>
+            </div>
+            <div class="comunas-cards-track">
+                <a href="" class="comuna-card" style="background-color:#3e4f29;"><span>Los Ángeles</span></a>
+                <a href="" class="comuna-card" style="background-color:#4f6336;"><span>Antuco</span></a>
+                <a href="" class="comuna-card" style="background-color:#3b4d30;"><span>Santa Bárbara</span></a>
+                <a href="" class="comuna-card" style="background-color:#536b3c;"><span>Quilaco</span></a>
+                <a href="" class="comuna-card" style="background-color:#2f3e24;"><span>Alto Biobío</span></a>
+                <a href="" class="comuna-card" style="background-color:#475c34;"><span>Mulchén</span></a>
+                <a href="" class="comuna-card" style="background-color:#3c4f2b;"><span>Tucapel</span></a>
+            </div>
+        </section>
+
+        <!-- GRILLA INFERIOR -->
+        <section class="bottom-showcase-grid">
+            <article class="ia-promo-card">
+                <div class="ia-promo-image" style="background: linear-gradient(135deg, #3e4f29, #738f52);"></div>
+                <div class="ia-promo-content">
+                    <h3>Planifica tu escapada al Biobío</h3>
+                    <p>Reserva cabañas exclusivas o actividades por cupos directamente con emprendedores locales verificados.</p>
+                    <a href="{% url 'reservas' %}" class="btn-green-action">
+                        Ir a reservar <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+            </article>
+
+            <section class="destacados-panel">
+                <div class="destacados-header">
+                    <h2>Lugares destacados</h2>
+                    <div class="destacados-header-right">
+                        <span class="badge-ofertas">Cupón BIO15</span>
+                        <a href="" class="arrow-link"><i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                </div>
+
+                <div class="destacados-cards-grid">
+                    <a href="" class="place-card">
+                        <div class="place-img-wrapper" style="background: linear-gradient(135deg, #4f6336, #8aa668);"></div>
+                        <div class="place-card-body">
+                            <div class="place-title-row">
+                                <h4>Parcela de Juanito</h4>
+                                <span class="capacity-meta">Hasta 4 pers.</span>
+                            </div>
+                            <p class="place-location">Santa Bárbara • Exclusiva</p>
+                            <div class="place-rating-row">
+                                <span class="rating"><i class="fa-solid fa-star"></i><strong>4.9</strong> (32)</span>
+                                <span class="discount-badge">15% OFF</span>
+                            </div>
+                            <p class="place-price"><strong>$65.000</strong> <span>/ noche</span></p>
+                        </div>
+                    </a>
+
+                    <a href="" class="place-card">
+                        <div class="place-img-wrapper" style="background: linear-gradient(135deg, #3a5443, #6d947a);"></div>
+                        <div class="place-card-body">
+                            <div class="place-title-row">
+                                <h4>Camping de Pepito</h4>
+                                <span class="capacity-meta">60 cupos</span>
+                            </div>
+                            <p class="place-location">Quilaco • Por cupos</p>
+                            <div class="place-rating-row">
+                                <span class="rating"><i class="fa-solid fa-star"></i><strong>4.8</strong> (54)</span>
+                                <span class="discount-badge">Por el día</span>
+                            </div>
+                            <p class="place-price"><strong>$15.000</strong> <span>/ persona</span></p>
+                        </div>
+                    </a>
+
+                    <a href="" class="place-card">
+                        <div class="place-img-wrapper" style="background: linear-gradient(135deg, #495e35, #7d9661);"></div>
+                        <div class="place-card-body">
+                            <div class="place-title-row">
+                                <h4>Domos del Volcán</h4>
+                                <span class="capacity-meta">Hasta 2 pers.</span>
+                            </div>
+                            <p class="place-location">Antuco • Exclusiva</p>
+                            <div class="place-rating-row">
+                                <span class="rating"><i class="fa-solid fa-star"></i><strong>5.0</strong> (19)</span>
+                                <span class="discount-badge">Destacado</span>
+                            </div>
+                            <p class="place-price"><strong>$78.000</strong> <span>/ noche</span></p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+
+            <article class="rutas-vino-card" style="background: linear-gradient(to top, rgba(30,34,25,0.85), rgba(79,99,54,0.6));">
+                <div class="rutas-vino-content">
+                    <h3>Rutas del Biobío</h3>
+                    <p>Descubre senderos, miradores y experiencias guiadas en la cordillera.</p>
+                    <a href="" class="btn-dark-outline">
+                        Ver disponibilidad <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+            </article>
+        </section>
+    </main>
+
+</body>
+</html>
