@@ -1,8 +1,3 @@
-"""Verificar el correo al registrarse (tarea 5 del Integrante 1).
-
-Se manda un enlace con un código de un solo uso. El código deja de servir apenas el correo queda verificado,
-porque el estado del correo es parte del código.
-"""
 import logging
 
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
@@ -16,7 +11,7 @@ class GeneradorVerificacion(PasswordResetTokenGenerator):
     key_salt = 'biotour.verificar_correo'
 
     def _make_hash_value(self, user, timestamp):
-        return f'{user.pk}{user.correo_verificado}{timestamp}'
+        return f'{user.pk}{user.correo_usuario.lower()}{user.correo_verificado}{timestamp}'
 
 
 generador_verificacion = GeneradorVerificacion()
@@ -34,7 +29,6 @@ def enviar_verificacion(request, usuario):
             None, [usuario.correo_usuario],
         )
     except Exception:
-        # Si el servidor de correo falla, la cuenta igual queda creada: el enlace se pide de nuevo desde "Mis datos".
         logging.getLogger(__name__).warning('No se pudo enviar la verificación a %s', usuario.correo_usuario, exc_info=True)
         return False
     return True

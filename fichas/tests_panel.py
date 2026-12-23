@@ -1,4 +1,3 @@
-"""Pruebas del panel del emprendedor (equipo B, Integrantes 2 y 4)."""
 import datetime
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,7 +14,6 @@ from .models import FechaBloqueada, LugarTuristico, ServicioComplementario
 
 
 def imagen():
-    """Una foto pequeña hecha con Pillow (la librería de imágenes que usa Django)."""
     from io import BytesIO
     from PIL import Image
     archivo = BytesIO()
@@ -66,7 +64,7 @@ class PruebasFichaEnCincoPasos(TestCase):
         self.client.post(reverse('fichas:unidad_activar', args=[lugar.pk, unidad.pk]))
         unidad.refresh_from_db()
         self.assertFalse(unidad.unidad_activa)
-        self.assertTrue(lugar.unidades.filter(pk=unidad.pk).exists())  # regla 1: no se borra
+        self.assertTrue(lugar.unidades.filter(pk=unidad.pk).exists())
 
     def test_actividad_que_no_cabe_en_el_horario(self):
         lugar = self.crear_lugar()
@@ -86,7 +84,7 @@ class PruebasFichaEnCincoPasos(TestCase):
         servicio = ServicioComplementario.objects.get(lugar=lugar, nombre_servicio_complementario='Leña')
         self.assertEqual(servicio.precio_servicio_pesos, 0)
         self.assertEqual(servicio.tipo_cobro_servicio, opciones.TipoCobroServicio.INCLUIDO)
-        self.assertFalse(servicio.compatibilidades.exists())  # vale para todo el lugar
+        self.assertFalse(servicio.compatibilidades.exists())
 
     def test_pyme_no_formalizada_no_habilita_reservas(self):
         self.client.force_login(self.rosa)

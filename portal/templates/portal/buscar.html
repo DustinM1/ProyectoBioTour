@@ -2,7 +2,6 @@
 {% load biotour %}
 {% block titulo %}Buscar lugares{% endblock %}
 {% block contenido %}
-{% comment %}Página de búsqueda del diseño del equipo (#buscar del prototipo), con los lugares reales.{% endcomment %}
 <div class="wrap bsr" id="s-buscar">
   <a class="crumb" href="{% url 'portal:inicio' %}"><span data-i="arrow"></span>Volver al inicio</a>
   <form class="bq" method="get" role="search" autocomplete="off">
@@ -16,8 +15,8 @@
     <button class="bq-go" type="submit" aria-label="Buscar"><span data-i="search"></span></button>
   </form>
   <div class="bcats" role="group" aria-label="Categorías">
-    <a href="?{{ qs_sin_categoria }}" aria-pressed="{% if not filtro.categoria %}true{% else %}false{% endif %}"><span data-i="home"></span>Todo</a>
-    {% for c in categorias %}<a href="?categoria={{ c.id_categoria }}{% if qs_sin_categoria %}&{{ qs_sin_categoria }}{% endif %}" aria-pressed="{% if filtro.categoria == c.id_categoria|stringformat:'d' %}true{% else %}false{% endif %}"><span data-i="{{ c.nombre_categoria|icono_categoria }}"></span>{{ c.nombre_categoria }}</a>{% endfor %}
+    <a href="?{{ qs_sin_categoria }}"{% if not filtro.categoria %} aria-current="page"{% endif %}><span data-i="home"></span>Todo</a>
+    {% for c in categorias %}<a href="?categoria={{ c.id_categoria }}{% if qs_sin_categoria %}&{{ qs_sin_categoria }}{% endif %}" {% if filtro.categoria == c.id_categoria|stringformat:'d' %} aria-current="page"{% endif %}><span data-i="{{ c.nombre_categoria|icono_categoria }}"></span>{{ c.nombre_categoria }}</a>{% endfor %}
   </div>
   <div class="bhead">
     <div><h1>{% if filtro.tipo == 'alo' %}Alojamientos{% elif filtro.tipo == 'act' %}Actividades{% else %}Lugares{% endif %} en {% if comuna_elegida %}{{ comuna_elegida }}{% else %}toda la provincia{% endif %}</h1>
@@ -35,7 +34,7 @@
   {% if lugares %}
   <div class="bgrid">
     {% for lugar in lugares %}
-    <a class="rc" href="{% url 'portal:ficha_lugar' lugar.id_lugar %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}" style="--k:{{ forloop.counter0 }}" aria-label="{{ lugar.nombre_lugar }}">
+    <a class="rc" href="{% url 'portal:ficha_lugar' lugar.id_lugar %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}" style="--k:{{ forloop.counter0 }}">
       {% with foto=lugar.fotos.all|first %}<div class="rc-ph ph{% if foto %} con-foto{% endif %}">{% if foto %}<i class="foto" aria-hidden="true" style="background-image:url('{{ foto.archivo_foto.url }}')"></i>{% endif %}<span>{{ lugar.nombre_lugar }}</span></div>{% endwith %}
       {% if lugar.campana %}<span class="rc-b oferta-b"><span data-i="tag"></span>{{ lugar.campana.etiqueta }} · {{ lugar.campana.nombre_campana }}</span>{% elif not lugar.total_evaluaciones and lugar.reservas_habilitadas %}<span class="rc-b"><span data-i="leaf"></span>Nuevo en BioTour</span>{% elif lugar.verificado_en_visita %}<span class="rc-b"><span data-i="check"></span>Verificado por BioTour</span>{% endif %}
       <div class="rc-bd"><div class="rc-t"><b>{{ lugar.nombre_lugar }}</b>{% if lugar.total_evaluaciones %}<span class="rr"><span class="s">★</span> {{ lugar.promedio_biotour|nota }} ({{ lugar.total_evaluaciones }})</span>{% elif lugar.reservas_habilitadas %}<span class="rr nv">Nuevo</span>{% endif %}</div>

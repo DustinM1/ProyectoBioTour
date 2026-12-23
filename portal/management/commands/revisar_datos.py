@@ -1,9 +1,3 @@
-"""Comando: python manage.py revisar_datos
-
-Revisa que lo guardado en la base cumpla las reglas de negocio que la base sola no puede revisar.
-Si todo está bien, dice "Sin problemas". Si no, lista cada problema con la regla que rompe.
-Sirve para estudiar las reglas y para revisar después de probar la página.
-"""
 import datetime
 
 from django.core.management.base import BaseCommand
@@ -29,14 +23,12 @@ class Command(BaseCommand):
         def mal(regla, texto):
             problemas.append(f"[{regla}] {texto}")
 
-        # --- Usuarios
         for u in Usuario.objects.all():
             if u.es_viajero and not hasattr(u, "viajero"):
                 mal("cuentas", f"{u} es viajero pero no tiene sus datos de viajero")
             if u.rol_usuario == opciones.RolUsuario.EMPRENDEDOR and not Emprendedor.objects.filter(usuario=u).exists():
                 mal("cuentas", f"{u} es emprendedor pero no tiene emprendimiento")
 
-        # --- Lugares
         for lugar in LugarTuristico.objects.select_related("emprendedor"):
             if lugar.reservas_habilitadas:
                 if not lugar.politica_cancelacion_id:
@@ -53,12 +45,10 @@ class Command(BaseCommand):
             if lugar.estado_lugar == opciones.EstadoLugar.PUBLICADO and not lugar.fecha_hora_primera_publicacion:
                 mal("lugares", f"{lugar} está publicado sin fecha de primera publicación")
 
-        # --- Regla 9: servicios incluidos con precio 0
         for s in ServicioComplementario.objects.all():
             if not s.es_adicional_pagado and (s.precio_servicio_pesos or s.tipo_cobro_servicio != "incluido"):
                 mal("regla 9", f"{s} es incluido pero tiene precio o cobro")
 
-        # --- Reservas
         for r in Reserva.objects.select_related("unidad_reservable", "servicio_recreativo", "lugar"):
             modalidad = r.unidad_reservable or r.servicio_recreativo
             if modalidad.lugar_id != r.lugar_id:
@@ -67,7 +57,7 @@ class Command(BaseCommand):
                 if a.servicio_complementario.lugar_id != r.lugar_id:
                     mal("regla 11", f"{r.codigo_reserva}: el adicional {a.servicio_complementario} es de otro lugar")
             suma_adicionales = r.adicionales.aggregate(t=Sum("subtotal_pesos"))["t"] or 0
-            if r.descuento_aplicado_pesos > r.precio_total_pesos + r.descuento_aplicado_pesos:
+            if r.precio_total_pesos - r.cargo_procesamiento_pesos < 0:
                 mal("reglas 3", f"{r.codigo_reserva}: el descuento es mayor que el precio")
             if r.precio_total_pesos + r.descuento_aplicado_pesos < suma_adicionales:
                 mal("total", f"{r.codigo_reserva}: el total es menor que la suma de los adicionales")
@@ -80,7 +70,6 @@ class Command(BaseCommand):
             if r.total_personas > modalidad.capacidad_personas:
                 mal("capacidad", f"{r.codigo_reserva}: {r.total_personas} personas en una opción para {modalidad.capacidad_personas}")
 
-        # --- Regla 20: dos reservas de espacio completo que se cruzan
         completas = Reserva.objects.filter(
             estado_reserva__in=ESTADOS_QUE_OCUPAN, unidad_reservable__tipo_ocupacion=opciones.TipoOcupacion.OCUPACION_COMPLETA,
         ).order_by("unidad_reservable_id", "fecha_llegada")
@@ -89,13 +78,11 @@ class Command(BaseCommand):
             if anterior and anterior.unidad_reservable_id == r.unidad_reservable_id and r.fecha_llegada < anterior.fecha_salida:
                 mal("regla 20", f"{anterior.codigo_reserva} y {r.codigo_reserva} se cruzan en {r.unidad_reservable}")
             anterior = r
-        # Reservas sobre fechas cerradas
         for b in FechaBloqueada.objects.filter(unidad_reservable__isnull=False):
             for r in Reserva.objects.filter(unidad_reservable=b.unidad_reservable, estado_reserva__in=ESTADOS_QUE_OCUPAN,
                                             fecha_llegada__lte=b.fecha_fin_bloqueo, fecha_salida__gt=b.fecha_inicio_bloqueo):
                 mal("regla 20", f"{r.codigo_reserva} está sobre fechas cerradas de {b.unidad_reservable}")
 
-        # --- Evaluaciones (reglas 13, 14, 22 y 24)
         for ev in Evaluacion.objects.select_related("reserva__viajero__usuario", "reserva__lugar__emprendedor"):
             r = ev.reserva
             if r.estado_reserva != E.ACEPTADA:
@@ -112,7 +99,6 @@ class Command(BaseCommand):
             if ev.estado_evaluacion == "no_publicada" and not ev.motivo_no_publicacion:
                 mal("regla 24", f"Evaluación de {r.codigo_reserva} no publicada sin motivo")
 
-        # --- Sanciones
         for s in SancionDeLugar.objects.all():
             if s.fecha_hora_fin_sancion and s.fecha_hora_fin_sancion < s.fecha_hora_inicio_sancion:
                 mal("sanciones", f"{s}: termina antes de empezar")

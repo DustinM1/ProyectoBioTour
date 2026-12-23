@@ -49,6 +49,21 @@ Los correos que manda la página (por ejemplo, "olvidé mi contraseña") no sale
 
 ---
 
+## Ver la página con muchos datos
+
+`iniciar.bat` carga pocos datos, los justos para la demostración. Para ver la página "llena" (80 viajeros,
+30 pymes con sus lugares, unas 250 reservas y más de 100 evaluaciones, con nombres chilenos inventados):
+
+1. Abran `iniciar.bat` al menos una vez y ciérrenlo.
+2. Doble clic en **`cargar_muchos_datos.bat`** (en Mac o Linux, `bash cargar_muchos_datos.sh`).
+3. Abran `iniciar.bat` de nuevo.
+
+Todas esas cuentas usan la contraseña `BioTour.Demo2026` (por ejemplo, `javiera.gonzalez.1@ejemplo.cl`).
+Para volver a los datos chicos, borren `db_pruebas.sqlite3` y abran `iniciar.bat`.
+Para la demostración frente a Catalina usen los datos chicos, porque la guía cuenta con ellos.
+
+---
+
 ## Si algo sale mal
 
 | Lo que pasa | Qué hacer |
@@ -64,6 +79,7 @@ Los correos que manda la página (por ejemplo, "olvidé mi contraseña") no sale
 
 ## Qué hace `iniciar.bat` por dentro
 
+`iniciar.bat` enciende **todo el proyecto**, no solo una parte. Mercado Pago queda en modo `demo` (pagos simulados).
 Por si quieren entenderlo (no hace falta para usarlo):
 
 1. Crea una carpeta `.venv` con las librerías solo de este proyecto.

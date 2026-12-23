@@ -28,7 +28,7 @@ con las cuentas de ejemplo que aparecen ahí.
 16. La base de datos
 17. Diseño y accesibilidad
 18. Pruebas y revisión de datos
-19. Lo que falta o está por confirmar
+19. Lo que queda para después
 20. Preguntas de repaso
 
 ---
@@ -200,7 +200,7 @@ pyme está formalizada (Ley 21.719, solo los datos necesarios).
 | | Lugares | Verificado en persona, sancionar, levantar sanción, responder solicitudes |
 | | Planes y precios | Precio, beneficios y videos de cada plan |
 | | Prueba gratis y pagos | Días de prueba, días de gracia, aviso de renovación, cambios por ciclo |
-| Contenido del portal | Banners, Anuncios, Campañas (con sus lugares), Cupones, Evaluaciones, Términos | Lo que se ve en el portal |
+| Contenido del portal | Banners, Anuncios, Campañas (con sus lugares), Cupones, Evaluaciones, Datos de BioTour (contacto y redes del pie), Términos | Lo que se ve en el portal |
 | Cuentas y control | Cuentas, Historial | Suspender o reactivar cuentas; ver todo lo que se hizo |
 | Listas de la página | Comunas, Categorías, Tipos de servicio, Comodidades, Criterios, Políticas de cancelación | Las listas que usa la página |
 
@@ -282,7 +282,9 @@ Calendario, Cerrar fechas, Evaluaciones y Mi plan.
 - Cabaña completa: precio × noches. Cabaña por cupos: precio × personas × noches.
 - Actividad por cupos: precio × personas. Actividad completa: precio.
 - Más los adicionales (por reserva, por persona o por noche).
-- Menos el descuento: el del **cupón** o el de la **campaña** del lugar, el que sea mayor (no se suman).
+- Menos el descuento: el del **cupón** o el de la **campaña** del lugar, el que sea mayor. **Nunca se suman**.
+  Lo ideal es que un cupón y una campaña no se topen: si Catalina guarda uno que se cruza con otro (mismas fechas y algún
+  lugar en común), el panel se lo advierte (`gestion/cruces.py`).
 
 ### Al confirmar (`servicios.crear_reserva`)
 - Se vuelve a revisar la disponibilidad dentro de una transacción, por si alguien reservó al mismo tiempo.
@@ -351,6 +353,20 @@ fue un error). Catalina responde en **10 días hábiles**. Si aprueba, el lugar 
 
 Si la sanción tenía fecha de fin, termina sola.
 
+### Regla 6: suspensión automática por calificación
+
+El promedio se mide **por emprendedor**: junta las evaluaciones publicadas de **todos** sus lugares
+(confirmado el 21 de diciembre). Se revisa cada vez que Catalina publica una evaluación (`gestion/calificacion.py`).
+
+| Promedio de la pyme | Qué pasa |
+|---|---|
+| Bajo 3,0 y con 5 o más evaluaciones | Se suspende **sola, de inmediato** (términos para prestadores, punto 16.1). Todos sus lugares quedan "Suspendido por calificación", con su sanción, se apaga la renovación del plan y se avisa a la pyme y a Catalina |
+| Desde 3,0 hasta antes de 3,5 | No se suspende. Catalina recibe un aviso y la pyme aparece en "Para hacer hoy" para que ella decida |
+| Con menos de 5 evaluaciones | Nunca se suspende solo por el promedio (punto 16.2) |
+
+El 3,5 se cambia en el `.env` (`BIOTOUR_CALIFICACION_AVISO`). El promedio se trunca a un decimal (regla 31).
+Si Catalina levanta una sanción por calificación, no se vuelve a aplicar sola hasta que se publique otra evaluación.
+
 ---
 
 ## 14. Lo que pasa solo (tareas programadas)
@@ -417,6 +433,7 @@ Las reglas numeradas están en `docs/base_de_datos/biotour_bd_v11.dbml`. Las má
 | Comando | Qué hace |
 |---|---|
 | `python manage.py test` | Corre las pruebas automáticas (todas deben decir OK) |
+| `python manage.py cargar_muchos_datos` | Carga muchos datos inventados con nombres chilenos (o doble clic en `cargar_muchos_datos.bat`) |
 | `python manage.py revisar_datos` | Revisa que lo guardado en la base cumpla las reglas (reservas que se cruzan, lugares con reservas sin política, evaluaciones de reservas no terminadas, etc.) |
 | `python docs/herramientas/revisar_diseno.py` | Toma capturas de las páginas en computador y celular, en tema claro y oscuro |
 
@@ -425,16 +442,16 @@ reserva completa: reservar → subir comprobante → aceptar → voucher → eva
 
 ---
 
-## 19. Lo que falta o está por confirmar
+## 19. Lo que queda para después
 
 | Tema | Estado |
 |---|---|
-| Regla 6: suspender un lugar con promedio bajo 3,0 | Falta confirmar con Catalina si el promedio es por lugar o por emprendedor |
-| Horas para subir el comprobante (24) y días para evaluar (30) | Por confirmar con Catalina. Están en el `.env` |
-| Descuento de campaña y cupón | Se usa el mayor, no se suman. Quién asume el descuento está "por definir" en la base v11 |
-| Pago de reservas con Mercado Pago (fase 2) | Hoy las reservas se pagan por transferencia |
-| Sincronizar con Google Calendar (fase 2) | No está hecho |
-| Teléfono y WhatsApp de ayuda | Son de ejemplo; Catalina debe dar los reales (`.env`) |
+| Días para evaluar (30) | Vienen de los términos para viajeros (punto 23.1). El equipo prefiere una o dos semanas: si se cambia, hay que cambiar también los términos. Está en el `.env` |
+| Horas para subir el comprobante (24) | Decidido: 24 horas. Catalina lo cambia en Panel → Pymes → Reservas y publicidad, junto con la tasa de IVA |
+| Descuento de campaña y cupón | Decidido: no deberían toparse; si se topan, se usa el mayor y nunca se suman. El descuento lo asume la pyme, por eso nada se descuenta sin su aceptación (Mis lugares → Campañas y cupones) |
+| Pago de reservas con Mercado Pago | Funciona en modo demo y en el ambiente de prueba (ver `docs/equipo_b/MERCADO_PAGO_RESERVAS.md`). Para cobrar de verdad falta conectar la cuenta de Mercado Pago de cada pyme y el reembolso por la API (fase 2) |
+| Sincronizar con Google Calendar (mejora futura) | No está hecho. Necesita un proyecto en Google Cloud, permiso de Google y la página publicada en internet |
+| Contacto y redes de BioTour | Faltan los datos reales. Catalina los escribe en Panel → Datos de BioTour y se ven en el pie de todas las páginas |
 | Calificación de Google en la ficha | Viene de los datos de ejemplo; sincronizarla es de la fase 2 |
 
 ---

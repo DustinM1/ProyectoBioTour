@@ -4,8 +4,6 @@ from . import views
 
 app_name = "portal"
 
-# Los nombres portal:inicio, portal:buscar, portal:ficha_lugar y portal:postula
-# son los acordados con el equipo B. No se cambian.
 urlpatterns = [
     path("", views.inicio, name="inicio"),
     path("buscar/", views.buscar, name="buscar"),

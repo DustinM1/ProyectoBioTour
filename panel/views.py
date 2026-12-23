@@ -25,7 +25,6 @@ from .models import HistorialDeAccion
 
 @solo_administradora
 def inicio(request):
-    """Inicio del panel: cuántas postulaciones hay en cada estado."""
     conteo_por_estado = []
     for valor, etiqueta in EstadoPostulacion.choices:
         cantidad = Emprendedor.objects.filter(estado_postulacion=valor).count()
@@ -33,17 +32,16 @@ def inicio(request):
     from django.utils import timezone as tz
     from gestion.models import SolicitudReincorporacion
     from reservas.models import Evaluacion
+    from gestion.calificacion import pymes_cerca_del_minimo
     from .views_suscripciones import _pymes_con_videos_pendientes
     return render(request, "panel/inicio.html", {
+        "cerca_del_minimo": pymes_cerca_del_minimo(),
         "conteo_por_estado": conteo_por_estado,
         "evaluaciones_por_revisar": Evaluacion.objects.filter(estado_evaluacion="por_revisar").count()
         + Evaluacion.objects.filter(estado_respuesta_emprendedor="por_revisar").count(),
         "solicitudes": SolicitudReincorporacion.objects.filter(estado_solicitud="pendiente").count(),
         "videos_pendientes": len(_pymes_con_videos_pendientes(tz.localdate().replace(day=1))),
     })
-
-
-# --- Postulaciones ---
 
 
 @solo_administradora
@@ -83,7 +81,6 @@ def detalle_postulacion(request, id_emprendedor):
 
 
 def _ejecutar(request, emprendedor, paso, mensaje_exito, *datos):
-    """Ejecuta un paso de la revisión y muestra el resultado como mensaje."""
     try:
         paso(emprendedor, request.user, *datos)
         messages.success(request, mensaje_exito)
@@ -101,7 +98,7 @@ def _errores_del_formulario(request, formulario, emprendedor):
 
 
 @solo_administradora
-@require_POST  # Solo se acepta desde un formulario, nunca abriendo el enlace
+@require_POST
 def pasar_a_visita_por_agendar(request, id_emprendedor):
     emprendedor = get_object_or_404(Emprendedor, pk=id_emprendedor)
     return _ejecutar(
@@ -197,22 +194,17 @@ def datos_comerciales(request, id_emprendedor):
 
 @solo_administradora
 def ver_documento(request, id_documento):
-    """Los documentos solo los ve la administradora: no se publican en una dirección abierta."""
     documento = get_object_or_404(DocumentoDelEmprendedor, pk=id_documento)
-    return FileResponse(documento.archivo_documento.open("rb"))
-
-
-# --- Historial ---
+    from config import archivos_privados
+    return archivos_privados.servir(documento.archivo_documento, f"documento-{documento.pk}")
 
 
 @solo_administradora
 def historial(request):
-    """Acciones de un día (la v6 dice que el historial se consulta por día)."""
     try:
         dia = datetime.strptime(request.GET.get("dia", ""), "%Y-%m-%d").date()
     except ValueError:
         dia = timezone.localdate()
-    # Desde las 00:00 de ese día hasta las 00:00 del día siguiente, en hora de Chile
     inicio_del_dia = timezone.make_aware(datetime.combine(dia, time.min))
     acciones = HistorialDeAccion.objects.filter(
         fecha_hora_accion__gte=inicio_del_dia,

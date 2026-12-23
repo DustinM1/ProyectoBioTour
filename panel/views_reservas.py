@@ -1,8 +1,3 @@
-"""Reservas y publicidad de las reservas (tabla configuracion_reservas de la v11). Agregado por el equipo B.
-
-Una sola pantalla, con el mismo estilo que "Prueba gratis y pagos". Un cambio vale solo para las reservas nuevas:
-cada reserva guarda la tasa de IVA, el neto y el IVA con que se hizo.
-"""
 from django import forms
 from django.contrib import messages
 from django.shortcuts import redirect, render
@@ -23,17 +18,19 @@ class FormularioConfiguracionReservas(forms.ModelForm):
 
     class Meta:
         model = ConfiguracionReservas
-        fields = ['tasa_iva_porcentaje', 'plazo_pago_minutos', 'publicaciones_informativas_habilitadas']
+        fields = ['tasa_iva_porcentaje', 'plazo_pago_minutos', 'cargo_tarjeta_porcentaje', 'publicaciones_informativas_habilitadas']
         labels = {'tasa_iva_porcentaje': 'IVA (%)',
+                  'cargo_tarjeta_porcentaje': 'Cargo por pagar con Mercado Pago (%)',
                   'publicaciones_informativas_habilitadas': 'Mostrar pymes no formalizadas como "Solo publicidad"'}
-        help_texts = {'publicaciones_informativas_habilitadas':
+        help_texts = {'cargo_tarjeta_porcentaje': 'Se suma al total cuando el viajero paga con tarjeta en Mercado Pago. Solo en pymes con '
+                                                  '"Pago con tarjeta autorizado" (Pymes › Postulaciones › Datos comerciales).','publicaciones_informativas_habilitadas':
                       'Aparecen sin reservas, con su teléfono y WhatsApp, solo si además autorizaste su publicidad en la pyme '
                       '(Pymes › Postulaciones › Datos comerciales). Si lo desmarcas, dejan de verse todas.'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         actual = self.instance.plazo_pago_minutos
-        if actual not in dict(PLAZOS):  # un valor puesto a mano en la base se sigue mostrando
+        if actual not in dict(PLAZOS):
             self.fields['plazo_pago_minutos'].choices = sorted(PLAZOS + [(actual, self.instance.texto_plazo_pago)])
 
 

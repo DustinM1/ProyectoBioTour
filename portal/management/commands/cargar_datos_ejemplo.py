@@ -1,13 +1,3 @@
-"""Comando: python manage.py cargar_datos_ejemplo
-
-Carga las listas de BioTour y algunas cuentas de EJEMPLO para probar.
-Se puede correr varias veces: no duplica nada, solo actualiza.
-
-Origen de cada dato:
-  - Listas (comunas, tipos, comodidades, categorías, políticas, criterios y planes):
-    catalogos/datos_iniciales.py, ver su encabezado.
-  - Personas, correos, RUT y términos (PDF de 0.1): inventados SOLO como ejemplo.
-"""
 from datetime import timedelta
 
 from django.apps import apps
@@ -47,8 +37,6 @@ from postulaciones.models import ComodidadDelEmprendedor, TipoServicioDelEmprend
 
 CONTRASENA_EJEMPLO = "Ejemplo.2026"
 
-# PDF mínimo, solo para que existan términos de EJEMPLO y se pueda postular.
-# Catalina debe publicar los PDF reales desde el panel.
 PDF_EJEMPLO = (
     b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
     b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
@@ -62,7 +50,7 @@ PDF_EJEMPLO = (
 class Command(BaseCommand):
     help = "Carga listas de BioTour y cuentas de ejemplo para probar."
 
-    @transaction.atomic  # Si algo falla, no queda nada a medias
+    @transaction.atomic
     def handle(self, *args, **opciones):
         self.cargar_listas()
         self.cargar_cuentas_de_ejemplo()
@@ -70,7 +58,6 @@ class Command(BaseCommand):
         self.stdout.write(f"Contraseña de todas las cuentas de ejemplo: {CONTRASENA_EJEMPLO}")
 
     def cargar_listas(self):
-        # Las listas vienen de catalogos/datos_iniciales.py (ya las carga "migrate"; aquí solo por si faltan).
         cargar_listas_iniciales(lambda nombre: apps.get_model("catalogos", nombre))
         ConfiguracionPlanes.obtener()
 
@@ -102,7 +89,6 @@ class Command(BaseCommand):
         terminos_prestadores = VersionTerminos.vigente(PublicoDeTerminos.PRESTADORES)
         ahora = timezone.now()
 
-        # Viajero
         usuario_viajero = self.crear_usuario("viajero@ejemplo.cl", RolUsuario.VIAJERO)
         Viajero.objects.update_or_create(
             usuario=usuario_viajero,
@@ -128,7 +114,6 @@ class Command(BaseCommand):
             "giro_tributario": "Alojamiento turístico (ejemplo)",
         }
 
-        # 1. Empresa aprobada, con cuenta, en su prueba gratis y lista para reservar
         usuario_emprendedor = self.crear_usuario("emprendedor@ejemplo.cl", RolUsuario.EMPRENDEDOR)
         aprobada, _ = Emprendedor.objects.update_or_create(
             nombre_emprendimiento="Cabañas de Ejemplo",
@@ -151,7 +136,6 @@ class Command(BaseCommand):
         )
         self.marcar(aprobada, ["Cabaña"], ["Estacionamiento", "Wifi", "Tinaja"])
 
-        # 2. Persona con inicio de actividades, visita agendada, RUT por revisar
         en_visita, _ = Emprendedor.objects.update_or_create(
             nombre_emprendimiento="Kayak de Ejemplo",
             defaults={
@@ -168,7 +152,6 @@ class Command(BaseCommand):
         )
         self.marcar(en_visita, ["Kayak"], ["Estacionamiento"])
 
-        # 3. No formalizada, recién recibida: aceptó el aviso de que no podrá recibir reservas
         recibida, _ = Emprendedor.objects.update_or_create(
             nombre_emprendimiento="Domos de Ejemplo",
             defaults={
@@ -183,14 +166,12 @@ class Command(BaseCommand):
         )
         self.marcar(recibida, ["Domo o glamping"], ["Wifi"])
 
-        # La cuenta aprobada lleva la aceptación de los términos que hizo al postular (regla 30)
         if terminos_prestadores:
             AceptacionTerminos.objects.get_or_create(
                 usuario=usuario_emprendedor, version_terminos=terminos_prestadores,
                 defaults={"fecha_hora_aceptacion": ahora},
             )
 
-        # Se revisan las reglas de cada emprendedor (método clean del modelo)
         for emprendedor in (aprobada, en_visita, recibida):
             emprendedor.full_clean()
 

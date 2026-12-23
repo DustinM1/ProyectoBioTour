@@ -1,9 +1,3 @@
-"""
-Formularios de la reserva del viajero (Integrante 3) y de la evaluación (Integrante 4).
-
-La reserva va en 3 pasos: 1) fechas y personas, 2) adicionales, 3) revisar y pagar.
-Cada paso revisa en el servidor la disponibilidad y la capacidad (regla 20).
-"""
 import datetime
 
 from django import forms
@@ -98,7 +92,6 @@ class AdicionalesForm(forms.Form):
 
 
 def buscar_cupon(codigo, modalidad):
-    """Revisa un cupón para esta unidad. Devuelve (cupon, None) o (None, mensaje de error)."""
     codigo = (codigo or '').strip().upper()
     if not codigo:
         return None, None
@@ -108,7 +101,7 @@ def buscar_cupon(codigo, modalidad):
     ).first()
     if cupon is None or cupon.alcance_cupon == opciones.AlcanceCupon.TODAS_LAS_CABANAS_DE_BIOTOUR:
         return None, 'Ese cupón no existe o ya no está vigente.'
-    if cupon.fecha_hora_aceptacion_pyme is None:  # la pyme todavía no acepta asumir el descuento
+    if cupon.fecha_hora_aceptacion_pyme is None:
         return None, 'Ese cupón todavía no está activo.'
     if not hasattr(modalidad, 'nombre_unidad'):
         return None, 'Los cupones son para cabañas y espacios, no para actividades.'
@@ -118,7 +111,6 @@ def buscar_cupon(codigo, modalidad):
     if alcance == opciones.AlcanceCupon.UNA_SOLA_UNIDAD and cupon.unidad_reservable_id != modalidad.pk:
         return None, 'Ese cupón no sirve para esta cabaña.'
     if cupon.usos_maximos_cupon is not None:
-        # No cuentan las reservas que nunca se pagaron o que terminaron sin usarse (v11)
         E = opciones.EstadoReserva
         usados = cupon.reservas.exclude(estado_reserva__in=(E.CANCELADA, E.EXPIRADA, E.PAGO_RECHAZADO)).count()
         if usados >= cupon.usos_maximos_cupon:
@@ -134,7 +126,6 @@ class RevisarForm(forms.Form):
     )
 
 
-# Firmas de los tipos de archivo que se aceptan como comprobante (se revisa el contenido, no solo el nombre)
 FIRMAS_COMPROBANTE = (b'%PDF', b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n')
 TAMANO_MAXIMO_COMPROBANTE = 8 * 1024 * 1024
 
@@ -149,19 +140,8 @@ class ComprobanteForm(forms.Form):
         help_text='Si la hizo otra persona, escribe su nombre.')
 
     def clean_comprobante(self):
-        archivo = self.cleaned_data['comprobante']
-        nombre = archivo.name.lower()
-        if not nombre.endswith(('.jpg', '.jpeg', '.png', '.pdf', '.webp', '.heic')):
-            raise forms.ValidationError('El archivo tiene que ser una foto (JPG o PNG) o un PDF.')
-        if archivo.size > TAMANO_MAXIMO_COMPROBANTE:
-            raise forms.ValidationError('El archivo pesa más de 8 MB. Sácale una foto con menos resolución o súbelo como PDF.')
-        inicio = archivo.read(12)
-        archivo.seek(0)
-        es_webp = inicio[:4] == b'RIFF' and inicio[8:12] == b'WEBP'
-        es_heic = inicio[4:8] == b'ftyp'
-        if not (inicio.startswith(FIRMAS_COMPROBANTE) or es_webp or es_heic):
-            raise forms.ValidationError('Ese archivo no parece una foto ni un PDF. Sube el comprobante que te dio el banco.')
-        return archivo
+        from config.archivos_privados import revisar_archivo
+        return revisar_archivo(self.cleaned_data['comprobante'], tamano_maximo_mb=TAMANO_MAXIMO_COMPROBANTE // (1024 * 1024))
 
 
 class CancelarForm(forms.Form):
@@ -175,7 +155,6 @@ ESTRELLAS = [(5, '5 · Excelente'), (4, '4 · Muy bueno'), (3, '3 · Bueno'), (2
 
 
 class EvaluacionForm(forms.Form):
-    """Orden de Catalina: estrellas generales (obligatorio) → 5 criterios (opcionales) → texto."""
     estrellas = forms.TypedChoiceField(
         label='En general, ¿cómo te fue?', choices=ESTRELLAS, coerce=int, widget=forms.RadioSelect,
         error_messages={'required': 'Elige de 1 a 5 estrellas.'},

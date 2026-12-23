@@ -35,8 +35,6 @@ class LugarTuristicoAdmin(admin.ModelAdmin):
     list_filter = ('estado_lugar', 'reservas_habilitadas', 'comuna', 'verificado_en_visita')
     search_fields = ('nombre_lugar', 'emprendedor__nombre_emprendimiento')
     inlines = [CategoriaInline, UnidadInline, ActividadInline, FotoInline]
-    # UNIÓN, regla 34 (base v11): la administradora no ve la cuenta bancaria de la pyme.
-    # Ahora la cuenta está en la tabla cuentas_bancarias (CuentaBancaria), que no se registra en el administrador.
 
 
 class CompatibleInline(admin.TabularInline):

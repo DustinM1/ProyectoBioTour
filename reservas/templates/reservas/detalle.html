@@ -2,10 +2,6 @@
 {% load biotour %}
 {% block titulo %}Reserva {{ reserva.codigo_reserva }}{% endblock %}
 {% block contenido %}
-{% comment %}
-Detalle de una reserva. Lo ven el viajero y la pyme dueña del lugar (nunca la administradora, regla 34).
-La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
-{% endcomment %}
 <div class="wrap sec pag">
   <a class="crumb no-print" href="{% if rol == 'pyme' %}{% url 'fichas:reservas_recibidas' %}{% else %}{% url 'reservas:mis_reservas' %}{% endif %}"><span data-i="arrow"></span>{% if rol == 'pyme' %}Volver a reservas recibidas{% else %}Volver a mis reservas{% endif %}</a>
   <h1>Reserva {{ reserva.codigo_reserva }}</h1>
@@ -14,16 +10,35 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
   <div class="pag-g">
     <div style="display:grid;gap:20px;min-width:0">
 
-      {# ---------- Lo que tiene que hacer ahora el viajero ---------- #}
+      {% if rol == 'viajero' and reserva.espera_pago_mercado_pago %}
+      <section class="box paso-ahora no-print">
+        <h2>Ahora, paga con Mercado Pago</h2>
+        {% if reserva.estado_pago_mercado_pago == 'rechazado' %}<div class="msg bad" role="alert"><span data-i="alert"></span><span>El último intento de pago no se aprobó. Puedes intentarlo otra vez.</span></div>{% endif %}
+        <p style="margin:0">Paga <strong>{{ reserva.precio_total_pesos|pesos }}</strong>{% if reserva.plazo_subir_comprobante %} antes del <strong>{{ reserva.plazo_subir_comprobante|date:"l j \d\e F, H:i" }}</strong>{% endif %}. Apenas Mercado Pago lo apruebe, tu reserva queda confirmada y te llega el voucher.</p>
+        {% if modo_mercado_pago == 'demo' %}<div class="msg warn"><span data-i="info"></span><span>Modo demo: el pago se simula en BioTour y no se cobra nada.</span></div>
+        {% else %}<div class="msg warn"><span data-i="info"></span><span>Ambiente de prueba de Mercado Pago: usa una tarjeta de prueba (titular APRO para aprobar). No se cobra dinero real. El pago se abre en otra pestaña; al terminar, ciérrala y presiona "Ya pagué, revisar el pago".</span></div>{% endif %}
+        <div class="fila-btn">
+          <form method="post" action="{% url 'reservas:pagar_mercado_pago' reserva.codigo_reserva %}"{% if modo_mercado_pago == 'test' %} target="_blank" rel="noopener"{% endif %}>{% csrf_token %}
+            <button type="submit" class="btn b-solid b-big pbtn">Pagar con Mercado Pago</button>
+          </form>
+          {% if modo_mercado_pago == 'test' %}
+          <form method="post" action="{% url 'reservas:consultar_mercado_pago' reserva.codigo_reserva %}">{% csrf_token %}
+            <button type="submit" class="btn b-line">Ya pagué, revisar el pago</button>
+          </form>
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+
       {% if rol == 'viajero' and reserva.espera_comprobante %}
       <section class="box paso-ahora no-print">
         {% if reserva.estado_reserva == 'pago_observado' %}
         <h2>El lugar te pide revisar tu pago</h2>
         <div class="msg bad" role="alert"><span data-i="alert"></span><span>{{ reserva.comprobante_actual.nota_revision_comprobante|default:"Revisa la transferencia y sube un nuevo comprobante." }}</span></div>
-        <p style="margin:0">Revisa que la transferencia de <strong>{{ reserva.precio_total_pesos|pesos }}</strong> se haya hecho a esta cuenta y sube un nuevo comprobante antes del <strong>{{ reserva.plazo_subir_comprobante|date:"l j \d\e F, H:i" }}</strong>. Tus fechas siguen apartadas.</p>
+        <p style="margin:0">Revisa que la transferencia de <strong>{{ reserva.precio_total_pesos|pesos }}</strong> se haya hecho a esta cuenta y sube un nuevo comprobante{% if reserva.plazo_subir_comprobante %} antes del <strong>{{ reserva.plazo_subir_comprobante|date:"l j \d\e F, H:i" }}</strong>{% endif %}. Tus fechas siguen apartadas.</p>
         {% else %}
         <h2>Ahora, haz la transferencia</h2>
-        <p style="margin:0">Transfiere <strong>{{ reserva.precio_total_pesos|pesos }}</strong> a esta cuenta y sube el comprobante antes del <strong>{{ reserva.plazo_subir_comprobante|date:"l j \d\e F, H:i" }}</strong>.</p>
+        <p style="margin:0">Transfiere <strong>{{ reserva.precio_total_pesos|pesos }}</strong> a esta cuenta y sube el comprobante{% if reserva.plazo_subir_comprobante %} antes del <strong>{{ reserva.plazo_subir_comprobante|date:"l j \d\e F, H:i" }}</strong>{% endif %}.</p>
         {% endif %}
         <dl class="kv2 banco">
           <div><dt>Banco</dt><dd>{{ cuenta.banco|default:"-" }}</dd></div>
@@ -49,7 +64,7 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
         <h2>El lugar te propone otra fecha</h2>
         <p style="margin:0"><strong>Nueva fecha:</strong> {% if reprogramacion.nueva_fecha_llegada %}del {{ reprogramacion.nueva_fecha_llegada|date:"l j \d\e F" }} al {{ reprogramacion.nueva_fecha_salida|date:"l j \d\e F \d\e Y" }}{% else %}{{ reprogramacion.nueva_fecha_actividad|date:"l j \d\e F \d\e Y" }}, a las {{ reprogramacion.nueva_hora_inicio_actividad|time:"H:i" }}{% endif %}</p>
         <p style="margin:0"><strong>Motivo:</strong> {{ reprogramacion.motivo_reprogramacion }}</p>
-        <p style="margin:0;color:var(--muted)">El precio no cambia. No estás obligado a aceptar: si la rechazas, la reserva se cancela y el lugar te devuelve el 100 %{% if reserva.estado_reserva != 'esperando_pago' %} ({{ reserva.precio_total_pesos|pesos }}){% endif %}.</p>
+        <p style="margin:0;color:var(--muted)">El precio no cambia. No estás obligado a aceptar: si la rechazas, la reserva se cancela y {% if reserva.es_mercado_pago %}se devuelve a tu tarjeta (Mercado Pago){% else %}el lugar te devuelve{% endif %} el 100 %{% if reserva.estado_reserva != 'esperando_pago' %} ({{ reserva.precio_total_pesos|pesos }}){% endif %}.</p>
         <div class="fila-btn">
           <form method="post" action="{% url 'reservas:responder_reprogramacion' reserva.codigo_reserva %}">{% csrf_token %}<button type="submit" name="accion" value="aceptar" class="btn b-solid pbtn"><span data-i="check"></span>Aceptar la nueva fecha</button></form>
           <form method="post" action="{% url 'reservas:responder_reprogramacion' reserva.codigo_reserva %}" data-confirmar="¿Rechazar la nueva fecha? La reserva se cancela y te devuelven el 100 %.">{% csrf_token %}<button type="submit" name="accion" value="rechazar" class="btn b-line b-peligro">Rechazar y pedir la devolución</button></form>
@@ -65,14 +80,13 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
       </section>
       {% endif %}
 
-      {# ---------- Acciones de la pyme (Integrante 4) ---------- #}
       {% if rol == 'pyme' %}
       {% if puede_aceptar %}
       <section class="box paso-ahora no-print">
         <h2>El viajero subió el comprobante</h2>
         <p style="margin:0">Revisa que la transferencia de <strong>{{ reserva.precio_total_pesos|pesos }}</strong> llegó a tu cuenta y acepta la reserva.</p>
         {% with c=reserva.comprobante_actual %}{% if c %}<p style="margin:0">Operación: <strong>{{ c.numero_operacion }}</strong> · Transferido por: <strong>{{ c.titular_transferencia }}</strong></p>{% endif %}{% endwith %}
-        {% if reserva.archivo_comprobante_transferencia %}<a class="lnk" href="{{ reserva.archivo_comprobante_transferencia.url }}" target="_blank" rel="noopener">Ver el comprobante</a>{% endif %}
+        {% with c=reserva.comprobante_actual %}{% if c %}<a class="lnk" href="{% url 'reservas:archivo_comprobante' reserva.codigo_reserva c.pk %}" target="_blank" rel="noopener">Ver el comprobante</a>{% endif %}{% endwith %}
         <form method="post" action="{% url 'fichas:aceptar_reserva' reserva.codigo_reserva %}">{% csrf_token %}
           <button type="submit" class="btn b-solid b-big pbtn"><span data-i="check"></span>Aceptar la reserva</button>
         </form>
@@ -93,6 +107,20 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
         <h2>Propusiste otra fecha</h2>
         <p style="margin:0">{% if reprogramacion.nueva_fecha_llegada %}Del {{ reprogramacion.nueva_fecha_llegada|date:"l j \d\e F" }} al {{ reprogramacion.nueva_fecha_salida|date:"l j \d\e F" }}{% else %}{{ reprogramacion.nueva_fecha_actividad|date:"l j \d\e F" }}, a las {{ reprogramacion.nueva_hora_inicio_actividad|time:"H:i" }}{% endif %}. Esperando la respuesta del viajero. Si la rechaza, la reserva se cancela con devolución del 100 %.</p>
         <form method="post" action="{% url 'fichas:anular_reprogramacion' reserva.codigo_reserva %}" data-confirmar="¿Retirar la propuesta? La reserva sigue con su fecha original.">{% csrf_token %}<button type="submit" class="btn b-line">Retirar la propuesta</button></form>
+      </section>
+      {% endif %}
+      {% if devolucion_por_confirmar %}
+      <section class="box paso-ahora no-print">
+        <h2>¿Te llegó el pago de esta reserva?</h2>
+        <p style="margin:0">La reserva se canceló antes de que revisaras la transferencia. Si el dinero llegó a tu cuenta, tienes que devolver <strong>{{ reserva.monto_devolucion_pesos|pesos }}</strong> dentro de 3 días hábiles desde ahora. Si no llegó, no hay nada que devolver.</p>
+        {% with c=reserva.comprobante_actual %}{% if c %}<a class="lnk" href="{% url 'reservas:archivo_comprobante' reserva.codigo_reserva c.pk %}" target="_blank" rel="noopener">Ver el comprobante que subió el viajero</a>{% endif %}{% endwith %}
+        <form method="post" action="{% url 'fichas:confirmar_pago_cancelada' reserva.codigo_reserva %}" style="display:grid;gap:12px" novalidate>{% csrf_token %}
+          <div class="field"><label for="nota_pago_cancelada">Si no llegó, cuéntale al viajero qué pasó</label><textarea name="nota" id="nota_pago_cancelada" rows="2"></textarea><span class="ayuda">Ej.: "no me llegó ninguna transferencia". El viajero lo va a ver.</span></div>
+          <div class="fila-btn">
+            <button type="submit" name="accion" value="llego" class="btn b-solid pbtn">Sí, me llegó: voy a devolverlo</button>
+            <button type="submit" name="accion" value="no_llego" class="btn b-line" data-confirmar="¿Confirmas que el pago no llegó? No habrá devolución.">No me llegó</button>
+          </div>
+        </form>
       </section>
       {% endif %}
       {% if puede_devolver %}
@@ -117,7 +145,6 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
       {% endif %}
       {% endif %}
 
-      {# ---------- Voucher (se imprime) ---------- #}
       <section class="box voucher{% if reserva.estado_reserva in 'cancelada expirada pago_rechazado' %} anulado{% endif %}" id="voucher">
         <div class="voucher-cab">
           <span class="logo" style="color:var(--tacc)"><span class="m" data-i="mount"></span>BioTour</span>
@@ -145,11 +172,13 @@ La caja "voucher" se imprime sola con el botón Imprimir (reglas 26 a 28).
         <table class="cuenta-t">
           <tr><td>{{ reserva.modalidad }}</td><td>{{ precio_base|pesos }}</td></tr>
           {% for a in adicionales %}<tr class="sub"><td>{{ a.servicio_complementario.nombre_servicio_complementario }}</td><td>{{ a.subtotal_pesos|pesos }}</td></tr>{% endfor %}
+          {% if reserva.cargo_procesamiento_pesos %}<tr class="sub"><td>Cargo de procesamiento (Mercado Pago)</td><td>{{ reserva.cargo_procesamiento_pesos|pesos }}</td></tr>{% endif %}
           {% if reserva.descuento_aplicado_pesos %}<tr class="desc"><td>Descuento{% if reserva.campana_descuento %} {{ reserva.campana_descuento }}{% elif reserva.cupon %} (cupón {{ reserva.cupon }}){% endif %}</td><td>−{{ reserva.descuento_aplicado_pesos|pesos }}</td></tr>{% endif %}
-          <tr class="fila-total"><td>{% if reserva.espera_comprobante %}Total a pagar{% else %}Total{% endif %}</td><td>{{ reserva.precio_total_pesos|pesos }}</td></tr>
+          <tr class="fila-total"><td>{% if reserva.espera_comprobante or reserva.espera_pago_mercado_pago %}Total a pagar{% else %}Total{% endif %}</td><td>{{ reserva.precio_total_pesos|pesos }}</td></tr>
           {% if reserva.iva_pesos %}<tr class="sub"><td>Incluye IVA ({{ reserva.tasa_iva_aplicada|floatformat:"-2" }} %) · neto {{ reserva.precio_neto_pesos|pesos }}</td><td>{{ reserva.iva_pesos|pesos }}</td></tr>{% endif %}
-          {% if reserva.estado_reserva == 'cancelada' %}<tr class="desc"><td>Devolución ({{ reserva.porcentaje_devolucion_aplicado|default:0 }} %){% if reserva.fecha_hora_devolucion %} · devuelta el {{ reserva.fecha_hora_devolucion|date:"j-m-Y" }}{% endif %}</td><td>{{ reserva.monto_devolucion_pesos|default:0|pesos }}</td></tr>{% endif %}
+          {% if reserva.estado_reserva == 'cancelada' %}<tr class="desc"><td>Devolución ({{ reserva.porcentaje_devolucion_aplicado|default:0 }} %){% if reserva.fecha_hora_devolucion %} · devuelta el {{ reserva.fecha_hora_devolucion|date:"j-m-Y" }}{% elif devolucion_por_confirmar %} · si el pago le llegó al lugar{% endif %}</td><td>{{ reserva.monto_devolucion_pesos|default:0|pesos }}</td></tr>{% endif %}
         </table>
+        <p style="margin:0"><strong>Medio de pago:</strong> {{ reserva.get_medio_pago_reserva_display }}{% if reserva.es_mercado_pago %}{% if reserva.fecha_hora_pago_mercado_pago %} · pagado el {{ reserva.fecha_hora_pago_mercado_pago|date:"j-m-Y H:i" }}{% if reserva.estado_pago_mercado_pago == 'reembolsado' %} · devuelto a la tarjeta{% endif %}{% elif reserva.estado_pago_mercado_pago == 'rechazado' %} · último intento rechazado{% else %} · pago pendiente{% endif %}{% if reserva.id_pago_mercado_pago %}{% if reserva.id_pago_mercado_pago|slice:':5' == 'DEMO-' %} (simulado){% else %} (ambiente de prueba){% endif %}{% elif modo_mercado_pago == 'demo' %} (simulado){% else %} (ambiente de prueba){% endif %}{% endif %}</p>
         {% if reserva.estado_reserva in 'cancelada expirada' and reserva.motivo_cancelacion %}<p style="margin:0"><strong>Motivo de la cancelación:</strong> {{ reserva.motivo_cancelacion }}</p>{% endif %}
         <p class="voucher-pie">Política de cancelación: {{ reserva.politica_cancelacion_al_reservar|default:"-" }}. Este voucher no es un documento tributario. La boleta o factura la emite el prestador.</p>
       </section>

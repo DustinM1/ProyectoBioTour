@@ -6,7 +6,6 @@ from .models import Usuario, Viajero
 
 
 class IngresoForm(AuthenticationForm):
-    """Inicio de sesión con correo y contraseña, con textos simples."""
     username = forms.EmailField(label='Tu correo', widget=forms.EmailInput(attrs={'autocomplete': 'email', 'autofocus': True}))
     password = forms.CharField(label='Tu contraseña', strip=False, widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}))
     recordarme = forms.BooleanField(label='Mantener mi sesión abierta en este equipo', required=False, initial=True)
@@ -57,7 +56,6 @@ class RegistroViajeroForm(forms.Form):
 
 
 class MisDatosViajeroForm(forms.ModelForm):
-    """Mis datos del viajero (tarea 3 del Integrante 1). El correo no se cambia aquí."""
 
     class Meta:
         model = Viajero
@@ -79,12 +77,29 @@ class CerrarCuentaForm(forms.Form):
 
 
 class OlvideContrasenaForm(PasswordResetForm):
-    """"Olvidé mi contraseña" con la tabla usuarios (el correo es correo_usuario y la cuenta activa es estado_cuenta)."""
     email = forms.EmailField(label='Tu correo', max_length=150, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
 
     def get_users(self, email):
         from catalogos import opciones
-        return (
-            u for u in Usuario.objects.filter(correo_usuario__iexact=email, estado_cuenta=opciones.EstadoCuenta.ACTIVA)
-            if u.has_usable_password()
-        )
+        def puede(u):
+            if u.has_usable_password():
+                return True
+            emprendedor = getattr(u, 'emprendedor', None) if u.rol_usuario == opciones.RolUsuario.EMPRENDEDOR else None
+            return emprendedor is not None and emprendedor.estado_postulacion == opciones.EstadoPostulacion.APROBADA
+        return (u for u in Usuario.objects.filter(correo_usuario__iexact=email, estado_cuenta=opciones.EstadoCuenta.ACTIVA) if puede(u))
+
+    def save(self, *args, request=None, **kwargs):
+        import hashlib
+        from django.core.cache import cache
+        from .views import _ip
+        claves = [('biotour_olvide_correo_' + hashlib.sha256(self.cleaned_data['email'].lower().encode()).hexdigest(), 3)]
+        if request is not None:
+            claves.append(('biotour_olvide_ip_' + hashlib.sha256(_ip(request).encode()).hexdigest(), 10))
+        for clave, limite in claves:
+            cache.add(clave, 0, 60 * 60)
+            try:
+                if cache.incr(clave) > limite:
+                    return None
+            except ValueError:
+                cache.set(clave, 1, 60 * 60)
+        return super().save(*args, request=request, **kwargs)

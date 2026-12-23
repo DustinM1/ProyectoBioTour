@@ -6,7 +6,7 @@
   <a class="crumb" href="{% if datos.hay_adicionales %}{% url 'reservas:paso_adicionales' %}{% elif datos.tipo == 'u' %}{% url 'reservas:nueva_unidad' datos.modalidad.pk %}{% else %}{% url 'reservas:nueva_actividad' datos.modalidad.pk %}{% endif %}"><span data-i="arrow"></span>Volver al paso anterior</a>
   {% include "reservas/_pasos.html" with paso=3 %}
   <h1>Revisa tu reserva</h1>
-  <p class="bajada">Paso 3 de 3 · Si todo está bien, confirma. Después haces la transferencia y subes el comprobante.</p>
+  <p class="bajada">Paso 3 de 3 · Si todo está bien, elige cómo pagar y confirma.</p>
   <div class="pag-g">
     <div style="display:grid;gap:20px;min-width:0">
       <section class="box">
@@ -31,8 +31,25 @@
         </table>
       </section>
       <form method="post" class="box" novalidate>{% csrf_token %}
-        <h2>Pago por transferencia</h2>
-        <p style="margin:0">Al confirmar, verás los datos de la cuenta de {{ lugar.nombre_lugar }}. Tienes {{ texto_plazo }} para transferir y subir el comprobante. Si no, la reserva se cancela sola y las fechas quedan libres.</p>
+        <fieldset class="medios-pago">
+          <legend><h2 style="margin:0">¿Cómo quieres pagar?</h2></legend>
+          {% if 'transferencia' in medios %}
+          <label class="medio{% if medio_elegido == 'transferencia' %} elegido{% endif %}">
+            <input type="radio" name="medio_pago" value="transferencia" {% if medio_elegido == 'transferencia' %}checked{% endif %}>
+            <span><b>Transferencia · {{ calculo.total|pesos }}</b><br>
+            <small>Al confirmar verás la cuenta de {{ lugar.nombre_lugar }}. Tienes {{ texto_plazo }} para transferir y subir el comprobante; después el lugar lo revisa y acepta tu reserva.</small></span>
+          </label>
+          {% endif %}
+          {% if 'mercado_pago' in medios %}
+          <label class="medio{% if medio_elegido == 'mercado_pago' %} elegido{% endif %}">
+            <input type="radio" name="medio_pago" value="mercado_pago" {% if medio_elegido == 'mercado_pago' %}checked{% endif %}>
+            <span><b>Mercado Pago (tarjeta) · {{ calculo.total|add:cargo_tarjeta|pesos }}</b><br>
+            <small>Incluye {{ cargo_tarjeta|pesos }} de cargo de procesamiento ({{ porcentaje_tarjeta|floatformat:"-2" }} %). Pagas en línea y tu reserva queda confirmada al tiro, sin subir comprobantes.{% if modo_mercado_pago == 'demo' %} <b>Modo demo:</b> el pago es simulado y no se cobra nada.{% else %} <b>Ambiente de prueba:</b> usa una tarjeta de prueba de Mercado Pago.{% endif %}</small></span>
+          </label>
+          {% endif %}
+          {% if not medios %}<div class="msg bad"><span data-i="alert"></span><span>Este lugar todavía no tiene un medio de pago listo. Escríbele o vuelve más tarde.</span></div>{% endif %}
+        </fieldset>
+        <p style="margin:0;font-size:14px;color:var(--muted)">Si no pagas dentro de {{ texto_plazo }}, la reserva se cancela sola y las fechas quedan libres.</p>
         {% if datos.tipo == 'u' %}
         <div class="cupon-fila">
           {% include "includes/campo.html" with campo=form.cupon %}

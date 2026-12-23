@@ -6,7 +6,7 @@ from .models import CambioPlan, ConfiguracionPlanes, CuotaSuscripcion, OrdenPago
 @admin.register(ConfiguracionPlanes)
 class ConfiguracionPlanesAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
-        return not ConfiguracionPlanes.objects.exists()  # Una sola fila
+        return not ConfiguracionPlanes.objects.exists()
 
     def has_delete_permission(self, request, obj=None):
         return False

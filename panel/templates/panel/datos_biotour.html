@@ -1,0 +1,13 @@
+{% extends "panel/base_panel.html" %}
+{% load biotour %}
+{% block titulo %}Datos de BioTour{% endblock %}
+{% block ruta %}Contenido del portal › Datos de BioTour{% endblock %}
+{% block contenido %}
+<div class="ph"><div class="t"><h1>Datos de BioTour</h1><p>El contacto y las redes sociales que se ven abajo en todas las páginas. Lo que dejes vacío no se muestra. Al apretarlos, llevan directo al teléfono, a WhatsApp, al correo o a la red.</p></div></div>
+<section class="card" style="max-width:760px"><div class="bd">
+<form method="post" class="form">{% csrf_token %}
+  {% include "includes/formulario_panel.html" with formulario=formulario %}
+  <div><button type="submit" class="btn pri">Guardar</button> <a class="btn sec" href="{% url 'portal:inicio' %}#main" target="_blank" rel="noopener">Ver el pie de página</a></div>
+</form>
+</div></section>
+{% endblock %}

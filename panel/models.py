@@ -1,17 +1,11 @@
-"""Modelos de la app panel (base de datos v6)."""
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
 
 class HistorialDeAccion(models.Model):
-    """Registro de lo que hace la administradora (regla general 2 de la v6).
-
-    Solo se agregan filas. Nunca se modifican ni se borran.
-    """
 
     id_accion = models.AutoField(primary_key=True)
-    # settings.AUTH_USER_MODEL es "cuentas.Usuario". Así se recomienda apuntar al usuario
     usuario_que_actuo = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -41,7 +35,6 @@ class HistorialDeAccion(models.Model):
 
     @classmethod
     def registrar(cls, usuario, accion, fila, motivo=None, seccion=None):
-        """Atajo que usa el código del equipo B (regla 2). Hace lo mismo que panel.historial.registrar_accion."""
         return cls.objects.create(
             usuario_que_actuo=usuario, accion_realizada=accion[:60], seccion_panel=seccion or "",
             tabla_afectada=fila._meta.db_table, id_fila_afectada=fila.pk, detalle_motivo=motivo or "",

@@ -1,8 +1,3 @@
-"""Panel · Términos y condiciones.
-
-Una versión publicada no se edita: si hay cambios, se sube una versión nueva.
-Así queda claro qué versión aceptó cada persona.
-"""
 from django.contrib import messages
 from django.shortcuts import redirect, render
 

@@ -211,7 +211,6 @@
             <h1>Bienvenido a BioTour</h1>
             <p class="bt-subtitle">Crea tu cuenta de viajero o inicia sesión para acceder al formulario de reservas y gestionar tus viajes.</p>
 
-            <!-- Mensaje de error (validación o bloqueo tras 3 intentos fallidos) -->
             {% if error_acceso %}
             <div class="bt-error-banner" role="alert">
                 <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
@@ -219,7 +218,6 @@
             </div>
             {% endif %}
 
-            <!-- Selector Registro / Inicio de sesión -->
             <div class="auth-tabs" role="tablist">
                 <button type="button" class="auth-tab {% if tab_activa != 'login' %}active{% endif %}" data-target="panel-registro" role="tab">
                     <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Registrarse
@@ -229,7 +227,6 @@
                 </button>
             </div>
 
-            <!-- PANEL 1: REGISTRO DE VIAJERO -->
             <div class="auth-panel {% if tab_activa != 'login' %}active{% endif %}" id="panel-registro" role="tabpanel">
                 <form method="POST" action="{% url 'viajero_acceso' %}" class="bt-form">
                     {% csrf_token %}
@@ -278,7 +275,6 @@
                 </form>
             </div>
 
-            <!-- PANEL 2: INICIAR SESIÓN -->
             <div class="auth-panel {% if tab_activa == 'login' %}active{% endif %}" id="panel-login" role="tabpanel">
                 <form method="POST" action="{% url 'viajero_acceso' %}" class="bt-form">
                     {% csrf_token %}

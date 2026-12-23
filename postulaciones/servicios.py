@@ -1,13 +1,3 @@
-"""Pasos de la revisión de una postulación (RF-15, HU-12).
-
-Aquí están las reglas. Las vistas del panel solo llaman a estas funciones.
-Así las reglas se pueden probar sin abrir el navegador.
-
-Camino normal:
-    recibida -> visita por agendar -> visita agendada -> visita realizada -> aprobada
-Se puede rechazar en cualquier paso antes de aprobar, siempre con motivo.
-Se aprueba solo después de la visita (HU-12).
-"""
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -23,7 +13,6 @@ from .notificaciones import notificar_aprobacion, notificar_rechazo
 
 SECCION = "Postulaciones de pymes"
 
-# En qué estados se permite cada paso
 ESTADOS_PARA_PASAR_A_POR_AGENDAR = [Estado.RECIBIDA]
 ESTADOS_PARA_AGENDAR_VISITA = [Estado.RECIBIDA, Estado.VISITA_POR_AGENDAR, Estado.VISITA_AGENDADA]
 ESTADOS_PARA_VISITA_REALIZADA = [Estado.VISITA_AGENDADA]
@@ -38,7 +27,6 @@ ESTADOS_PARA_REVISAR_SII = ESTADOS_PARA_RECHAZAR + [Estado.APROBADA]
 
 
 def acciones_permitidas(emprendedor):
-    """Qué botones mostrar en el detalle de la postulación."""
     estado = emprendedor.estado_postulacion
     return {
         "pasar_a_por_agendar": estado in ESTADOS_PARA_PASAR_A_POR_AGENDAR,
@@ -59,7 +47,7 @@ def _exigir_estado(emprendedor, estados_permitidos):
 
 
 def _guardar(emprendedor):
-    emprendedor.full_clean()  # Revisa las reglas del modelo antes de guardar
+    emprendedor.full_clean()
     emprendedor.save()
 
 
@@ -98,7 +86,6 @@ def registrar_visita_realizada(emprendedor, administradora, fecha_visita_realiza
 
 
 def registrar_revision_sii(emprendedor, administradora, resultado, detalle):
-    """La administradora revisó el RUT en "Consultar situación tributaria de terceros" del SII."""
     _exigir_estado(emprendedor, ESTADOS_PARA_REVISAR_SII)
     if not emprendedor.esta_formalizado:
         raise ValidationError("Una pyme no formalizada no tiene RUT que revisar en el SII.")
@@ -120,13 +107,11 @@ def registrar_revision_sii(emprendedor, administradora, resultado, detalle):
     )
 
 
-@transaction.atomic  # Si algo falla, no queda la cuenta creada a medias
+@transaction.atomic
 def aprobar_postulacion(emprendedor, administradora):
-    """Aprueba y crea la cuenta del emprendedor en usuarios, sin contraseña todavía."""
     _exigir_estado(emprendedor, ESTADOS_PARA_APROBAR)
     correo = emprendedor.correo_postulacion
     if Usuario.objects.filter(correo_usuario__iexact=correo).exists():
-        # Usar un mismo correo para dos roles está POR DEFINIR (base de datos v6)
         raise ValidationError(f"Ya existe una cuenta con el correo {correo}.")
 
     ahora = timezone.now()
@@ -135,12 +120,10 @@ def aprobar_postulacion(emprendedor, administradora):
     emprendedor.estado_postulacion = Estado.APROBADA
     emprendedor.fecha_hora_respuesta_postulacion = ahora
     emprendedor.administradora_postulacion = administradora
-    # Regla 7: al aprobar parte la prueba gratis (una sola vez)
     if not emprendedor.fecha_hora_inicio_prueba:
         emprendedor.fecha_hora_inicio_prueba = ahora
         emprendedor.dias_prueba_asignados = ConfiguracionPlanes.obtener().dias_prueba_gratis
     _guardar(emprendedor)
-    # Regla 30: la aceptación de los términos hecha al postular pasa a su cuenta
     if emprendedor.version_terminos_al_postular_id:
         AceptacionTerminos.objects.get_or_create(
             usuario=usuario,
@@ -153,7 +136,6 @@ def aprobar_postulacion(emprendedor, administradora):
 
 
 def actualizar_datos_comerciales(emprendedor, administradora, formulario):
-    """Guarda lo que la administradora revisó: categoría, IVA, permisos, autorizaciones y cotización."""
     cambios = ", ".join(formulario.changed_data)
     formulario.save()
     if cambios:

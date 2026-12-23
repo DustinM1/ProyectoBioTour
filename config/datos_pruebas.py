@@ -1,8 +1,3 @@
-"""Datos que usan las pruebas automáticas de varias apps.
-
-Así cada prueba no repite cómo crear un plan, una comuna o una pyme válida.
-No se usa fuera de las pruebas.
-"""
 from datetime import timedelta
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -24,8 +19,6 @@ from catalogos.models import CodigoPlan, Comodidad, Comuna, PlanSuscripcion, Tip
 
 
 def crear_listas():
-    """Lo mínimo para postular: comuna, planes, tipos de servicio y una comodidad.
-    UNIÓN: las listas ya existen por la migración de datos iniciales; aquí solo se buscan."""
     return {
         "comuna": Comuna.objects.get_or_create(nombre_comuna="Santa Bárbara")[0],
         "digital": PlanSuscripcion.objects.get(codigo_plan=CodigoPlan.DIGITAL),
@@ -56,7 +49,6 @@ def crear_terminos_prestadores(administradora):
 
 
 def datos_empresa(listas, **cambios):
-    """Datos válidos de una empresa formalizada (sin guardar)."""
     datos = {
         "nombre_emprendimiento": "Pyme de prueba",
         "comuna": listas["comuna"],
@@ -79,7 +71,6 @@ def datos_empresa(listas, **cambios):
 
 
 def crear_pyme_aprobada(listas, correo="pyme@ejemplo.cl", **cambios):
-    """Pyme aprobada, con cuenta y en su prueba gratis, que cumple todo para reservar."""
     usuario = Usuario.objects.create_user(correo, "Clave.segura1", rol_usuario=RolUsuario.EMPRENDEDOR)
     datos = datos_empresa(
         listas,

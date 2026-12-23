@@ -1,18 +1,9 @@
-"""
-PANEL DEL EMPRENDEDOR (equipo B).
-
-- Integrante 2: ficha del lugar en 5 pasos (datos, unidades, actividades, adicionales, política y pago),
-  fotos, activar y pausar sin borrar (regla 1), publicar o pausar el lugar y habilitar reservas (reglas 16 y 23).
-- Integrante 4: reservas recibidas (aceptar, cancelar, no se presentó, devolución), cerrar fechas,
-  calendario del mes, evaluar al viajero y responder evaluaciones.
-
-Toda vista revisa que el lugar o la reserva sea de ESTE emprendedor (_mi_lugar, _mi_reserva).
-"""
 import calendar
 import datetime
 
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,7 +13,7 @@ from django.views.decorators.http import require_POST
 from catalogos import opciones
 from cuentas.decoradores import solo_emprendedores
 from cuentas.avisos import crear_aviso
-from reservas import plazos, servicios
+from reservas import plazos, reglas, servicios
 
 from . import promociones
 from reservas.forms import EvaluacionForm, RespuestaForm
@@ -63,15 +54,13 @@ def _mi_reserva(request, codigo):
 
 
 def requisitos_publicar(lugar):
-    """Lo que falta para publicar el lugar, en palabras. Lista vacía = se puede publicar."""
     faltan = []
     if not lugar.descripcion_lugar:
         faltan.append('Escribe la descripción del lugar (paso 1).')
-    if not lugar.fotos.exists():
+    if not lugar.fotos.all():
         faltan.append('Sube al menos una foto.')
     emprendedor = lugar.emprendedor
     if not emprendedor.esta_formalizado and not (lugar.whatsapp_lugar or lugar.telefono_lugar):
-        # Solo publicidad: el viajero contacta directo a la pyme, no a BioTour (regla 17)
         faltan.append('Escribe el teléfono o el WhatsApp del lugar (paso 1). Sin reservas por la página, es la única forma en que los viajeros te contactan.')
     if not emprendedor.esta_formalizado and not emprendedor.publicidad_autorizada:
         faltan.append('BioTour todavía no autoriza la publicidad de tu pyme. Escríbenos por WhatsApp.')
@@ -85,7 +74,6 @@ def requisitos_publicar(lugar):
 
 
 def requisitos_reservas(lugar):
-    """Reglas 16 y 23: lo que falta para recibir reservas por la página."""
     faltan = []
     emprendedor = lugar.emprendedor
     if not emprendedor.cumple_requisitos_reservas:
@@ -102,12 +90,11 @@ def requisitos_reservas(lugar):
 
 
 def _pasos(lugar):
-    """Estado de los 5 pasos de la ficha, para la barra de pasos."""
     return [
         {'n': 1, 'nombre': 'Datos del lugar', 'url': 'fichas:lugar_editar', 'listo': bool(lugar.descripcion_lugar)},
-        {'n': 2, 'nombre': 'Cabañas y espacios', 'url': 'fichas:unidades', 'listo': lugar.unidades.exists()},
-        {'n': 3, 'nombre': 'Actividades', 'url': 'fichas:actividades', 'listo': lugar.actividades.exists()},
-        {'n': 4, 'nombre': 'Servicios y adicionales', 'url': 'fichas:adicionales', 'listo': lugar.servicios_complementarios.exists()},
+        {'n': 2, 'nombre': 'Cabañas y espacios', 'url': 'fichas:unidades', 'listo': bool(lugar.unidades.all())},
+        {'n': 3, 'nombre': 'Actividades', 'url': 'fichas:actividades', 'listo': bool(lugar.actividades.all())},
+        {'n': 4, 'nombre': 'Servicios y adicionales', 'url': 'fichas:adicionales', 'listo': bool(lugar.servicios_complementarios.all())},
         {'n': 5, 'nombre': 'Cancelación, pago y publicar', 'url': 'fichas:politica', 'listo': lugar.estado_lugar == L.PUBLICADO},
     ]
 
@@ -117,24 +104,23 @@ def _render_paso(request, plantilla, lugar, paso, contexto):
     return render(request, plantilla, contexto)
 
 
-# ---------------------------------------------------------------------------
-# Inicio del panel
-# ---------------------------------------------------------------------------
-
 @solo_emprendedores
 def panel(request):
     emprendedor = _emprendedor(request)
-    lugares = list(emprendedor.lugares.select_related('comuna', 'politica_cancelacion').prefetch_related('unidades', 'actividades', 'fotos'))
+    lugares = list(emprendedor.lugares.select_related('comuna', 'politica_cancelacion', 'emprendedor')
+                   .prefetch_related('unidades', 'actividades', 'fotos', 'servicios_complementarios'))
     for lugar in lugares:
         lugar.pasos = _pasos(lugar)
         lugar.faltan_publicar = requisitos_publicar(lugar)
     reservas = Reserva.objects.filter(lugar__emprendedor=emprendedor).select_related('viajero', 'unidad_reservable', 'servicio_recreativo', 'lugar')
     hoy = timezone.localdate()
-    # Plazos de los términos para prestadores (punto 12): revisar comprobantes y devolver en 3 días hábiles
     por_confirmar = list(reservas.filter(estado_reserva=E.PENDIENTE_CONFIRMACION))
     for r in por_confirmar:
         r.horas_esperando = plazos.horas_esperando_comprobante(r)
-    devoluciones = list(reservas.filter(estado_reserva=E.CANCELADA, monto_devolucion_pesos__gt=0, fecha_hora_devolucion__isnull=True))
+    canceladas_con_monto = list(plazos.precargar_confirmaciones(
+        reservas.filter(estado_reserva=E.CANCELADA, monto_devolucion_pesos__gt=0, fecha_hora_devolucion__isnull=True)))
+    pago_por_confirmar = [r for r in canceladas_con_monto if r.devolucion_por_confirmar]
+    devoluciones = [r for r in canceladas_con_monto if r.devolucion_pendiente]
     for r in devoluciones:
         r.texto_plazo, r.urgencia = plazos.texto_plazo_devolucion(r, hoy)
     from .calidad import calificacion_de, estado_de_permanencia
@@ -146,6 +132,7 @@ def panel(request):
         'permanencia': estado_de_permanencia(promedio, total_evaluaciones),
         'por_confirmar': por_confirmar,
         'devoluciones': devoluciones,
+        'pago_por_confirmar': pago_por_confirmar,
         'esperando_viajero': reservas.filter(estado_reserva=E.PAGO_OBSERVADO),
         'promociones_pendientes': promociones.pendientes(emprendedor),
         'reprogramaciones': reservas.filter(reprogramaciones__estado_reprogramacion=opciones.EstadoReprogramacion.PENDIENTE).distinct(),
@@ -158,10 +145,6 @@ def panel(request):
         ).count(),
     })
 
-
-# ---------------------------------------------------------------------------
-# Paso 1: datos del lugar
-# ---------------------------------------------------------------------------
 
 def _guardar_categorias(lugar, categorias):
     actuales = set(lugar.categorias_del_lugar.values_list('categoria_id', flat=True))
@@ -200,10 +183,6 @@ def lugar_editar(request, id_lugar):
         return redirect('fichas:unidades', lugar.pk)
     return _render_paso(request, 'fichas/lugar_form.html', lugar, 1, {'form': form})
 
-
-# ---------------------------------------------------------------------------
-# Pasos 2, 3 y 4: listas con agregar, editar y activar/pausar (nunca borrar, regla 1)
-# ---------------------------------------------------------------------------
 
 @solo_emprendedores
 def unidades(request, id_lugar):
@@ -296,7 +275,6 @@ def adicional_form(request, id_lugar, id_adicional=None):
             nuevo.precio_servicio_pesos = form.cleaned_data['precio_servicio_pesos'] or 0
             nuevo.tipo_cobro_servicio = form.cleaned_data['tipo_cobro_servicio']
             nuevo.save()
-            # Compatibilidad (regla 33): sin casillas = vale para todo el lugar.
             nuevo.compatibilidades.all().delete()
             for unidad in form.cleaned_data['unidades']:
                 ServicioComplementarioCompatible.objects.create(servicio_complementario=nuevo, unidad_reservable=unidad)
@@ -320,10 +298,6 @@ def adicional_activar(request, id_lugar, id_adicional):
     messages.success(request, f'"{adicional.nombre_servicio_complementario}" {"quedó activo" if adicional.servicio_complementario_activo else "quedó en pausa"}.')
     return redirect('fichas:adicionales', lugar.pk)
 
-
-# ---------------------------------------------------------------------------
-# Paso 5: política, datos bancarios, publicar y habilitar reservas
-# ---------------------------------------------------------------------------
 
 @solo_emprendedores
 def politica(request, id_lugar):
@@ -352,7 +326,6 @@ def politica(request, id_lugar):
 @solo_emprendedores
 @require_POST
 def cambiar_estado(request, id_lugar):
-    """Publicar o pausar el lugar (borrador, publicado, pausado_por_pyme). Las sanciones no las cambia la pyme."""
     lugar = _mi_lugar(request, id_lugar)
     accion = request.POST.get('accion')
     if lugar.estado_lugar not in ESTADOS_QUE_LA_PYME_PUEDE_CAMBIAR:
@@ -386,10 +359,6 @@ def cambiar_estado(request, id_lugar):
             messages.success(request, 'Tu lugar ya no recibe reservas nuevas. Las que ya tienes se mantienen.')
     return redirect('fichas:politica', lugar.pk)
 
-
-# ---------------------------------------------------------------------------
-# Fotos
-# ---------------------------------------------------------------------------
 
 @solo_emprendedores
 def fotos(request, id_lugar):
@@ -427,10 +396,6 @@ def foto_accion(request, id_lugar, id_foto):
         messages.success(request, 'La foto se quitó.')
     return redirect('fichas:fotos', lugar.pk)
 
-
-# ---------------------------------------------------------------------------
-# Integrante 4: reservas recibidas
-# ---------------------------------------------------------------------------
 
 @solo_emprendedores
 def reservas_recibidas(request):
@@ -484,7 +449,6 @@ def aceptar_reserva(request, codigo):
 @solo_emprendedores
 @require_POST
 def observar_pago(request, codigo):
-    """"No recibí el pago" / "el comprobante no calza": el viajero debe subir otro comprobante (v11: pago_observado)."""
     form = ObservarPagoForm(request.POST)
     if not form.is_valid():
         messages.error(request, 'Cuéntale al viajero qué pasó con el pago.')
@@ -507,7 +471,7 @@ def observar_pago(request, codigo):
 @require_POST
 def proponer_reprogramacion(request, codigo):
     reserva = _mi_reserva(request, codigo)
-    form = ReprogramarForm(request.POST, reserva=reserva, prefix='rp')  # mismo prefijo que en el detalle
+    form = ReprogramarForm(request.POST, reserva=reserva, prefix='rp')
     if not form.is_valid():
         messages.error(request, 'Revisa la nueva fecha: ' + ' '.join(e for errores in form.errors.values() for e in errores))
         return redirect('reservas:detalle', codigo)
@@ -539,7 +503,9 @@ def cancelar_reserva(request, codigo):
     reserva = _mi_reserva(request, codigo)
     try:
         servicios.cancelar(reserva, opciones.QuienCancelaReserva.EMPRENDEDOR, request.user, form.cleaned_data['motivo'])
-        if reserva.monto_devolucion_pesos:
+        if reserva.monto_devolucion_pesos and reserva.es_mercado_pago:
+            messages.success(request, 'La reserva quedó cancelada. Como se pagó con Mercado Pago, el 100 % se devuelve a la tarjeta del viajero; no tienes que transferir nada.')
+        elif reserva.monto_devolucion_pesos:
             messages.success(request, 'La reserva quedó cancelada. Devuelve el 100 % al viajero y registra la devolución aquí.')
         else:
             messages.success(request, 'La reserva quedó cancelada.')
@@ -561,10 +527,28 @@ def no_se_presento(request, codigo):
 
 @solo_emprendedores
 @require_POST
+def confirmar_pago_cancelada(request, codigo):
+    reserva = _mi_reserva(request, codigo)
+    accion = request.POST.get('accion')
+    if accion not in ('llego', 'no_llego'):
+        return redirect('reservas:detalle', codigo)
+    try:
+        servicios.confirmar_pago_de_cancelada(reserva, request.user, accion == 'llego', request.POST.get('nota', '').strip())
+        if accion == 'llego':
+            messages.success(request, 'Listo. Ahora devuelve el dinero al viajero y registra la devolución aquí (tienes 3 días hábiles).')
+        else:
+            messages.success(request, 'Quedó registrado que el pago no llegó: no hay nada que devolver. Le avisamos al viajero.')
+    except servicios.NoSePuede as error:
+        messages.error(request, str(error))
+    return redirect('reservas:detalle', codigo)
+
+
+@solo_emprendedores
+@require_POST
 def registrar_devolucion(request, codigo):
     form = DevolucionForm(request.POST, request.FILES)
     if not form.is_valid():
-        messages.error(request, 'Elige el archivo del comprobante de la devolución.')
+        messages.error(request, ' '.join(e for lista in form.errors.values() for e in lista) or 'Elige el archivo del comprobante de la devolución.')
         return redirect('reservas:detalle', codigo)
     return _accion_reserva(request, codigo, servicios.registrar_devolucion, request.user, form.cleaned_data['comprobante'],
                            exito='La devolución quedó registrada. Le avisamos al viajero.')
@@ -573,27 +557,26 @@ def registrar_devolucion(request, codigo):
 @solo_emprendedores
 @require_POST
 def evaluar_viajero(request, codigo):
-    """El emprendedor evalúa al viajero (emprendedor_a_viajero). Solo lo ve BioTour."""
     reserva = _mi_reserva(request, codigo)
     form = EvaluacionForm(request.POST, con_criterios=False, prefix='ev')
     ya = reserva.evaluaciones.filter(tipo_evaluacion=opciones.TipoEvaluacion.EMPRENDEDOR_A_VIAJERO).exists()
     if ya or reserva.estado_reserva != E.ACEPTADA or not servicios.servicio_terminado(reserva):
         messages.error(request, 'Esta reserva no se puede evaluar.')
     elif form.is_valid():
-        Evaluacion.objects.create(
-            reserva=reserva, usuario_autor=request.user, tipo_evaluacion=opciones.TipoEvaluacion.EMPRENDEDOR_A_VIAJERO,
-            estrellas_generales=form.cleaned_data['estrellas'], texto_evaluacion=form.cleaned_data['texto'] or None,
-            estado_evaluacion=opciones.EstadoEvaluacion.POR_REVISAR,
-        )
+        try:
+            with transaction.atomic():
+                Evaluacion.objects.create(
+                    reserva=reserva, usuario_autor=request.user, tipo_evaluacion=opciones.TipoEvaluacion.EMPRENDEDOR_A_VIAJERO,
+                    estrellas_generales=form.cleaned_data['estrellas'], texto_evaluacion=form.cleaned_data['texto'] or None,
+                    estado_evaluacion=opciones.EstadoEvaluacion.POR_REVISAR,
+                )
+        except IntegrityError:
+            pass
         messages.success(request, 'Gracias. Tu evaluación del viajero quedó guardada.')
     else:
         messages.error(request, 'Elige de 1 a 5 estrellas.')
     return redirect('reservas:detalle', codigo)
 
-
-# ---------------------------------------------------------------------------
-# Integrante 4: cerrar fechas y calendario
-# ---------------------------------------------------------------------------
 
 @solo_emprendedores
 def bloqueos(request):
@@ -603,38 +586,38 @@ def bloqueos(request):
         bloqueo = form.save(commit=False)
         que = form.cleaned_data['que']
         inicio, fin = bloqueo.fecha_inicio_bloqueo, bloqueo.fecha_fin_bloqueo
-        if que.startswith('u'):
-            bloqueo.unidad_reservable = get_object_or_404(UnidadReservable, pk=que[1:], lugar__emprendedor=emprendedor)
-            choques = Reserva.objects.filter(unidad_reservable=bloqueo.unidad_reservable, estado_reserva__in=ESTADOS_QUE_OCUPAN,
-                                             fecha_llegada__lte=fin, fecha_salida__gt=inicio)
-        else:
-            bloqueo.servicio_recreativo = get_object_or_404(ServicioRecreativo, pk=que[1:], lugar__emprendedor=emprendedor)
-            choques = Reserva.objects.filter(servicio_recreativo=bloqueo.servicio_recreativo, estado_reserva__in=ESTADOS_QUE_OCUPAN,
-                                             fecha_actividad__gte=inicio, fecha_actividad__lte=fin)
-            if bloqueo.es_por_horas:  # solo chocan las reservas que se topan con esas horas
-                choques = choques.filter(hora_inicio_actividad__lt=bloqueo.hora_fin_bloqueo,
-                                         hora_fin_actividad__gt=bloqueo.hora_inicio_bloqueo)
-        filtro_recurso = ({'unidad_reservable': bloqueo.unidad_reservable} if bloqueo.unidad_reservable_id
-                          else {'servicio_recreativo': bloqueo.servicio_recreativo})
-        ya_cerradas = FechaBloqueada.objects.filter(fecha_inicio_bloqueo__lte=fin, fecha_fin_bloqueo__gte=inicio, **filtro_recurso)
-        if bloqueo.es_por_horas:  # se repite si ya está cerrado el día completo o en horas que se topan
-            ya_cerradas = ya_cerradas.filter(Q(hora_inicio_bloqueo__isnull=True) | Q(
-                hora_inicio_bloqueo__lt=bloqueo.hora_fin_bloqueo, hora_fin_bloqueo__gt=bloqueo.hora_inicio_bloqueo))
-        else:
-            ya_cerradas = ya_cerradas.filter(hora_inicio_bloqueo__isnull=True)
-        if ya_cerradas.exists():
-            form.add_error(None, 'Eso ya estaba cerrado (o una parte). Revisa la lista "Fechas cerradas desde hoy".')
-        elif choques.exists():
-            # Antes se podían cerrar fechas que ya tenían reservas: la reserva quedaba sobre un día "cerrado".
-            codigos = ', '.join(choques.values_list('codigo_reserva', flat=True)[:5])
-            form.add_error(None, f'Esas fechas ya tienen reservas ({codigos}). Si necesitas cerrarlas, primero cancela esas reservas.')
-        else:
-            bloqueo.save()
-            if bloqueo.es_por_horas:
-                messages.success(request, f'Quedó cerrada {bloqueo.texto_horas}. El resto del día se puede seguir reservando.')
+        with transaction.atomic():
+            if que.startswith('u'):
+                bloqueo.unidad_reservable = get_object_or_404(UnidadReservable.objects.select_for_update(), pk=que[1:], lugar__emprendedor=emprendedor)
+                choques = Reserva.objects.filter(unidad_reservable=bloqueo.unidad_reservable, estado_reserva__in=ESTADOS_QUE_OCUPAN,
+                                                 ).filter(reglas.q_unidad_toca_rango(inicio, fin))
             else:
-                messages.success(request, 'Las fechas quedaron cerradas. Nadie puede reservar en esos días.')
-            return redirect('fichas:bloqueos')
+                bloqueo.servicio_recreativo = get_object_or_404(ServicioRecreativo.objects.select_for_update(), pk=que[1:], lugar__emprendedor=emprendedor)
+                choques = Reserva.objects.filter(servicio_recreativo=bloqueo.servicio_recreativo, estado_reserva__in=ESTADOS_QUE_OCUPAN,
+                                                 fecha_actividad__gte=inicio, fecha_actividad__lte=fin)
+                if bloqueo.es_por_horas:
+                    choques = choques.filter(hora_inicio_actividad__lt=bloqueo.hora_fin_bloqueo,
+                                             hora_fin_actividad__gt=bloqueo.hora_inicio_bloqueo)
+            filtro_recurso = ({'unidad_reservable': bloqueo.unidad_reservable} if bloqueo.unidad_reservable_id
+                              else {'servicio_recreativo': bloqueo.servicio_recreativo})
+            ya_cerradas = FechaBloqueada.objects.filter(fecha_inicio_bloqueo__lte=fin, fecha_fin_bloqueo__gte=inicio, **filtro_recurso)
+            if bloqueo.es_por_horas:
+                ya_cerradas = ya_cerradas.filter(Q(hora_inicio_bloqueo__isnull=True) | Q(
+                    hora_inicio_bloqueo__lt=bloqueo.hora_fin_bloqueo, hora_fin_bloqueo__gt=bloqueo.hora_inicio_bloqueo))
+            else:
+                ya_cerradas = ya_cerradas.filter(hora_inicio_bloqueo__isnull=True)
+            if ya_cerradas.exists():
+                form.add_error(None, 'Eso ya estaba cerrado (o una parte). Revisa la lista "Fechas cerradas desde hoy".')
+            elif choques.exists():
+                codigos = ', '.join(choques.values_list('codigo_reserva', flat=True)[:5])
+                form.add_error(None, f'Esas fechas ya tienen reservas ({codigos}). Si necesitas cerrarlas, primero cancela esas reservas.')
+            else:
+                bloqueo.save()
+                if bloqueo.es_por_horas:
+                    messages.success(request, f'Quedó cerrada {bloqueo.texto_horas}. El resto del día se puede seguir reservando.')
+                else:
+                    messages.success(request, 'Las fechas quedaron cerradas. Nadie puede reservar en esos días.')
+                return redirect('fichas:bloqueos')
     lista = FechaBloqueada.objects.filter(
         Q(unidad_reservable__lugar__emprendedor=emprendedor) | Q(servicio_recreativo__lugar__emprendedor=emprendedor),
         fecha_fin_bloqueo__gte=timezone.localdate(),
@@ -659,7 +642,6 @@ def abrir_fechas(request, id_bloqueo):
 
 @solo_emprendedores
 def calendario(request):
-    """Calendario del mes por unidad o actividad: reservado, cerrado o libre (con color y texto)."""
     emprendedor = _emprendedor(request)
     recursos = []
     for lugar in emprendedor.lugares.prefetch_related('unidades', 'actividades'):
@@ -684,7 +666,7 @@ def calendario(request):
     cerrados = FechaBloqueada.objects.filter(fecha_inicio_bloqueo__lte=ultimo, fecha_fin_bloqueo__gte=primero, **filtro)
     reservas = Reserva.objects.filter(estado_reserva__in=ESTADOS_QUE_OCUPAN, **filtro).select_related('viajero')
     if es_unidad:
-        reservas = reservas.filter(fecha_llegada__lte=ultimo, fecha_salida__gt=primero)
+        reservas = reservas.filter(reglas.q_unidad_toca_rango(primero, ultimo))
     else:
         reservas = reservas.filter(fecha_actividad__gte=primero, fecha_actividad__lte=ultimo)
     dias = {}
@@ -694,11 +676,11 @@ def calendario(request):
         for b in cerrados:
             if b.fecha_inicio_bloqueo <= dia <= b.fecha_fin_bloqueo:
                 if b.es_por_horas:
-                    info['horas_cerradas'].append(b.texto_horas)  # cierre de unas horas: el día sigue abierto
+                    info['horas_cerradas'].append(b.texto_horas)
                 else:
                     info.update(estado='cerrado', texto='Cerrado')
         for r in reservas:
-            ocupa = (r.fecha_llegada <= dia < r.fecha_salida) if es_unidad else r.fecha_actividad == dia
+            ocupa = reglas.ocupa_el_dia(r, dia) if es_unidad else r.fecha_actividad == dia
             if ocupa:
                 info['reservas'].append(r)
         if info['reservas'] and info['estado'] == 'libre':
@@ -716,24 +698,22 @@ def calendario(request):
 
 
 def _calendario_semana(request, recursos):
-    """
-    Vista por semana (aporte de Seba, equipo B): arriba las llegadas, salidas y actividades de hoy,
-    y abajo una tabla con los 7 días de la semana y todas las cabañas y actividades de la pyme.
-    """
     hoy = timezone.localdate()
     try:
         inicio = datetime.date.fromisoformat(request.GET.get('semana', ''))
     except ValueError:
         inicio = hoy
-    inicio -= datetime.timedelta(days=inicio.weekday())  # parte el lunes
+    inicio -= datetime.timedelta(days=inicio.weekday())
     dias = [inicio + datetime.timedelta(days=n) for n in range(7)]
     fin = dias[-1]
     unidades = [r[2] for r in recursos if r[0].startswith('u')]
     actividades = [r[2] for r in recursos if r[0].startswith('a')]
     reservas = list(Reserva.objects.filter(estado_reserva__in=ESTADOS_QUE_OCUPAN).filter(
-        Q(unidad_reservable__in=unidades, fecha_llegada__lte=fin, fecha_salida__gt=inicio)
+        (Q(unidad_reservable__in=unidades) & reglas.q_unidad_toca_rango(inicio, fin))
         | Q(servicio_recreativo__in=actividades, fecha_actividad__gte=inicio, fecha_actividad__lte=fin)
         | Q(unidad_reservable__in=unidades, fecha_salida=hoy)
+        | Q(unidad_reservable__in=unidades, fecha_llegada=hoy)
+        | Q(servicio_recreativo__in=actividades, fecha_actividad=hoy)
     ).select_related('viajero', 'unidad_reservable', 'servicio_recreativo').order_by('hora_inicio_actividad'))
     cierres = list(FechaBloqueada.objects.filter(
         Q(unidad_reservable__in=unidades) | Q(servicio_recreativo__in=actividades),
@@ -745,7 +725,7 @@ def _calendario_semana(request, recursos):
         celdas = []
         for dia in dias:
             if es_unidad:
-                del_dia = [r for r in reservas if r.unidad_reservable_id == recurso.pk and r.fecha_llegada <= dia < r.fecha_salida]
+                del_dia = [r for r in reservas if r.unidad_reservable_id == recurso.pk and reglas.ocupa_el_dia(r, dia)]
                 cierre = [b for b in cierres if b.unidad_reservable_id == recurso.pk and b.fecha_inicio_bloqueo <= dia <= b.fecha_fin_bloqueo]
             else:
                 del_dia = [r for r in reservas if r.servicio_recreativo_id == recurso.pk and r.fecha_actividad == dia]
@@ -773,10 +753,6 @@ def _calendario_semana(request, recursos):
     })
 
 
-# ---------------------------------------------------------------------------
-# Integrante 4: evaluaciones de mis lugares y respuesta pública (regla 24)
-# ---------------------------------------------------------------------------
-
 @solo_emprendedores
 def evaluaciones(request):
     emprendedor = _emprendedor(request)
@@ -793,11 +769,6 @@ def evaluaciones(request):
 @solo_emprendedores
 @require_POST
 def reportar_evaluacion(request, id_evaluacion):
-    """
-    La pyme pide a BioTour revisar una evaluación que cree falsa, ofensiva o contraria a los términos
-    (prestadores 15.5, viajeros 24.4). La evaluación sigue publicada mientras se revisa: una opinión
-    negativa no es, por sí sola, motivo para retirarla.
-    """
     evaluacion = get_object_or_404(
         Evaluacion, pk=id_evaluacion, reserva__lugar__emprendedor=_emprendedor(request),
         tipo_evaluacion=opciones.TipoEvaluacion.VIAJERO_A_LUGAR, estado_evaluacion=opciones.EstadoEvaluacion.PUBLICADA,
@@ -821,7 +792,6 @@ def reportar_evaluacion(request, id_evaluacion):
 
 
 def evaluacion_reporte_pendiente(evaluacion):
-    """Reportada y todavía sin revisar (la revisión del reporte deja una fecha posterior al reporte)."""
     return bool(evaluacion.fecha_hora_reporte_evaluacion and (
         evaluacion.fecha_hora_revision_evaluacion is None
         or evaluacion.fecha_hora_revision_evaluacion < evaluacion.fecha_hora_reporte_evaluacion))
@@ -835,8 +805,14 @@ def responder_evaluacion(request, id_evaluacion):
         tipo_evaluacion=opciones.TipoEvaluacion.VIAJERO_A_LUGAR, estado_evaluacion=opciones.EstadoEvaluacion.PUBLICADA,
     )
     form = RespuestaForm(request.POST)
+    ER = opciones.EstadoRespuestaEmprendedor
+    if evaluacion.estado_respuesta_emprendedor in (ER.PUBLICADA, ER.POR_REVISAR):
+        messages.error(request, 'Tu respuesta ya está publicada o en revisión. Si necesitas cambiarla, escríbele a BioTour.')
+        return redirect('fichas:evaluaciones')
     if form.is_valid():
         evaluacion.respuesta_emprendedor = form.cleaned_data['respuesta']
+        evaluacion.administradora_revision_respuesta = None
+        evaluacion.fecha_hora_revision_respuesta = None
         evaluacion.estado_respuesta_emprendedor = opciones.EstadoRespuestaEmprendedor.POR_REVISAR
         evaluacion.fecha_hora_respuesta_emprendedor = timezone.now()
         evaluacion.motivo_no_publicacion_respuesta = None
@@ -850,8 +826,6 @@ def responder_evaluacion(request, id_evaluacion):
 @solo_emprendedores
 @require_POST
 def pedir_volver(request, id_lugar):
-    """La pyme sancionada pide volver a publicarse. Al menos 30 días después, salvo que crea que fue un error.
-    BioTour responde en 10 días hábiles (base v11)."""
     from gestion.models import ArchivoSolicitudReincorporacion, SolicitudReincorporacion
     from panel.views_lugares import DIAS_ANTES_DE_PEDIR, DIAS_HABILES_PARA_RESPONDER, sancion_vigente, sumar_dias_habiles
     lugar = _mi_lugar(request, id_lugar)
@@ -859,29 +833,33 @@ def pedir_volver(request, id_lugar):
     form = SolicitudVolverForm(request.POST, request.FILES)
     if sancion is None:
         messages.error(request, 'Tu lugar no tiene una sanción vigente.')
-    elif sancion.solicitudes_reincorporacion.filter(estado_solicitud='pendiente').exists():
-        messages.error(request, 'Ya enviaste una solicitud. BioTour la está revisando.')
     elif not form.is_valid():
-        messages.error(request, 'Cuéntanos qué cambiaste antes de enviar.')
+        errores = [e for c, lista in form.errors.items() if c != 'antecedentes' for e in lista]
+        messages.error(request, ' '.join(errores) or 'Cuéntanos qué cambiaste antes de enviar.')
     else:
         datos = form.cleaned_data
         espera = sancion.fecha_hora_inicio_sancion + datetime.timedelta(days=DIAS_ANTES_DE_PEDIR)
         if not datos['es_error'] and timezone.now() < espera:
             messages.error(request, f'Puedes pedirlo desde el {timezone.localtime(espera):%d-%m-%Y}, 30 días después de la sanción. Si crees que fue un error, marca esa casilla.')
         else:
-            solicitud = SolicitudReincorporacion.objects.create(
-                sancion=sancion, antecedentes_mejora=datos['antecedentes'], es_revision_por_error=datos['es_error'],
-                fecha_limite_respuesta=sumar_dias_habiles(timezone.localdate(), DIAS_HABILES_PARA_RESPONDER),
-            )
-            if datos['archivo']:
-                ArchivoSolicitudReincorporacion.objects.create(solicitud_reincorporacion=solicitud, archivo_adjunto=datos['archivo'])
-            messages.success(request, f'Solicitud enviada. BioTour te responde a más tardar el {solicitud.fecha_limite_respuesta:%d-%m-%Y}.')
+            from gestion.models import SancionDeLugar
+            with transaction.atomic():
+                SancionDeLugar.objects.select_for_update().only('pk').get(pk=sancion.pk)
+                if sancion.solicitudes_reincorporacion.filter(estado_solicitud='pendiente').exists():
+                    solicitud = None
+                else:
+                    solicitud = SolicitudReincorporacion.objects.create(
+                        sancion=sancion, antecedentes_mejora=datos['antecedentes'], es_revision_por_error=datos['es_error'],
+                        fecha_limite_respuesta=sumar_dias_habiles(timezone.localdate(), DIAS_HABILES_PARA_RESPONDER),
+                    )
+                    if datos['archivo']:
+                        ArchivoSolicitudReincorporacion.objects.create(solicitud_reincorporacion=solicitud, archivo_adjunto=datos['archivo'])
+            if solicitud is None:
+                messages.error(request, 'Ya enviaste una solicitud. BioTour la está revisando.')
+            else:
+                messages.success(request, f'Solicitud enviada. BioTour te responde a más tardar el {solicitud.fecha_limite_respuesta:%d-%m-%Y}.')
     return redirect('fichas:politica', lugar.pk)
 
-
-# ---------------------------------------------------------------------------
-# Campañas y cupones (equipo B): el descuento sale de lo que recibe la pyme, así que ella decide
-# ---------------------------------------------------------------------------
 
 def _avisar_administradoras(texto):
     from cuentas.models import Usuario
@@ -902,7 +880,6 @@ def campanas_y_cupones(request):
 @solo_emprendedores
 @require_POST
 def participar_campana(request, id_campana, id_lugar):
-    """accion = sumar (o aceptar la invitación) | salir."""
     from gestion.models import LugarEnCampana
     emprendedor = _emprendedor(request)
     lugar = next((l for l in promociones.lugares_que_pueden_sumarse(emprendedor) if l.pk == id_lugar), None)
@@ -910,7 +887,11 @@ def participar_campana(request, id_campana, id_lugar):
     if lugar is None or campana is None:
         raise Http404
     P = opciones.ParticipacionCampana
-    if request.POST.get('accion') == 'salir':
+    accion = request.POST.get('accion')
+    if accion not in ('sumar', 'salir'):
+        messages.error(request, 'No entendimos qué quieres hacer. Usa los botones de la campaña.')
+        return redirect('fichas:campanas_y_cupones')
+    if accion == 'salir':
         LugarEnCampana.objects.filter(campana_descuento=campana, lugar=lugar).delete()
         messages.success(request, f'{lugar} salió de la campaña {campana}. Las reservas que ya se hicieron mantienen su precio.')
         _avisar_administradoras(f'{lugar} salió de la campaña {campana}.')
@@ -926,12 +907,15 @@ def participar_campana(request, id_campana, id_lugar):
 @solo_emprendedores
 @require_POST
 def responder_cupon(request, id_cupon):
-    """accion = aceptar | rechazar. Rechazar desactiva el cupón y le avisa a la administradora."""
     emprendedor = _emprendedor(request)
     cupon = next((c for c in promociones.cupones_para(emprendedor) if c.pk == id_cupon), None)
     if cupon is None:
         raise Http404
-    if request.POST.get('accion') == 'rechazar':
+    accion = request.POST.get('accion')
+    if accion not in ('aceptar', 'rechazar'):
+        messages.error(request, 'No entendimos qué quieres hacer. Usa los botones del cupón.')
+        return redirect('fichas:campanas_y_cupones')
+    if accion == 'rechazar':
         cupon.cupon_activo = False
         cupon.fecha_hora_aceptacion_pyme = None
         cupon.save(update_fields=['cupon_activo', 'fecha_hora_aceptacion_pyme'])
@@ -943,3 +927,15 @@ def responder_cupon(request, id_cupon):
         messages.success(request, f'Aceptaste el cupón {cupon}. Ya funciona para los viajeros que lo escriban al reservar.')
         _avisar_administradoras(f'{emprendedor} aceptó el cupón {cupon} ({cupon.etiqueta}).')
     return redirect('fichas:campanas_y_cupones')
+
+
+@login_required
+def archivo_reincorporacion(request, id_archivo):
+    from config import archivos_privados
+    from gestion.models import ArchivoSolicitudReincorporacion
+    archivo = get_object_or_404(ArchivoSolicitudReincorporacion.objects.select_related(
+        'solicitud_reincorporacion__sancion__lugar__emprendedor'), pk=id_archivo)
+    dueno = archivo.solicitud_reincorporacion.sancion.lugar.emprendedor.usuario_id
+    if not (request.user.es_administradora or (request.user.es_emprendedor and request.user.pk == dueno)):
+        raise Http404
+    return archivos_privados.servir(archivo.archivo_adjunto, f'solicitud-{archivo.pk}')

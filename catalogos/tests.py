@@ -7,7 +7,6 @@ from .models import PoliticaCancelacion, TramoPoliticaCancelacion
 class PruebasPoliticaCancelacion(TestCase):
     @classmethod
     def setUpTestData(cls):
-        # Política Moderada de los términos (punto 11). UNIÓN: ya la carga la migración de datos iniciales.
         cls.moderada = PoliticaCancelacion.objects.get(nombre_politica="Moderada")
 
     def test_con_6_dias_de_anticipacion_devuelve_100(self):

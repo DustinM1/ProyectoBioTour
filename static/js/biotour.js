@@ -1,11 +1,5 @@
-/* =====================================================================
-   BioTour · comportamiento del diseño del equipo.
-   Las piezas marcadas "del prototipo" están copiadas de biotour_claro.html (4 dic).
-   Lo demás es lo mínimo para que funcione con Django (rutas reales en vez de #ficha, etc.).
-   ===================================================================== */
 (()=>{
 'use strict';
-/* ---- del prototipo: utilidades, íconos y avisos ---- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const P={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',mount:'<path d="m3 19 6-10 4 6 2-3 6 7z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',home:'<path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',bed:'<path d="M3 18V8M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',hike:'<circle cx="13" cy="4.5" r="1.8"/><path d="m10 21 2-6 3 3v3M9 12l2-4 4 2 2 3M8 9l-2 6"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>',share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/>',wave:'<path d="M3 9c3-2 6 2 9 0s6-2 9 0M3 15c3-2 6 2 9 0s6-2 9 0"/>',snow:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',hot:'<path d="M8 4c-2 3 2 4 0 7M12 4c-2 3 2 4 0 7M16 4c-2 3 2 4 0 7M4 16c3 0 3 3 8 3s5-3 8-3"/>',leaf:'<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15zM5 19l8-8"/>',tent:'<path d="m3 20 9-15 9 15zM12 5v15M9 20l3-5 3 5"/>',users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c1-3.5 3.3-5 6-5s5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.5 0 4.2 1.4 5 4"/>',left:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 5 7 7-7 7"/>',check:'<path d="m5 12 4.5 4.5L19 7"/>',pin:'<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',inbox:'<path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',alert:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ig:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r=".6"/>',tt:'<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.5 2.6 2.3 4 5 4.2"/>',plus:'<path d="M12 5v14M5 12h14"/>',sliders:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',reset:'<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',down:'<path d="m6 9 6 6 6-6"/>'};
 Object.assign(P,{car:'<path d="M4 13l2-5h12l2 5v4H4z"/><path d="M6 17v2M18 17v2M4 13h16"/><circle cx="8" cy="15" r=".6"/><circle cx="16" cy="15" r=".6"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/>',drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'});
@@ -18,7 +12,6 @@ const RMQ=matchMedia('(prefers-reduced-motion: reduce)').matches;let reduce=fals
 reduce=RMQ;
 paint();
 
-/* ---- del prototipo: ilustraciones de relleno cuando un espacio no tiene foto real ---- */
 const PALS={
  bosque:{sky:['#cfe0d3','#eef1e6'],sun:'#fff6d8',r:['#a8c2b0','#77997f','#456b55','#1f3d2f'],t:'#132a1f'},
  amanecer:{sky:['#f0a865','#f9e0b6'],sun:'#fff2d2',r:['#c99b7e','#8d7262','#504b3e','#23291f'],t:'#141912'},
@@ -48,7 +41,6 @@ function scenify(root=document){$$(SCN_SEL,root).forEach(el=>{if(el.dataset.sc||
 
 scenify();
 
-/* ---- tema claro u oscuro y letra más grande (se recuerdan en este navegador) ---- */
 const raiz=document.documentElement;
 const leer=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const guardar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -61,7 +53,6 @@ document.addEventListener('click',e=>{
 });
 pintarBotones();
 
-/* ---- del prototipo: cabecera sobre la portada, barra que sigue al enlace, menú del celular ---- */
 const hdr=$('#hdr');
 if(hdr){
   const home=()=>raiz.dataset.rcur==='home';
@@ -71,7 +62,6 @@ if(hdr){
   if(niL){const niB=$('.ni-bar',niL);const niPlace=a=>{if(!a||!a.offsetWidth)return;niB.style.left=a.offsetLeft+'px';niB.style.width=a.offsetWidth+'px'};
     $$('a',niL).forEach(a=>a.addEventListener('mouseenter',()=>niPlace(a)));niL.addEventListener('mouseleave',()=>niPlace($('a.cur',niL)));
     requestAnimationFrame(()=>niPlace($('a.cur',niL)));addEventListener('load',()=>niPlace($('a.cur',niL)))}
-  /* la barra se desvanece al pasar el buscador de la portada y vuelve al subir */
   const navFade=()=>{const sb=document.getElementById('s-search');
     if(!home()||!sb||!sb.offsetParent){hdr.style.opacity='';hdr.style.transform='';hdr.style.pointerEvents='';return}
     const r=sb.getBoundingClientRect(),hh=hdr.getBoundingClientRect().height||70;let t=(hh-r.bottom)/Math.max(r.height,90);t=Math.min(1,Math.max(0,t));
@@ -82,20 +72,17 @@ const dr=$('#drawer'),od=$('#openDrawer');
 if(dr&&od){od.addEventListener('click',()=>dr.classList.add('open'));dr.addEventListener('click',e=>{if(e.target===dr||e.target.closest('a'))dr.classList.remove('open')})}
 $$('#tabbar [data-href]').forEach(b=>b.addEventListener('click',()=>{location.href=b.dataset.href}));
 
-/* ---- del prototipo: buscador, cuántas personas ---- */
 $$('.guests').forEach(gs=>{const g={a:+(gs.dataset.a||2),n:+(gs.dataset.n||0)},gp=$('.pop',gs);
   const txt=()=>{$('.ga',gs).textContent=g.a;$('.gn',gs).textContent=g.n;$('.gtxt',gs).textContent=`${g.a} adulto${g.a>1?'s':''}${g.n?`, ${g.n} niño${g.n>1?'s':''}`:''}`;
     const ia=$('input[name=adultos]',gs),inn=$('input[name=ninos]',gs);if(ia)ia.value=g.a;if(inn)inn.value=g.n};
   gs.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){const k=b.dataset.g;g[k]=Math.max(k==='a'?1:0,Math.min(12,g[k]+ +b.dataset.d));txt();return}if(!e.target.closest('.pop')){gp.hidden=!gp.hidden;gs.setAttribute('aria-expanded',!gp.hidden)}});
   gs.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===gs){e.preventDefault();gp.hidden=!gp.hidden}});
   document.addEventListener('click',e=>{if(!gs.contains(e.target))gp.hidden=true});txt()});
-/* fechas: desde hoy en adelante; la salida nunca antes de la llegada */
 const isoHoy=(d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))(new Date());
 $$('[data-llegada]').forEach(a=>{const b=document.getElementById(a.dataset.llegada);if(!b)return;a.min=isoHoy;b.min=a.value>isoHoy?a.value:isoHoy;
   a.addEventListener('change',()=>{if(a.value&&a.value<isoHoy)a.value=isoHoy;b.min=a.value||isoHoy;if(b.value&&b.value<=a.value){const d=new Date(a.value+'T12:00');d.setDate(d.getDate()+1);b.value=d.toISOString().slice(0,10)}});
   b.addEventListener('change',()=>{if(b.value&&b.value<b.min)b.value=b.min})});
 
-/* ---- del prototipo: carrusel de portada y de ofertas ---- */
 const mkHz=root=>{const sl=$$('.hz-s',root),n=sl.length,bar=$('.hz-line i',root),num=$('.hz-n b',root),ms=+root.dataset.ms||6000;let i=0,t=null,paused=false,on=false;
   const go=k=>{i=(k+n)%n;sl.forEach((s,j)=>s.classList.toggle('on',j===i));num.textContent=i+1;run()};
   const run=()=>{clearTimeout(t);bar.getAnimations().forEach(a=>a.cancel());if(!on||paused||reduce)return;bar.animate([{width:'0%'},{width:'100%'}],{duration:ms,fill:'forwards'});t=setTimeout(()=>go(i+1),ms)};
@@ -105,7 +92,6 @@ const mkHz=root=>{const sl=$$('.hz-s',root),n=sl.length,bar=$('.hz-line i',root)
   return{start(){on=true;go(i)},stop(){on=false;run()}}};
 $$('.hz').forEach(r=>{if($$('.hz-s',r).length)mkHz(r).start()});
 
-/* ---- del prototipo: destacados por tipo (pestañas con la barra que se desliza) ---- */
 const dtb=$('.dtabs');
 if(dtb){const dbar=$('.dt-bar',dtb),dest=$('#dest');
   const dPlace=()=>{const b=$('button[aria-selected="true"]',dtb);if(b&&b.offsetWidth){dbar.style.left=b.offsetLeft+'px';dbar.style.width=b.offsetWidth+'px'}};
@@ -116,33 +102,25 @@ if(dtb){const dbar=$('.dt-bar',dtb),dest=$('#dest');
   mostrar('all');requestAnimationFrame(dPlace);addEventListener('load',dPlace);addEventListener('resize',dPlace)}
 $$('.cardsg,.cats-ph,.comunas').forEach(g=>[...g.children].forEach((c,i)=>c.style.setProperty('--i',i)));
 
-/* ---- del prototipo: las secciones aparecen suavemente al bajar ---- */
 const io=('IntersectionObserver' in window)&&!reduce?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}}),{threshold:.12}):null;
 $$('.rv').forEach(x=>{if(io)io.observe(x);else x.classList.add('in')});
 
-/* ---- del prototipo: botón "Volver arriba" con anillo de avance ---- */
 (()=>{const b=$('#subirB');if(!b)return;paint(b);const pg=$('.pg',b),L=2*Math.PI*22;pg.style.strokeDasharray=L;
   const upd=()=>{const max=document.documentElement.scrollHeight-innerHeight,y=scrollY;b.classList.toggle('on',y>520);pg.style.strokeDashoffset=L*(1-(max>0?Math.min(1,y/max):0))};
   addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
   b.addEventListener('click',()=>{b.classList.remove('go');void b.offsetWidth;b.classList.add('go');scrollTo({top:0,behavior:reduce?'auto':'smooth'});setTimeout(()=>{b.classList.remove('go');const t=document.querySelector('.hdr a,.hdr button');if(t)t.focus({preventScroll:true})},700)})})();
 
-/* ---- del prototipo: términos, pestañas viajeros / prestadores ---- */
 $$('[data-tt]').forEach(b=>b.addEventListener('click',()=>{$$('[data-tt]').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('[data-tp]').forEach(p=>p.hidden=p.dataset.tp!==b.dataset.tt)}));
 
-/* ---- formularios: mostrar u ocultar partes según una casilla (postulación) ---- */
 const condicionales=()=>$$('[data-mostrar-si],[data-mostrar-si-no]').forEach(bl=>{const c=document.getElementById(bl.dataset.mostrarSi||bl.dataset.mostrarSiNo);if(!c)return;
   let ver=bl.hasAttribute('data-mostrar-si')?c.checked:!c.checked;if(bl.querySelector('.err'))ver=true;bl.hidden=!ver});
 document.addEventListener('change',condicionales);condicionales();
-/* confirmación antes de acciones que no se pueden deshacer (equipo B) */
-document.addEventListener('submit',e=>{const m=(e.submitter&&e.submitter.getAttribute('data-confirmar'))||e.target.getAttribute('data-confirmar');if(m&&!window.confirm(m))e.preventDefault()});/* equipo B: también un botón puede pedir confirmar */
-/* ficha: la modalidad elegida cambia el precio y el botón Reservar */
+document.addEventListener('submit',e=>{const m=(e.submitter&&e.submitter.getAttribute('data-confirmar'))||e.target.getAttribute('data-confirmar');if(m&&!window.confirm(m))e.preventDefault()});
 const mods=$('#modL');
 if(mods){const upd=()=>{const r=$('input[name=mod]:checked',mods);if(!r)return;$('#fPrice').textContent=r.dataset.precio;$('#fUnidad').textContent=r.dataset.unidad;$('#fMod').textContent=r.dataset.nombre;const go=$('#toStep2');if(go&&r.dataset.url)go.href=r.dataset.url};
   mods.addEventListener('change',upd);upd()}
 
-/* botones que abren un formulario escondido (ej.: "Cancelar esta reserva" de la pyme) */
 $$('[data-abrir]').forEach(b=>b.addEventListener('click',()=>{const f=document.getElementById(b.dataset.abrir);if(!f)return;f.hidden=!f.hidden;if(!f.hidden){const c=$('textarea,input:not([type=hidden]),select',f);if(c)c.focus();f.scrollIntoView({behavior:'smooth',block:'center'})}}));
 
-/* grupos que se abren (tipos de servicio): cuentan las casillas marcadas y quedan abiertos si tienen alguna */
 $$('[data-grupo]').forEach(g=>{const c=$('.tg-c',g);const pinta=()=>{const n=$$('input:checked',g).length;c.textContent=n?(n===1?'1 marcada':n+' marcadas'):'';if(n)g.open=true};g.addEventListener('change',pinta);pinta()});
 })();

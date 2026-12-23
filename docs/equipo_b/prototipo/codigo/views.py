@@ -3,10 +3,6 @@ from datetime import datetime
 from django.shortcuts import render, redirect
 
 
-# ==============================================================================
-# 1. DATOS DE DEMOSTRACIÓN EN MEMORIA (MIENTRAS SE CONECTA MYSQL)
-# ==============================================================================
-
 CATEGORIAS_DEMO = {
     '1': 'Cabañas y Alojamiento',
     '2': 'Camping y Piscina',
@@ -25,7 +21,6 @@ COMUNAS_DEMO = {
     '7': 'Tucapel',
 }
 
-# Se mantiene para compatibilidad con tus pruebas automatizadas existentes (IDs '1' a '4')
 UNIDADES_CATALOGO = {
     '1': {
         'nombre': 'Parcela de Juanito — Cabaña 1',
@@ -400,12 +395,8 @@ CRITERIOS_EVALUACION_DEMO = [
 
 RESENAS_PENDIENTES_DEMO = []
 
-# ==============================================================================
-# 2. FUNCIONES AUXILIARES
-# ==============================================================================
 
 def obtener_catalogo_completo():
-    """Combina las unidades y actividades activas de EMPRENDEDORES_DEMO con el catálogo base."""
     catalogo = {}
 
     for correo, cuenta in EMPRENDEDORES_DEMO.items():
@@ -433,12 +424,10 @@ def obtener_catalogo_completo():
             else:
                 categoria_efectiva = emp.get('categoria', 'Alojamiento')
 
-            # Filtrar servicios aplicables a todo el lugar o a esta unidad específica
             servicios_u = [
                 s for s in servicios_emp
                 if s.get('activo', True) and (s.get('unidad_id') is None or s.get('unidad_id') == u['id'])
             ]
-            # Respaldo si la cuenta precargada aún usa lista simple de strings
             if not servicios_u and u.get('servicios'):
                 servicios_u = [
                     {
@@ -483,7 +472,6 @@ def obtener_catalogo_completo():
                 'correo_emp': correo,
             }
 
-    # Respaldo interno para tests automatizados (IDs '1' a '4')
     for uid, base in UNIDADES_CATALOGO.items():
         partes = base['nombre'].split(' — ', 1)
         catalogo[uid] = {
@@ -519,14 +507,13 @@ def reservas(request):
     if 'nombre_viajero' not in request.session:
         return redirect('viajero_acceso')
 
-    # Inicializar un recordatorio de reseña demo (visita recién terminada) para probar el pop-up
     if 'recordatorio_resena_demo' not in request.session:
         request.session['recordatorio_resena_demo'] = {
             'lugar': 'Complejo Turístico Nativo',
             'unidad': 'Cabaña Los Robles',
             'fecha_salida': '2026-12-08',
             'fecha_limite': '2026-12-23',
-            'estado': 'pendiente',  # pendiente | recordar_luego | descartado | respondido
+            'estado': 'pendiente',
         }
         request.session.modified = True
 
@@ -548,9 +535,6 @@ def reservas(request):
     if request.method == 'POST':
         accion = request.POST.get('accion', 'crear_reserva')
 
-        # ------------------------------------------------------------------
-        # ACCIÓN A: POP-UP DE RESEÑA (enviar / recordar luego / descartar)
-        # ------------------------------------------------------------------
         if accion == 'accion_popup_resena':
             subaccion = request.POST.get('subaccion', 'enviar')
 
@@ -611,9 +595,6 @@ def reservas(request):
                 contexto['mostrar_boton_reabrir_resena'] = False
                 return render(request, 'core/reservas.html', contexto)
 
-        # ------------------------------------------------------------------
-        # ACCIÓN B: CREAR RESERVA
-        # ------------------------------------------------------------------
         unidad_id = request.POST.get('id_unidad_reservable', '1')
         contexto['unidad_seleccionada_id'] = unidad_id
         contexto['abrir_popup_resena'] = False
@@ -623,7 +604,6 @@ def reservas(request):
         hora_actividad = request.POST.get('hora_inicio_actividad', '').strip()
         cupon = request.POST.get('codigo_cupon', '').strip().upper()
 
-        # Soporta adultos/niños (formulario nuevo) y cantidad_personas (tests previos)
         if 'adultos' in request.POST:
             try:
                 adultos = int(request.POST.get('adultos', '1'))
@@ -657,7 +637,6 @@ def reservas(request):
             contexto['error_reserva'] = 'La fecha de salida no puede ser anterior a la de llegada.'
             return render(request, 'core/reservas.html', contexto)
 
-        # Validación de horario si es una actividad recreativa con horario configurado
         if unidad.get('hora_inicio') and unidad.get('hora_fin'):
             if not hora_actividad:
                 contexto['error_reserva'] = f"Debes elegir un horario entre las {unidad['hora_inicio']} y las {unidad['hora_fin']}."
@@ -673,7 +652,6 @@ def reservas(request):
                 contexto['error_reserva'] = f"Esta actividad solo opera entre las {unidad['hora_inicio']} y las {unidad['hora_fin']} hrs."
                 return render(request, 'core/reservas.html', contexto)
 
-        # Validación de cruces con fechas bloqueadas
         for b in unidad.get('bloqueos', []):
             b1 = datetime.strptime(b['inicio'], '%Y-%m-%d').date()
             b2 = datetime.strptime(b['fin'], '%Y-%m-%d').date()
@@ -686,7 +664,6 @@ def reservas(request):
 
         dias = max(1, (d2 - d1).days)
 
-        # Validación de cupón: solo válido para Cabañas
         descuento_pct = 0
         if cupon:
             if cupon not in ('BIO15', 'CABANA15'):
@@ -697,13 +674,11 @@ def reservas(request):
                 return render(request, 'core/reservas.html', contexto)
             descuento_pct = 0.15
 
-        # Recálculo real del precio base en el servidor
         if unidad['tipo'] == 'Por_Exclusividad':
             subtotal_base = unidad['precio'] * dias
         else:
             subtotal_base = unidad['precio'] * personas * dias
 
-        # Recálculo real de servicios adicionales pagados en el servidor
         extras_ids = set(request.POST.getlist('servicios_adicionales'))
         total_extras = 0
         extras_contratados = []
@@ -727,7 +702,6 @@ def reservas(request):
         total_real = int(round(subtotal_base * (1 - descuento_pct))) + total_extras
         total_fmt = f"${total_real:,}".replace(',', '.')
 
-        # Enviar reserva al panel del emprendedor dueño
         correo_emp = unidad.get('correo_emp')
         if correo_emp and correo_emp in EMPRENDEDORES_DEMO:
             reservas_emp = EMPRENDEDORES_DEMO[correo_emp]['emprendimiento'].setdefault('reservas', [])
@@ -775,7 +749,6 @@ def reservas(request):
 
 
 def _crear_reservas_demo(unidades):
-    """Genera reservas de prueba vinculadas a las unidades recién publicadas."""
     if not unidades:
         return []
     u1 = unidades[0]
@@ -805,10 +778,6 @@ def _crear_reservas_demo(unidades):
         })
     return lista
 
-
-# ==============================================================================
-# 3. VISTAS PRINCIPALES Y MÓDULO VIAJEROS
-# ==============================================================================
 
 def index(request):
     return render(request, 'core/index.html')
@@ -862,8 +831,6 @@ def reservas(request):
 
     catalogo = obtener_catalogo_completo()
 
-    # Mostramos en el <select> solo las unidades activas de EMPRENDEDORES_DEMO (Pilar, Claudia y nuevas).
-    # Si quieres incluir también "Parcela de Juanito" en pantalla, cambia por: list(catalogo.values())
     unidades_emp = [u for u in catalogo.values() if u['correo_emp'] is not None]
     contexto = {
         'nombre_viajero': request.session.get('nombre_viajero'),
@@ -890,7 +857,6 @@ def reservas(request):
             contexto['error_reserva'] = f"La cantidad de personas debe estar entre 1 y {unidad['capacidad']}."
             return render(request, 'core/reservas.html', contexto)
 
-        # Validación de fechas y cálculo de días en el servidor
         try:
             d1 = datetime.strptime(fecha_inicio, '%Y-%m-%d').date()
             d2 = datetime.strptime(fecha_fin, '%Y-%m-%d').date()
@@ -902,7 +868,6 @@ def reservas(request):
             contexto['error_reserva'] = 'La fecha de término no puede ser anterior a la de inicio.'
             return render(request, 'core/reservas.html', contexto)
 
-        # Validación de cruces con Bloqueo_fecha del emprendedor
         for b in unidad.get('bloqueos', []):
             b1 = datetime.strptime(b['inicio'], '%Y-%m-%d').date()
             b2 = datetime.strptime(b['fin'], '%Y-%m-%d').date()
@@ -915,7 +880,6 @@ def reservas(request):
 
         dias = max(1, (d2 - d1).days)
 
-        # Validación de cupón: solo válido para Cabañas
         descuento_pct = 0
         if cupon:
             if cupon not in ('BIO15', 'CABANA15'):
@@ -926,7 +890,6 @@ def reservas(request):
                 return render(request, 'core/reservas.html', contexto)
             descuento_pct = 0.15
 
-        # Recálculo real del precio en el servidor (ignora el campo oculto precio_final)
         if unidad['tipo'] == 'Por_Exclusividad':
             subtotal = unidad['precio'] * dias
         else:
@@ -935,7 +898,6 @@ def reservas(request):
         total_real = int(round(subtotal * (1 - descuento_pct)))
         total_fmt = f"${total_real:,}".replace(',', '.')
 
-        # Registrar también la reserva en el panel del emprendedor dueño
         correo_emp = unidad.get('correo_emp')
         if correo_emp and correo_emp in EMPRENDEDORES_DEMO:
             reservas_emp = EMPRENDEDORES_DEMO[correo_emp]['emprendimiento'].setdefault('reservas', [])
@@ -971,17 +933,12 @@ def reservas(request):
     return render(request, 'core/reservas.html', contexto)
 
 
-# ==============================================================================
-# 4. MÓDULO EMPRENDEDORES (REGISTRO / LOGIN / PUBLICACIÓN / PANEL)
-# ==============================================================================
-
 def emprendedor_registro(request):
     contexto = {}
 
     if request.method == 'POST':
         accion = request.POST.get('accion', 'registro')
 
-        # Inicio de sesión momentáneo (sin BD)
         if accion == 'login':
             contexto['tab_activa'] = 'login'
             intentos = request.session.get('intentos_emp', 0)
@@ -1006,7 +963,6 @@ def emprendedor_registro(request):
             request.session.modified = True
             return redirect('emprendedor_panel')
 
-        # Registro (Paso 1)
         nombre = request.POST.get('nombre', 'Emprendedor').strip() or 'Emprendedor'
         correo = request.POST.get('correo', '').strip().lower()
         password = request.POST.get('password', '')
@@ -1021,7 +977,6 @@ def emprendedor_registro(request):
     return render(request, 'core/emprendedor_registro.html', contexto)
 
 
-
 def emprendimiento_registro(request):
     nombre = request.session.get('nombre_emprendedor', 'Emprendedor')
     contexto = {
@@ -1033,9 +988,6 @@ def emprendimiento_registro(request):
         es_borrador = (estado_raw == 'borrador')
         estado_label = 'Borrador' if es_borrador else 'Publicado'
 
-        # ------------------------------------------------------------------
-        # PASO 1: LUGAR TURÍSTICO
-        # ------------------------------------------------------------------
         nombre_lugar = request.POST.get('nombre_lugar', '').strip()
         comuna_id = request.POST.get('id_comuna', '2')
         sector = request.POST.get('sector', '').strip()
@@ -1054,9 +1006,6 @@ def emprendimiento_registro(request):
             contexto['error_publicacion'] = 'En el Paso 1 completa la dirección, el teléfono de contacto y la foto principal del lugar.'
             return render(request, 'core/emprendimiento_registro.html', contexto)
 
-        # ------------------------------------------------------------------
-        # PASO 2: UNIDADES RESERVABLES (Alojamientos / Espacios)
-        # ------------------------------------------------------------------
         posee_alojamientos = request.POST.get('posee_alojamientos', 'si') == 'si'
         indices_u_raw = request.POST.get('indices_unidades', '')
         indices_u = [i.strip() for i in indices_u_raw.split(',') if i.strip()] if posee_alojamientos else []
@@ -1097,7 +1046,6 @@ def emprendimiento_registro(request):
 
             desc_u = request.POST.get(f'unidad_{idx}_descripcion', '').strip()
 
-            # Bloqueo de fechas inicial opcional (con motivo)
             b_inicio = request.POST.get(f'unidad_{idx}_bloqueo_inicio', '').strip()
             b_fin = request.POST.get(f'unidad_{idx}_bloqueo_fin', '').strip()
             b_motivo = request.POST.get(f'unidad_{idx}_bloqueo_motivo', '').strip() or 'Bloqueo inicial'
@@ -1141,15 +1089,11 @@ def emprendimiento_registro(request):
             mapa_idx_a_unidad_id[idx] = next_unit_id
             next_unit_id += 1
 
-        # ------------------------------------------------------------------
-        # PASO 3: SERVICIOS (fijos, adicionales pagados y fechas especiales)
-        # ------------------------------------------------------------------
         posee_servicios = request.POST.get('posee_servicios', 'no') == 'si'
         servicios_creados = []
         next_serv_id = 1
 
         if posee_servicios:
-            # 3.1 Comodidades rápidas incluidas en todo el lugar
             for nombre_gen in request.POST.getlist('servicios_incluidos_generales'):
                 servicios_creados.append({
                     'id': next_serv_id,
@@ -1166,7 +1110,6 @@ def emprendimiento_registro(request):
                 })
                 next_serv_id += 1
 
-            # 3.2 Servicios puntuales (por cabaña, adicionales pagados o fechas especiales)
             indices_s_raw = request.POST.get('indices_servicios', '')
             indices_s = [i.strip() for i in indices_s_raw.split(',') if i.strip()]
 
@@ -1228,7 +1171,6 @@ def emprendimiento_registro(request):
                 })
                 next_serv_id += 1
 
-        # Vincular etiquetas legibles de servicios a cada alojamiento para mostrarlas en el panel actual
         for s in servicios_creados:
             etiqueta = s['nombre']
             if s['es_adicional']:
@@ -1240,9 +1182,6 @@ def emprendimiento_registro(request):
                 if s['unidad_id'] is None or s['unidad_id'] == u['id']:
                     u['servicios'].append(etiqueta)
 
-        # ------------------------------------------------------------------
-        # PASO 4: SERVICIOS RECREATIVOS (Actividades con duración y horario)
-        # ------------------------------------------------------------------
         posee_recreativos = request.POST.get('posee_recreativos', 'no') == 'si'
         indices_r_raw = request.POST.get('indices_recreativos', '')
         indices_r = [i.strip() for i in indices_r_raw.split(',') if i.strip()] if posee_recreativos else []
@@ -1307,7 +1246,6 @@ def emprendimiento_registro(request):
             recreativos_creados.append(rec_item)
             next_rec_id += 1
 
-            # También se refleja en `unidades_creadas` para que el panel y /reservas/ la muestren de inmediato
             unidades_creadas.append({
                 'id': next_unit_id,
                 'origen': 'servicio_recreativo',
@@ -1333,9 +1271,6 @@ def emprendimiento_registro(request):
             contexto['error_publicacion'] = 'Debes registrar al menos un alojamiento (Paso 2) o una actividad recreativa (Paso 4).'
             return render(request, 'core/emprendimiento_registro.html', contexto)
 
-        # ------------------------------------------------------------------
-        # PASO 5: POLÍTICA DE CANCELACIÓN, DATOS BANCARIOS Y GOOGLE
-        # ------------------------------------------------------------------
         politica_id = request.POST.get('politica_cancelacion_id', '1')
         banco = request.POST.get('banco', '').strip()
         tipo_cuenta = request.POST.get('tipo_cuenta', '').strip()
@@ -1407,7 +1342,6 @@ def emprendedor_panel(request):
     if not emprendimiento:
         return redirect('emprendimiento_registro')
 
-    # Valores por defecto seguros para cuentas precargadas (Pilar, Claudia)
     emprendimiento.setdefault('politica_cancelacion_id', '1')
     emprendimiento.setdefault(
         'politica_cancelacion',
@@ -1431,7 +1365,6 @@ def emprendedor_panel(request):
     if request.method == 'POST':
         accion = request.POST.get('accion', '')
 
-        # 1. Cambiar estado general del lugar (Borrador / Publicado / Pausado)
         if accion == 'cambiar_estado_lugar':
             nuevo_estado = request.POST.get('nuevo_estado_lugar', '')
             if nuevo_estado in ('Publicado', 'Pausado'):
@@ -1441,7 +1374,6 @@ def emprendedor_panel(request):
                 else:
                     mensaje_ok = f'"{emprendimiento["nombre_lugar"]}" fue pausado temporalmente. Nadie podrá reservar hasta que lo vuelvas a publicar.'
 
-        # 2. Editar información general del lugar
         elif accion == 'editar_lugar':
             tab_activa = 'config'
             nombre_lugar = request.POST.get('nombre_lugar', '').strip()
@@ -1461,7 +1393,6 @@ def emprendedor_panel(request):
                 emprendimiento['descripcion'] = descripcion
                 mensaje_ok = 'Datos generales de tu lugar actualizados correctamente.'
 
-        # 3. Editar política de cancelación, datos bancarios y Google Maps
         elif accion == 'editar_politica_pagos':
             tab_activa = 'config'
             pol_id = request.POST.get('politica_cancelacion_id', '1')
@@ -1479,7 +1410,6 @@ def emprendedor_panel(request):
             emprendimiento['google_place_id'] = request.POST.get('google_place_id', '').strip()
             mensaje_ok = 'Política de cancelación, cuenta bancaria y enlace de Google Maps guardados.'
 
-        # 4. Conectar / desconectar Google Calendar (simulación de prototipo)
         elif accion == 'toggle_google_calendar':
             tab_activa = 'config'
             nuevo = not emprendimiento.get('google_calendar_conectado', False)
@@ -1490,7 +1420,6 @@ def emprendedor_panel(request):
                 else 'Calendario de Google desconectado.'
             )
 
-        # 5. Activar o pausar una unidad o actividad
         elif accion == 'toggle_unidad':
             try:
                 uid = int(request.POST.get('unidad_id', '0'))
@@ -1503,7 +1432,6 @@ def emprendedor_panel(request):
                     mensaje_ok = f'"{u["nombre_unidad"]}" fue {estado_txt}.'
                     break
 
-        # 6. Editar precio, capacidad y horarios de una unidad o actividad
         elif accion == 'editar_unidad':
             try:
                 uid = int(request.POST.get('unidad_id', '0'))
@@ -1530,7 +1458,6 @@ def emprendedor_panel(request):
                         mensaje_ok = f'Se actualizaron los datos de "{u["nombre_unidad"]}".'
                         break
 
-        # 7. Agregar nuevo alojamiento / espacio
         elif accion == 'agregar_unidad':
             nombre_u = request.POST.get('nombre_unidad', '').strip()
             tipo_reserva = request.POST.get('tipo_reserva', 'Por_Exclusividad')
@@ -1563,7 +1490,6 @@ def emprendedor_panel(request):
                 })
                 mensaje_ok = f'Se agregó "{nombre_u}" a tu emprendimiento.'
 
-        # 8. Agregar nueva actividad recreativa (servicio_recreativo)
         elif accion == 'agregar_recreativo':
             nombre_r = request.POST.get('nombre_recreativo', '').strip()
             url_r = request.POST.get('url_archivo', '').strip()
@@ -1603,7 +1529,6 @@ def emprendedor_panel(request):
                 })
                 mensaje_ok = f'Se agregó la actividad "{nombre_r}" ({h_ini} a {h_fin}).'
 
-        # 9. Agregar servicio (incluido, adicional pagado o fecha especial)
         elif accion == 'agregar_servicio':
             tab_activa = 'servicios'
             nombre_s = request.POST.get('nombre_servicio', '').strip()
@@ -1672,7 +1597,6 @@ def emprendedor_panel(request):
 
                 mensaje_ok = f'Servicio "{nombre_s}" guardado correctamente.'
 
-        # 10. Pausar / activar o eliminar un servicio
         elif accion == 'toggle_servicio':
             tab_activa = 'servicios'
             try:
@@ -1694,7 +1618,6 @@ def emprendedor_panel(request):
             emprendimiento['servicios'] = [s for s in emprendimiento['servicios'] if s['id'] != sid]
             mensaje_ok = 'Servicio eliminado.'
 
-        # 11. Registrar o liberar bloqueo de fechas
         elif accion == 'agregar_bloqueo':
             tab_activa = 'bloqueos'
             try:
@@ -1739,7 +1662,6 @@ def emprendedor_panel(request):
                     mensaje_ok = 'Fechas abiertas nuevamente.'
                     break
 
-        # 12. Confirmar o cancelar reserva (guardando motivo_cancelacion)
         elif accion == 'cambiar_estado_reserva':
             tab_activa = 'reservas'
             try:
@@ -1760,7 +1682,6 @@ def emprendedor_panel(request):
                         mensaje_ok = f'Reserva #{rid} actualizada a "{nuevo_estado}".'
                         break
 
-        # 13. Evaluar al viajero (reseña bidireccional emprendedor_a_viajero)
         elif accion == 'evaluar_viajero':
             tab_activa = 'reservas'
             try:
@@ -1788,7 +1709,6 @@ def emprendedor_panel(request):
             EMPRENDEDORES_DEMO[correo_emp]['emprendimiento'] = deepcopy(emprendimiento)
         request.session.modified = True
 
-    # Etiquetas de alcance para servicios que vinieron del registro
     mapa_nombres_u = {u['id']: u['nombre_unidad'] for u in emprendimiento['unidades']}
     for s in emprendimiento.get('servicios', []):
         if 'alcance_label' not in s:

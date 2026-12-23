@@ -17,7 +17,6 @@ def calcular_precio_final(
     if personas < 1 or personas > capacidad_maxima:
         raise ValidationError("La cantidad de personas excede la capacidad máxima.")
 
-    # Regla de negocio: cupones del Admin solo aplican a cabañas
     if cupon_porcentaje > 0 and categoria.lower() != "cabañas":
         raise ValidationError("Los cupones promocionales son válidos solo para cabañas.")
 

@@ -1,26 +1,18 @@
-/* =====================================================================
-   BioTour · Panel de la administradora (panel_administradora.html del equipo, diseño sobrio)
-   Copiado TAL CUAL del prototipo. Lo que necesita Django está en panel_ajustes.css.
-   ===================================================================== */
 
-/* ============ COLORES BIOTOUR · modo claro (panel sobrio) ============
-   Neutros para casi todo. El verde BioTour solo marca lo importante:
-   botón principal, sección activa y foco. Los colores de estado (verde, ámbar, rojo, azul)
-   van siempre con texto. */
 :root{
-  --bg:#F6F7F5;        /* fondo general */
-  --surface:#FFFFFF;   /* tarjetas, tablas y barra lateral */
-  --surface-2:#F1F3F0; /* fondos suaves, encabezados de tabla */
-  --fg:#1C2420;        /* texto principal */
-  --muted:#5E6A62;     /* texto secundario */
-  --line:#E1E5E0;      /* bordes */
-  --brand:#2C4A2E;     /* verde BioTour (logo y sección activa) */
+  --bg:#F6F7F5;
+  --surface:#FFFFFF;
+  --surface-2:#F1F3F0;
+  --fg:#1C2420;
+  --muted:#5E6A62;
+  --line:#E1E5E0;
+  --brand:#2C4A2E;
   --brand-soft:#E9F0E7;
-  --accent:#36643A;    /* botón principal */
+  --accent:#36643A;
   --accent-h:#2C5330;
   --on-accent:#FFFFFF;
   --accent-soft:#E9F0E7;
-  --focus:#3F7A44;     /* anillo de foco */
+  --focus:#3F7A44;
   --ok:#2D6A35; --ok-bg:#EAF3EA;
   --warn:#7A5200; --warn-bg:#FAF1DB;
   --bad:#A3271F; --bad-bg:#FBEBE9;
@@ -31,7 +23,6 @@
   --overlay:rgba(16,22,18,.4);
   color-scheme:light;
 }
-/* ============ COLORES BIOTOUR · modo oscuro ============ */
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#111513;--surface:#171C19;--surface-2:#1E2420;--fg:#E5E9E5;--muted:#9BA69E;--line:#2A312C;
   --brand:#9CCB9E;--brand-soft:#1F2B21;--accent:#7DB881;--accent-h:#93C796;--on-accent:#0E1A10;--accent-soft:#1F2B21;--focus:#9CCB9E;
@@ -43,7 +34,6 @@
   --ok:#8FCB97;--ok-bg:#1A2E1E;--warn:#E6C36E;--warn-bg:#332B16;--bad:#EFA39D;--bad-bg:#3A1F1C;--info:#9EC8E6;--info-bg:#18293A;--neutral:#AEB8B0;--neutral-bg:#232A25;
   --star:#E6C36E;--shadow:none;--overlay:rgba(0,0,0,.6);color-scheme:dark}
 
-/* ============ BASE ============ */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:14.5px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -59,7 +49,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .muted{color:var(--muted)}
 .ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* ============ ESTRUCTURA: barra lateral clara + contenido ============ */
 .app{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--surface);color:var(--fg);border-right:1px solid var(--line);padding:18px 12px max(14px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow-y:auto;z-index:30}
 .brand{display:flex;flex-direction:column;gap:4px;padding:2px 10px 16px;text-decoration:none;color:var(--brand)}
@@ -98,7 +87,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ph p{margin:0;color:var(--muted);max-width:78ch}
 .ph .acts{display:flex;gap:8px;flex-wrap:wrap}
 
-/* ============ PIEZAS ============ */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid transparent;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background-color .12s,border-color .12s}
 .btn.pri{background:var(--accent);color:var(--on-accent)}
 .btn.pri:hover{background:var(--accent-h)}
@@ -128,14 +116,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .alert .tx{flex:1 1 280px;min-width:0}
 .alert b{color:var(--bad)}
 
-/* estado: siempre punto + texto (nunca solo color) */
 .st{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;white-space:nowrap;color:var(--fg)}
 .st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--neutral);flex:none}
 .st.ok::before{background:var(--ok)}.st.warn::before{background:#D29A1E}.st.bad::before{background:var(--bad)}.st.info::before{background:var(--info)}
 .st.bad,.st.warn{font-weight:600}.st.bad{color:var(--bad)}
 .tag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:5px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;color:var(--muted);white-space:nowrap}
 
-/* barra de herramientas: búsqueda + filtros + conteo */
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .search{flex:1 1 260px;display:flex;align-items:center;gap:8px;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted)}
 .search:focus-within{border-color:var(--focus)}
@@ -145,14 +131,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .count{font-size:13px;color:var(--muted);margin-left:auto;align-self:center}
 .clear{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;min-height:38px;padding:0 6px}
 
-/* pestañas tipo segmento con conteo */
 .seg{display:flex;gap:0;flex-wrap:wrap;border-bottom:1px solid var(--line);width:100%}
 .seg button{border:0;background:none;min-height:38px;padding:0 12px;font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer;display:inline-flex;gap:6px;align-items:center;border-bottom:2px solid transparent;margin-bottom:-1px}
 .seg button:hover{color:var(--fg)}
 .seg button[aria-pressed="true"]{color:var(--brand);border-bottom-color:var(--brand)}
 .seg b{font-size:11.5px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);display:inline-grid;place-items:center;color:var(--fg)}
 
-/* tablas */
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 .t th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:9px 12px;white-space:nowrap;border-bottom:1px solid var(--line)}
@@ -166,7 +150,6 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .empty{padding:30px 16px;text-align:center;color:var(--muted);display:grid;gap:8px;justify-items:center}
 .empty b{color:var(--fg);font-size:15px}
 
-/* resumen */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
 .kpi{padding:14px 16px;display:grid;gap:2px}
 .kpi small{color:var(--muted);font-weight:500;font-size:13px}
@@ -186,11 +169,9 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .tl li:first-child{border-top:0}
 .tl .d{font-size:12px;color:var(--muted);min-width:84px}
 
-/* barras de un indicador */
 .bar{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden;min-width:80px}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
 
-/* tarjetas de contenido (banner, anuncios, planes) */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px}
 .slide{display:grid;grid-template-rows:auto 1fr}
 .slide .im{aspect-ratio:16/7;border-radius:10px 10px 0 0;background:var(--surface-2);border-bottom:1px solid var(--line);position:relative;display:flex;align-items:flex-end;padding:12px;color:var(--fg);overflow:hidden;background-size:cover;background-position:center}
@@ -203,7 +184,6 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .slide .row .sp{flex:1}
 .when-line{font-size:13px;color:var(--muted)}
 
-/* panel lateral de detalle (drawer) */
 .ov{position:fixed;inset:0;background:var(--overlay);z-index:60;opacity:0;transition:opacity .15s}
 .ov.on{opacity:1}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:61;background:var(--surface);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.12);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .18s ease}
@@ -230,7 +210,6 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .crit li:first-child{border-top:0}
 .checks{margin:0;padding-left:18px;display:grid;gap:3px;font-size:13.5px;color:var(--muted)}
 
-/* formularios */
 .form{display:grid;gap:12px}
 .f{display:grid;gap:5px;min-width:0}
 .f label,.f .lb{font-weight:600;font-size:13.5px}
@@ -252,19 +231,16 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .switch input:checked+i::after{transform:translateX(16px)}
 .switch input:focus-visible+i{outline:2px solid var(--focus);outline-offset:2px}
 
-/* zona de acción delicada: confirmación con motivo dentro del panel */
 .danger{border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);background:var(--bad-bg);border-radius:10px;padding:14px;display:grid;gap:12px}
 .danger h3{color:var(--bad)}
 .okbox{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:14px;display:grid;gap:12px}
 
-/* avisos flotantes con "Deshacer" */
 .toasts{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;display:grid;gap:8px;width:min(520px,calc(100vw - 32px))}
 .toast{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;background:#1F2522;color:#EEF1EE;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
 .toast .ico{color:#9CCB9E}
 .toast span{flex:1}
 .toast button{border:0;background:none;color:#B9DDBB;font-weight:700;cursor:pointer;min-height:32px;padding:0 6px;text-decoration:underline}
 
-/* ============ CELULAR ============ */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr)}
@@ -294,7 +270,6 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* ===== v5: foco por sección, listas largas, historial por día ===== */
 .cola{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 18px;border-radius:12px;background:var(--brand);color:#fff}
 :root[data-theme="dark"] .cola{background:#24402A}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cola{background:#24402A}}

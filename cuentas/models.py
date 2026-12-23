@@ -1,9 +1,3 @@
-"""Modelos de la app cuentas.
-
-Tablas usuarios, viajeros y emprendedores (base de datos v6).
-Como pidió el profesor, usuarios es solo para iniciar sesión, y se conecta
-uno a uno con viajeros y con emprendedores.
-"""
 from datetime import timedelta
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
@@ -27,48 +21,38 @@ from .validadores import normalizar_rut
 
 
 class GestorUsuarios(BaseUserManager):
-    """Crea usuarios. Django lo usa, por ejemplo, en el comando createsuperuser."""
 
     use_in_migrations = True
 
     def _crear_usuario(self, correo_usuario, password, **campos):
         if not correo_usuario:
             raise ValueError("El correo es obligatorio.")
-        # El correo siempre se guarda en minúsculas, para que no existan dos cuentas
-        # con el mismo correo escrito distinto
         correo_usuario = self.normalize_email(correo_usuario).lower()
         usuario = self.model(correo_usuario=correo_usuario, **campos)
         if password:
-            usuario.set_password(password)  # Guarda la contraseña cifrada, nunca el texto
+            usuario.set_password(password)
         else:
-            usuario.set_unusable_password()  # Cuenta sin contraseña todavía
+            usuario.set_unusable_password()
         usuario.save(using=self._db)
         return usuario
 
     def create_user(self, correo_usuario, password=None, rol_usuario=RolUsuario.VIAJERO, **campos):
-        # El rol también se puede pasar como tercer dato, como lo usa el equipo B:
-        # create_user("pilar@nativo.cl", "clave", RolUsuario.EMPRENDEDOR)
         return self._crear_usuario(correo_usuario, password, rol_usuario=rol_usuario, **campos)
 
     def create_superuser(self, correo_usuario, password=None, **campos):
-        # En BioTour el "superusuario" es la administradora
         campos["rol_usuario"] = RolUsuario.ADMINISTRADORA
         campos.setdefault("correo_verificado", True)
         return self._crear_usuario(correo_usuario, password, **campos)
 
     def get_by_natural_key(self, correo_usuario):
-        # Permite iniciar sesión aunque se escriba el correo con mayúsculas
         return self.get(correo_usuario__iexact=correo_usuario)
 
 
 class Usuario(AbstractBaseUser):
-    """Una fila por persona con cuenta: viajero, emprendedor o administradora."""
 
     id_usuario = models.AutoField(primary_key=True)
     correo_usuario = models.EmailField("correo", max_length=150, unique=True)
 
-    # AbstractBaseUser ya trae "password" y "last_login".
-    # Los volvemos a declarar solo para que sus columnas tengan los nombres de la v6.
     password = models.CharField(
         "contraseña cifrada", max_length=255, db_column="contrasena_cifrada", blank=True
     )
@@ -91,10 +75,8 @@ class Usuario(AbstractBaseUser):
 
     objects = GestorUsuarios()
 
-    # Con qué campo se inicia sesión
     USERNAME_FIELD = "correo_usuario"
     EMAIL_FIELD = "correo_usuario"
-    # Campos que createsuperuser pregunta además del correo y la contraseña
     REQUIRED_FIELDS = []
 
     class Meta:
@@ -105,11 +87,9 @@ class Usuario(AbstractBaseUser):
     def __str__(self):
         return self.correo_usuario
 
-    # --- Lo que Django necesita saber de cada usuario ---
 
     @property
     def is_active(self):
-        """Solo una cuenta activa puede iniciar sesión."""
         return self.estado_cuenta == EstadoCuenta.ACTIVA
 
     @property
@@ -118,15 +98,14 @@ class Usuario(AbstractBaseUser):
 
     @property
     def es_viajero(self):
-        return self.rol_usuario == RolUsuario.VIAJERO
+        return self.is_active and self.rol_usuario == RolUsuario.VIAJERO
 
     @property
     def es_emprendedor(self):
-        return self.rol_usuario == RolUsuario.EMPRENDEDOR
+        return self.is_active and self.rol_usuario == RolUsuario.EMPRENDEDOR
 
     @property
     def nombre_para_mostrar(self):
-        """Nombre corto para saludar en el menú (del equipo B)."""
         if self.es_viajero and hasattr(self, "viajero"):
             return self.viajero.nombre_viajero
         if self.es_emprendedor and hasattr(self, "emprendedor"):
@@ -139,11 +118,9 @@ class Usuario(AbstractBaseUser):
 
     @property
     def is_staff(self):
-        """Django lo usa para dejar entrar al administrador de Django (/admin)."""
         return self.es_administradora
 
     def has_perm(self, perm, obj=None):
-        # No usamos los permisos finos de Django: la administradora puede todo
         return self.es_administradora
 
     def has_perms(self, perm_list, obj=None):
@@ -154,12 +131,11 @@ class Usuario(AbstractBaseUser):
 
 
 class Viajero(models.Model):
-    """Datos personales del viajero. El correo está en usuarios."""
 
     id_viajero = models.AutoField(primary_key=True)
     usuario = models.OneToOneField(
         Usuario,
-        on_delete=models.PROTECT,  # No se puede borrar un usuario que tiene viajero
+        on_delete=models.PROTECT,
         db_column="id_usuario",
         related_name="viajero",
     )
@@ -182,11 +158,6 @@ class Viajero(models.Model):
 
 
 class Emprendedor(models.Model):
-    """Nace con el formulario Postula tu pyme.
-
-    Mientras postula no tiene cuenta (usuario vacío). Al aprobar la postulación
-    se crea su fila en usuarios, se conecta aquí y parte su prueba gratis.
-    """
 
     id_emprendedor = models.AutoField(primary_key=True)
     usuario = models.OneToOneField(
@@ -198,7 +169,6 @@ class Emprendedor(models.Model):
         blank=True,
     )
 
-    # --- Datos del emprendimiento ---
     nombre_emprendimiento = models.CharField("nombre del emprendimiento", max_length=150)
     comuna = models.ForeignKey(
         "catalogos.Comuna", on_delete=models.PROTECT, db_column="id_comuna", related_name="emprendedores"
@@ -206,14 +176,12 @@ class Emprendedor(models.Model):
     otro_tipo_servicio = models.CharField("otro tipo de servicio", max_length=100, blank=True)
     descripcion_emprendimiento = models.TextField("descripción", blank=True)
 
-    # --- Persona de contacto ---
     nombre_contacto = models.CharField("nombre", max_length=100)
     apellido_paterno_contacto = models.CharField("apellido paterno", max_length=100)
     apellido_materno_contacto = models.CharField("apellido materno", max_length=100)
     correo_postulacion = models.EmailField("correo de la postulación", max_length=150)
     telefono_contacto = models.CharField("teléfono", max_length=20)
 
-    # --- Formalización (decide si puede tener reservas y pagos por la página) ---
     situacion_tributaria = models.CharField(
         "situación tributaria", max_length=40, choices=SituacionTributaria.choices
     )
@@ -256,9 +224,6 @@ class Emprendedor(models.Model):
         "aceptó el aviso de pyme no formalizada", null=True, blank=True
     )
 
-    # --- Términos aceptados al postular (regla 30) ---
-    # En la base de datos v11 son obligatorios. Aquí quedan opcionales para poder cargar
-    # datos de ejemplo; el formulario Postula tu pyme los exige (docs/DECISIONES.md).
     version_terminos_al_postular = models.ForeignKey(
         "contenido.VersionTerminos",
         on_delete=models.PROTECT,
@@ -272,7 +237,6 @@ class Emprendedor(models.Model):
         "aceptó los términos al postular", null=True, blank=True
     )
 
-    # --- Plan y suscripción (reglas 7, 36 y 38) ---
     plan_suscripcion_postulacion = models.ForeignKey(
         "catalogos.PlanSuscripcion",
         on_delete=models.PROTECT,
@@ -311,7 +275,6 @@ class Emprendedor(models.Model):
     fecha_hora_aviso_renovacion = models.DateTimeField("aviso de renovación enviado", null=True, blank=True)
     renovacion_suscripcion_activa = models.BooleanField("renovación activa", default=True)
 
-    # --- Postulación ---
     estado_postulacion = models.CharField(
         "estado de la postulación",
         max_length=20,
@@ -353,7 +316,6 @@ class Emprendedor(models.Model):
     def __str__(self):
         return self.nombre_emprendimiento
 
-    # --- Formalización ---
 
     @property
     def nombre_contacto_completo(self):
@@ -361,7 +323,6 @@ class Emprendedor(models.Model):
 
     @property
     def puede_tener_reservas(self):
-        """Nombre que usa el código del equipo B. En la v11 es lo mismo que puede_recibir_reservas (regla 16)."""
         return self.puede_recibir_reservas
 
     @property
@@ -370,7 +331,6 @@ class Emprendedor(models.Model):
 
     @property
     def cumple_requisitos_reservas(self):
-        """Regla 16: requisitos tributarios para recibir reservas (prototipo del profesor)."""
         return (
             self.esta_formalizado
             and self.estado_revision_tributaria == EstadoRevisionTributaria.APROBADA
@@ -379,7 +339,6 @@ class Emprendedor(models.Model):
             and self.estado_permisos in (EstadoPermisos.VALIDADO, EstadoPermisos.NO_REQUERIDO)
         )
 
-    # --- Suscripción (regla 7) ---
 
     @property
     def fecha_hora_fin_prueba(self):
@@ -406,7 +365,8 @@ class Emprendedor(models.Model):
             return None
         from pagos.models import ConfiguracionPlanes
 
-        dias = ConfiguracionPlanes.obtener().dias_gracia_pago
+        configuracion = getattr(self, "_configuracion_planes", None) or ConfiguracionPlanes.obtener()
+        dias = configuracion.dias_gracia_pago
         return timezone.localtime(self.fecha_hora_fin_ciclo_plan) + timedelta(days=dias)
 
     @property
@@ -417,30 +377,29 @@ class Emprendedor(models.Model):
 
     @property
     def acceso_vigente(self):
-        """Puede usar la plataforma: aprobada y en prueba, con plan pagado o en gracia."""
         return self.estado_postulacion == EstadoPostulacion.APROBADA and (
             self.plan_pagado or self.en_prueba or self.en_gracia
         )
 
     @property
     def tiene_cuota_en_revision(self):
+        precalculado = getattr(self, "_cuota_en_revision", None)
+        if precalculado is not None:
+            return precalculado
         return self.pk is not None and self.cuotas.filter(en_revision=True).exists()
 
     @property
     def puede_recibir_reservas(self):
-        """Regla 16 completa: requisitos tributarios, acceso vigente y sin cuota en revisión."""
         return self.cumple_requisitos_reservas and self.acceso_vigente and not self.tiene_cuota_en_revision
 
     @property
     def plan_efectivo(self):
-        """El plan que se muestra hoy (durante la prueba gratis, Presencia Digital)."""
         if self.plan_pagado or self.en_gracia:
             return self.plan_suscripcion_vigente.nombre_comercial_plan
         if self.en_prueba:
             return "Presencia Digital (prueba gratis)"
         return "Sin plan vigente"
 
-    # --- Reglas que se revisan antes de guardar ---
 
     def clean(self):
         errores = {}
@@ -499,10 +458,6 @@ class Emprendedor(models.Model):
 
 
 class SuspensionCuenta(models.Model):
-    """Suspensiones y desvinculaciones (términos para prestadores, punto 19).
-
-    Mientras está vigente, usuarios.estado_cuenta = suspendida.
-    """
 
     id_suspension = models.AutoField(primary_key=True)
     usuario = models.ForeignKey(
@@ -515,7 +470,6 @@ class SuspensionCuenta(models.Model):
     tipo_medida_cuenta = models.CharField("medida", max_length=30, choices=TipoMedidaCuenta.choices)
     motivo_suspension = models.TextField("motivo", help_text="Se le informa a la persona.")
     fecha_hora_inicio_suspension = models.DateTimeField("desde", default=timezone.now)
-    # Vacío = hasta que la administradora la reactive
     fecha_hora_fin_suspension = models.DateTimeField("hasta", null=True, blank=True)
     administradora = models.ForeignKey(
         Usuario, on_delete=models.PROTECT, db_column="id_administradora", related_name="+"
@@ -547,11 +501,6 @@ class SuspensionCuenta(models.Model):
         return self.fecha_hora_inicio_suspension <= ahora and (
             self.fecha_hora_fin_suspension is None or self.fecha_hora_fin_suspension > ahora
         )
-
-
-# ---------------------------------------------------------------------------
-# Integraciones externas (hechas por el equipo B). Los tokens SIEMPRE se guardan cifrados.
-# ---------------------------------------------------------------------------
 
 
 class IntegracionMercadoPago(models.Model):

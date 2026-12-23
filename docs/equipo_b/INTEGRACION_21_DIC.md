@@ -51,6 +51,7 @@ Se usaron los términos (prestadores y viajeros) como base; los valores (3,0, 5 
 | `config/settings.py` | **`LOGGING`** al final: `logs/biotour.log` (5 archivos de 1 MB) con errores de páginas, avisos de seguridad, tareas programadas (`config.tareas`) y correos que no salen. En las pruebas no escribe nada | Monitoreo del informe (A09). Se agregó `logs/` al `.gitignore` |
 | Correos del equipo B | Usan `PORTAL_BASE_URL` (la del equipo A) para armar los enlaces | Así hay una sola dirección pública en el `.env` |
 | `static/css/ajustes.css` | Reglas nuevas al final (calendario semanal y mapa), con las variables del diseño | No se cambió ninguna regla existente |
+| **`portal/templates/portal/buscar.html`** y `static/css/ajustes.css` | Accesibilidad (auditoría axe del informe): los enlaces de categoría usan `aria-current="page"` en la elegida en vez de `aria-pressed`, y se quitó el `aria-label` de la tarjeta de cada lugar (tapaba el texto visible). En `ajustes.css`, una línea para que la categoría elegida se siga viendo marcada | `aria-pressed` no está permitido en enlaces (WCAG 4.1.2) y el nombre accesible debe contener el texto visible (2.5.3). Se ve igual que antes |
 | **`static/js/biotour.js`** | La confirmación `data-confirmar` ahora también funciona si está en el **botón** que envía el formulario (no solo en el `<form>`). Lee `e.submitter` | Un formulario con dos botones (ej. "Mantener" y "Retirar") necesita confirmar solo uno. Los formularios que ya existían funcionan igual |
 | **`panel/views_evaluaciones.py`, `panel/urls.py`, `panel/templates/panel/evaluaciones.html`** | Sección nueva **"Reportadas por la pyme"** en Evaluaciones, con el estilo del panel, y la acción `revisar_reporte` (mantener o retirar, con respuesta obligatoria para la pyme) | Sin esto el reporte no le llega a la administradora. No se cambió nada de lo que ya estaba en esa pantalla |
 | **`config/tareas.py`** | Una línea: las tareas programadas también corren `suspender_por_calificacion` | Suspensión automática (16.1) |
@@ -99,6 +100,36 @@ Correr `python manage.py migrate` después de actualizar. Probado en MySQL 8.4 c
 - `HTTPS=True` y `DJANGO_DEBUG=False` en el `.env` del servidor.
 - Correo SMTP real (`EMAIL_BACKEND` y sus datos); sin eso, los correos se muestran en la consola.
 
+## Pago de reservas con Mercado Pago (21 de diciembre, mediodía)
+
+Corrección: la reserva de ejemplo de Diego (`cargar_demo`) quedaba sin plazo para pagar y el detalle decía "antes del ." vacío.
+Ahora toda reserva que espera el pago recibe su plazo al guardarse, y la migración `reservas/0005` arregla las que ya existen.
+Por eso en `reservas/tests_flujo.py` (equipo A) el conteo de reservas vencidas pasó de `== 1` a `>= 1`: la de Diego ahora también vence.
+
+El viajero puede pagar una reserva con Mercado Pago, en modo demo (simulado) o en el ambiente de prueba. Todo está en
+`docs/equipo_b/MERCADO_PAGO_RESERVAS.md`. Tabla nueva `ordenes_pago_reserva` (migración `reservas/0004`), ya en el DBML.
+**Cambios en archivos del equipo A:** `pagos/views.py` (el aviso de Mercado Pago también confirma reservas) y
+`pagos/management/commands/conciliar_pagos.py` (también revisa reservas). `pagos/mercado_pago.py` se usa tal cual.
+
+## Unión con la versión del equipo A del 21 de diciembre (mañana)
+
+Se tomó su zip nuevo y se juntó con todo lo anterior. **Se mantuvo todo lo que agregaron**:
+"Datos de BioTour" en el panel (tabla `datos_biotour`, pie de página con redes), el aviso de cupones y campañas que se
+topan (`gestion/cruces.py`), los datos de prueba masivos (`cargar_muchos_datos`), la regla 6 en `gestion/calificacion.py`,
+la alerta "cerca del mínimo" en el Resumen, el `.env.ejemplo` y sus pruebas nuevas.
+
+Ajustes para que calce con lo del equipo B:
+
+| Archivo | Qué se ajustó | Por qué |
+|---|---|---|
+| `gestion/calificacion.py` | Después de una reincorporación aprobada por baja calificación, el promedio cuenta solo las evaluaciones nuevas (función `ultima_reincorporacion`) | Términos para prestadores 17.1. Sin esto, al publicar la primera evaluación nueva se volvía a suspender sola por las antiguas |
+| `fichas/calidad.py` (nuestro) | Ya no tiene su propia suspensión: usa `gestion/calificacion.py`. Queda el estado de permanencia del panel de la pyme y el aviso de fin del seguimiento de 90 días | Una sola regla 6, la del equipo A. El promedio que ve la pyme ahora es el truncado (regla 31), igual al que decide la suspensión |
+| `config/tareas.py`, `actualizar_programados` | Se quitó nuestra revisión cada 5 minutos | Decisión del equipo A: se revisa al publicar una evaluación, para no deshacer una sanción que Catalina levantó a mano |
+| `config/settings.py` | Se quitaron `BIOTOUR_CALIFICACION_MINIMA` y `BIOTOUR_EVALUACIONES_MINIMAS` (quedan los valores del equipo A) y `BIOTOUR_HORAS_PARA_SUBIR_COMPROBANTE` (está en el panel) | Un solo lugar para cada valor |
+| `fichas/management/commands/cargar_muchos_datos.py` | La cuenta bancaria se crea en `cuentas_bancarias` (ya no está en el lugar) y cada comprobante queda también en `comprobantes_transferencia` | Base v11 del equipo B. Sin esto el comando fallaba |
+| `gestion/tests_cruces.py` | El cupón de prueba es de la pyme del lugar y no de "todas las cabañas de BioTour" | Esa opción ya no existe (decisión 7) |
+| `GUIA_EJECUCION.md`, `MANUAL_DE_ESTUDIO.md`, `GUIA_EQUIPO_B.md`, DBML (regla 6) | Se juntaron los dos textos y se quitaron los "por confirmar" | — |
+
 ## Decisiones tomadas
 
 1. **Cambio de plan**: queda el del equipo A (cuotas y Mercado Pago, v11).
@@ -111,6 +142,9 @@ Correr `python manage.py migrate` después de actualizar. Probado en MySQL 8.4 c
 5. **Precios con IVA incluido.** La Ley 19.496 (art. 30) exige que el precio que ve el consumidor incluya los impuestos,
    y el portal del equipo A ya muestra las tarifas tal como están guardadas. Por eso la pyme escribe el precio final y
    cada reserva separa neto e IVA. La regla 39 del DBML se actualizó (antes decía que las tarifas se guardaban netas).
+6. **El IVA, el plazo de pago y si se muestran pymes de solo publicidad los cambia la administradora** en Panel › Pymes › **Reservas y publicidad** (tabla
+   `configuracion_reservas` de la v11, con la columna nueva `tasa_iva_porcentaje`). Un cambio vale solo para las reservas
+   nuevas: cada reserva guarda su tasa en `tasa_iva_aplicada`. El plazo para subir el comprobante queda en 24 horas.
 7. **Campañas y cupones: el descuento lo asume la pyme, y nada se descuenta sin su aceptación.** El viajero le transfiere
    directo a la pyme, así que el descuento siempre sale de lo que ella recibe.
    - Campaña (ej. Black Friday −5 %): la crea la administradora como siempre. Cada pyme ve las campañas abiertas en
@@ -119,11 +153,74 @@ Correr `python manage.py migrate` después de actualizar. Probado en MySQL 8.4 c
      ya hechas mantienen su precio. Si cambian el descuento o las fechas, las pymes aceptan de nuevo.
    - Cupón: es de una pyme o de una cabaña, y funciona solo cuando la pyme lo acepta. Si no lo acepta, queda desactivado.
      Se quitó "todas las cabañas de BioTour" (para eso está la campaña). Los cupones que ya existían quedan aceptados.
-6. **El IVA, el plazo de pago y si se muestran pymes de solo publicidad los cambia la administradora** en Panel › Pymes › **Reservas y publicidad** (tabla
-   `configuracion_reservas` de la v11, con la columna nueva `tasa_iva_porcentaje`). Un cambio vale solo para las reservas
-   nuevas: cada reserva guarda su tasa en `tasa_iva_aplicada`. El plazo para subir el comprobante queda en 24 horas.
+
+## Auditoría técnica (21 de diciembre, tarde)
+
+Una auditoría externa de solo lectura reportó 23 hallazgos (9 de lógica, 6 de base de datos, 8 de seguridad). Se revisó
+cada uno contra el código: 22 eran reales y se corrigieron; uno no (una cuenta suspendida **sí** pierde su sesión, porque
+`is_active` depende de `estado_cuenta`; `reservas/tests_auditoria.py` lo comprueba). Pendientes menores: política CSP
+(hay scripts dentro de las plantillas), la condición de `portal/management/commands/revisar_datos.py:70` que nunca se
+cumple, y `exclude` en los formularios de `contenido/forms.py`.
+
+**Archivos del equipo A que se tocaron (avisar):**
+
+| Archivo | Cambio | Por qué |
+|---|---|---|
+| `pagos/servicios.py` | `conciliar_orden` bloquea primero a la pyme (pyme → cuota → orden); los correos de renovación que fallan no detienen el ciclo | Mismo orden que `acreditar_cuota`: antes podía dar *deadlock* en MySQL |
+| `pagos/mercado_pago.py`, `pagos/views.py` | `aviso_reciente()`: el aviso firmado debe tener menos de 5 minutos | Un aviso capturado ya no se puede reenviar |
+| `postulaciones/models.py`, `postulaciones/validadores.py`, `postulaciones/forms.py`, `postulaciones/notificaciones.py`, `postulaciones/views.py` | Documentos en `privado/`; se revisa el contenido del archivo; un correo que falla no deshace la aprobación (avisa a la administradora); máximo 5 postulaciones por hora por conexión | Los documentos se podían abrir con su dirección; error 500 si el correo fallaba |
+| `panel/views.py` (`ver_documento`) | Entrega con `config/archivos_privados.servir` | El archivo ya no está en `media/` |
+| `panel/templates/panel/lugares/detalle.html` | El archivo adjunto de la solicitud se abre con `fichas:archivo_reincorporacion` | Archivo privado |
+| `panel/views_lugares.py` | `sumar_dias_habiles` usa los feriados de Chile; `responder_solicitud` exige aprobar o rechazar, va en una transacción y vuelve a encender la renovación del plan si la sanción era por calificación | Antes cualquier otra acción rechazaba; el plan vencía solo después de volver |
+| `panel/views_suscripciones.py` | Un id no numérico ya no da error 500 | |
+| `panel/forms_listas.py`, `contenido/forms.py` | Enlaces solo `https://` o rutas de BioTour (`config/enlaces.py`) | Sin `javascript:` |
+| `contenido/models.py` | `vigente_para(lugar, monto=None)`: con monto gana la campaña que descuenta más pesos; el término ya no cuenta como vigente | Igual que `esta_vigente` |
+| `cuentas/models.py` | `fecha_hora_fin_gracia` y `tiene_cuota_en_revision` usan lo que el portal ya leyó | Menos consultas por lugar |
+| `cuentas/servicios.py` | Un correo que falla no deshace la suspensión | Error 500 |
+| `config/settings.py`, `config/tareas.py` | `DJANGO_ALLOWED_HOSTS`, `DEFAULT_FROM_EMAIL` y `BIOTOUR_ENCABEZADO_IP` desde el `.env`; HSTS de 1 año; `PUBLIC_BASE_URL` sin `https://` da un error claro; el middleware también avisa el fin del seguimiento de 90 días | |
+
+**Archivos nuevos:** `config/archivos_privados.py`, `config/enlaces.py`, `cuentas/revisiones.py` (advertencia
+`biotour.W001` en `check --deploy` si la caché no es compartida), `static/vendor/leaflet-1.9.4/` (copia oficial de
+Leaflet, verificada con su huella), `reservas/tests_auditoria.py` (34 pruebas).
+
+**Migraciones:** `gestion/0004`, `postulaciones/0002` y `reservas/0006`. Mueven a `privado/` los archivos que ya estaban
+en `media/` (con el mismo nombre; la base no cambia), y agregan 6 restricciones y 4 índices. Respaldar antes, como siempre.
+
+## Segunda auditoría y revisión final (21 de diciembre, noche)
+
+Se verificó cada hallazgo. Correcciones:
+
+- **Administrador de Django (error 500):** los archivos privados ahora tienen `.url` → `/archivos-privados/<nombre>`
+  (`config.archivos_privados.ver_archivo_privado`), que busca el registro por el nombre exacto en la base y aplica los
+  mismos permisos (viajero y pyme de la reserva; administradora y pyme en solicitudes; administradora en documentos).
+- **Contraseña:** "¿Olvidaste tu contraseña?" incluye a la pyme aprobada que aún no la crea; máximo 3 correos por hora al
+  mismo correo y 10 por conexión.
+- **Descargas** con extensión; la extensión debe calzar con el contenido; fotos revisadas con Pillow; fotos de hasta 8 MB.
+- **Jornadas:** `reservas/0007` permite reprogramar una jornada (salida ≥ llegada); cierres y calendarios usan
+  `reglas.q_unidad_toca_rango` y `reglas.ocupa_el_dia`.
+- **Bloqueos:** orden único recurso → reserva → cupón; `crear_reserva` relee la opción bloqueada y revisa que siga
+  reservable. Pagos simulados y órdenes de planes con bloqueo.
+- **Dobles envíos:** términos (`get_or_create`), solicitud para volver (bloqueo de la sanción), código de reserva (reintento).
+- **Varios:** precarga de confirmaciones de pago, tarjeta con la misma campaña que al reservar, precio de ejemplo sin
+  opciones pausadas, "Editar mi respuesta" solo si se puede, `revisar_datos.py`, X-Forwarded-For (último valor),
+  `CSRF_COOKIE_HTTPONLY`, `fields` explícitos en `contenido/forms.py`, roles solo con cuenta activa.
+
+**Archivos del equipo A tocados en esta ronda (avisar):** `cuentas/permisos.py` (`solo_emprendedor` exige cuenta activa y
+postulación aprobada), `cuentas/models.py` (`es_viajero` y `es_emprendedor` con cuenta activa), `contenido/forms.py`
+(`fields`), `pagos/views.py` (`pagar` y `pago_simulado` con bloqueo), `panel/views_suscripciones.py` (menos consultas),
+`portal/views.py` (`aceptar_terminos` con `get_or_create`), `portal/management/commands/revisar_datos.py` (condición),
+`config/urls.py` (ruta `archivos-privados/`), `config/settings.py` (`CSRF_COOKIE_HTTPONLY`).
+
+Queda pendiente: política CSP (scripts dentro de las plantillas), cambios menores al abrir algunas pantallas
+(avisos leídos, mensualidad siguiente) y consultas repetidas en el panel de la administradora y la ficha.
 
 ## Pruebas
 
-`reservas/tests_equipo_b_aportes.py` (21), `cuentas/tests_seguridad.py` (16) y `reservas/tests_equipo_b_v11.py` (38): 75 pruebas nuevas.
-Total del proyecto: **268, todas bien en MySQL 8.4 y en SQLite**. `makemigrations --check` sin cambios pendientes.
+`reservas/tests_equipo_b_aportes.py` (21), `cuentas/tests_seguridad.py` (16) y `reservas/tests_equipo_b_v11.py` (58): 95 pruebas nuevas, más las 14 nuevas del equipo A.
+Total del proyecto: **302, todas bien en MySQL 8.4 y en SQLite**. Después de las auditorías: **353** (51 nuevas en
+`reservas/tests_auditoria.py`), todas bien en MySQL 8.4 y en SQLite. `makemigrations --check` sin cambios pendientes.
+
+Mercado Pago en ambiente de prueba (21 dic, tarde): se usan las credenciales del prototipo del profesor (`MP_MODE=test`,
+`MP_ACCESS_TOKEN`, `MP_TEST_USER_ID` en el `.env`, nunca en GitHub). Como en local no hay `PUBLIC_BASE_URL`, Mercado Pago
+no devuelve al viajero a BioTour: en modo test el pago de la reserva se abre en otra pestaña y el detalle muestra siempre
+"Ya pagué, revisar el pago" (`reservas/templates/reservas/detalle.html`, solo equipo B). Una prueba nueva: **354** en total.

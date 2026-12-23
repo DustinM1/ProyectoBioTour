@@ -1,16 +1,9 @@
-"""Lo que la pyme marca y adjunta al postular (base de datos v6).
-
-En la v6 estas tablas no tienen una columna id propia: la pareja
-(emprendedor, tipo de servicio) es la clave. Django trabaja mejor con una
-columna id simple, así que la agregamos y dejamos la pareja como única.
-Está anotado en docs/DECISIONES.md.
-"""
 from django.db import models
 from django.utils import timezone
+from config.archivos_privados import almacen_privado
 
 
 class TipoServicioDelEmprendedor(models.Model):
-    """Qué marcó la pyme en "Qué ofreces". Puede marcar varios."""
 
     id_tipo_servicio_del_emprendedor = models.AutoField(primary_key=True)
     emprendedor = models.ForeignKey(
@@ -41,7 +34,6 @@ class TipoServicioDelEmprendedor(models.Model):
 
 
 class ComodidadDelEmprendedor(models.Model):
-    """Comodidades que declaró al postular."""
 
     id_comodidad_del_emprendedor = models.AutoField(primary_key=True)
     emprendedor = models.ForeignKey(
@@ -69,7 +61,6 @@ class ComodidadDelEmprendedor(models.Model):
 
 
 class DocumentoDelEmprendedor(models.Model):
-    """Documentos que la pyme adjunta para que la administradora los revise."""
 
     id_documento = models.AutoField(primary_key=True)
     emprendedor = models.ForeignKey(
@@ -79,9 +70,8 @@ class DocumentoDelEmprendedor(models.Model):
         related_name="documentos",
     )
     tipo_documento = models.CharField("tipo de documento", max_length=80)
-    # El archivo se guarda en la carpeta media/, y en la tabla queda su ruta
     archivo_documento = models.FileField(
-        "archivo", upload_to="documentos_emprendedores/%Y/%m/", max_length=255
+        "archivo", upload_to="documentos_emprendedores/%Y/%m/", storage=almacen_privado, max_length=255
     )
     fecha_hora_subida_documento = models.DateTimeField("subido", default=timezone.now)
 

@@ -31,7 +31,7 @@ class PruebasUsuario(TestCase):
     def test_crear_usuario_guarda_correo_en_minusculas_y_contrasena_cifrada(self):
         usuario = Usuario.objects.create_user("Ana@Ejemplo.CL", "Clave.segura1")
         self.assertEqual(usuario.correo_usuario, "ana@ejemplo.cl")
-        self.assertNotEqual(usuario.password, "Clave.segura1")  # No se guarda el texto
+        self.assertNotEqual(usuario.password, "Clave.segura1")
         self.assertTrue(usuario.check_password("Clave.segura1"))
         self.assertEqual(usuario.rol_usuario, RolUsuario.VIAJERO)
 
@@ -129,7 +129,7 @@ class PruebasEmprendedor(TestCase):
             plan_suscripcion_postulacion=self.listas["impulso"],
             fecha_hora_aceptacion_aviso_sin_formalizar=timezone.now(),
         )
-        emprendedor.full_clean()  # No debe lanzar error
+        emprendedor.full_clean()
         self.assertFalse(emprendedor.puede_recibir_reservas)
 
     def test_no_formalizado_sin_aceptar_el_aviso_es_rechazado(self):
@@ -147,7 +147,7 @@ class PruebasEmprendedor(TestCase):
             estado_permisos=EstadoPermisos.VALIDADO,
         )
         self.assertTrue(emprendedor.cumple_requisitos_reservas)
-        emprendedor.tratamiento_iva = TratamientoIva.EXENTO  # Exento: no puede reservar
+        emprendedor.tratamiento_iva = TratamientoIva.EXENTO
         self.assertFalse(emprendedor.cumple_requisitos_reservas)
 
     def test_sin_plan_vigente_ni_prueba_no_puede_recibir_reservas(self):
@@ -183,9 +183,9 @@ class PruebasSuspension(TestCase):
         self.assertEqual(HistorialDeAccion.objects.get().detalle_motivo, "Motivo de prueba")
 
     def test_reglas_de_la_suspension(self):
-        with self.assertRaises(ValidationError):  # Sin motivo
+        with self.assertRaises(ValidationError):
             suspender_cuenta(self.viajero, self.administradora, TipoMedidaCuenta.SUSPENSION_TEMPORAL, " ")
-        with self.assertRaises(ValidationError):  # Desvinculación con fecha de fin
+        with self.assertRaises(ValidationError):
             suspender_cuenta(
                 self.viajero,
                 self.administradora,
@@ -193,7 +193,7 @@ class PruebasSuspension(TestCase):
                 "Motivo",
                 timezone.now() + timedelta(days=5),
             )
-        with self.assertRaises(ValidationError):  # A sí misma
+        with self.assertRaises(ValidationError):
             suspender_cuenta(
                 self.administradora, self.administradora, TipoMedidaCuenta.SUSPENSION_TEMPORAL, "Motivo"
             )
@@ -212,7 +212,7 @@ class PruebasSuspension(TestCase):
             tipo_medida_cuenta=TipoMedidaCuenta.SUSPENSION_TEMPORAL,
             motivo_suspension="Prueba",
             fecha_hora_inicio_suspension=hace_dos_dias,
-            fecha_hora_fin_suspension=hace_dos_dias + timedelta(days=1),  # Terminó ayer
+            fecha_hora_fin_suspension=hace_dos_dias + timedelta(days=1),
             administradora=self.administradora,
         )
         self.viajero.estado_cuenta = EstadoCuenta.SUSPENDIDA

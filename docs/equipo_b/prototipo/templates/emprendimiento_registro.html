@@ -32,7 +32,6 @@
             line-height: 1.55;
         }
 
-        /* Barra de apoyo superior */
         .assist-bar {
             display: flex;
             align-items: center;
@@ -73,7 +72,6 @@
             color: #ffffff;
         }
 
-        /* Indicador de 5 pasos */
         .wizard-steps {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
@@ -131,7 +129,6 @@
             color: #ffffff;
         }
 
-        /* Tarjeta principal */
         .bt-card {
             background: var(--bg-card, #ffffff);
             border: 2px solid #d7ded1;
@@ -172,7 +169,6 @@
             display: flex;
         }
 
-        /* Alertas */
         .bt-alert-error {
             background: #fdecec;
             border: 2px solid #d93025;
@@ -203,7 +199,6 @@
             margin-top: 2px;
         }
 
-        /* Campos */
         .bt-grid-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -267,7 +262,6 @@
             background-color: #fff8f8 !important;
         }
 
-        /* Pregunta SÍ / NO */
         .yesno-box {
             background: #faf9f5;
             border: 2px solid #d5dcd0;
@@ -321,7 +315,6 @@
             gap: 12px;
         }
 
-        /* Checkboxes grandes */
         .big-chips-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -352,7 +345,6 @@
             flex-shrink: 0;
         }
 
-        /* Tarjetas dinámicas */
         .cards-list {
             display: flex;
             flex-direction: column;
@@ -423,7 +415,6 @@
             background: #eef3e8;
         }
 
-        /* Acordeón opcional */
         details.soft-details {
             background: #ffffff;
             border: 2px solid #d5dcd0;
@@ -446,7 +437,6 @@
             gap: 14px;
         }
 
-        /* Políticas de cancelación */
         .policy-grid {
             display: flex;
             flex-direction: column;
@@ -486,7 +476,6 @@
             color: #46534b;
         }
 
-        /* Resumen final */
         .final-review-box {
             background: #eef3e8;
             border: 2px solid #b9cfa1;
@@ -510,7 +499,6 @@
             color: #1f2a22;
         }
 
-        /* Navegación inferior */
         .wizard-nav {
             display: flex;
             align-items: center;
@@ -623,7 +611,6 @@
             </button>
         </div>
 
-        <!-- Barra de 5 pasos -->
         <nav class="wizard-steps" aria-label="Pasos para publicar tu emprendimiento">
             <button type="button" class="w-step active" data-step="1">
                 <span class="w-step-num">1</span>
@@ -672,9 +659,6 @@
                 <input type="hidden" id="indices_servicios" name="indices_servicios" value="">
                 <input type="hidden" id="indices_recreativos" name="indices_recreativos" value="">
 
-                <!-- =========================================================
-                     PASO 1: DATOS GENERALES DEL LUGAR TURÍSTICO
-                     ========================================================= -->
                 <div class="step-panel active" data-step-panel="1">
                     <div>
                         <span class="step-badge">Paso 1 de 5</span>
@@ -750,9 +734,6 @@
                     </div>
                 </div>
 
-                <!-- =========================================================
-                     PASO 2: ALOJAMIENTOS O ESPACIOS (unidades_reservables)
-                     ========================================================= -->
                 <div class="step-panel" data-step-panel="2">
                     <div>
                         <span class="step-badge">Paso 2 de 5</span>
@@ -787,9 +768,6 @@
                     </div>
                 </div>
 
-                <!-- =========================================================
-                     PASO 3: SERVICIOS COMPLEMENTARIOS Y FECHAS ESPECIALES
-                     ========================================================= -->
                 <div class="step-panel" data-step-panel="3">
                     <div>
                         <span class="step-badge">Paso 3 de 5</span>
@@ -846,9 +824,6 @@
                     </div>
                 </div>
 
-                <!-- =========================================================
-                     PASO 4: ACTIVIDADES RECREATIVAS (servicios_recreativos)
-                     ========================================================= -->
                 <div class="step-panel" data-step-panel="4">
                     <div>
                         <span class="step-badge">Paso 4 de 5</span>
@@ -883,9 +858,6 @@
                     </div>
                 </div>
 
-                <!-- =========================================================
-                     PASO 5: POLÍTICA DE CANCELACIÓN, PAGOS Y PUBLICACIÓN
-                     ========================================================= -->
                 <div class="step-panel" data-step-panel="5">
                     <div>
                         <span class="step-badge">Paso 5 de 5 — Último paso</span>
@@ -994,9 +966,6 @@
                     </div>
                 </div>
 
-                <!-- =========================================================
-                     NAVEGACIÓN ENTRE PASOS
-                     ========================================================= -->
                 <div class="wizard-nav">
                     <button type="button" id="btnPrevStep" class="btn-nav-back hidden">
                         <i class="fa-solid fa-arrow-left"></i> Paso anterior
@@ -1019,7 +988,6 @@
         </section>
     </main>
 
-    <!-- PLANTILLA: UNIDAD RESERVABLE -->
     <template id="tplUnidad">
         <div class="item-card" data-index="__IDX__">
             <div class="item-card-header">
@@ -1105,7 +1073,6 @@
         </div>
     </template>
 
-    <!-- PLANTILLA: SERVICIO COMPLEMENTARIO -->
     <template id="tplServicio">
         <div class="item-card" data-index="__IDX__">
             <div class="item-card-header">
@@ -1167,7 +1134,6 @@
         </div>
     </template>
 
-    <!-- PLANTILLA: SERVICIO RECREATIVO -->
     <template id="tplRecreativo">
         <div class="item-card recreativo-card" data-index="__IDX__">
             <div class="item-card-header">
@@ -1244,7 +1210,6 @@
 
     <script>
     document.addEventListener('DOMContentLoaded', () => {
-        // 1. TODAS LAS REFERENCIAS DEL DOM DECLARADAS PRIMERO (evita errores de inicialización)
         const TOTAL_STEPS = 5;
         let currentStep = 1;
         let nextUnidadIdx = 0;
@@ -1261,7 +1226,6 @@
         const errorMsg = document.getElementById('clientErrorMsg');
         const btnToggleFont = document.getElementById('btnToggleFont');
 
-        // Paso 2
         const unidadesContainer = document.getElementById('unidadesContainer');
         const tplUnidad = document.getElementById('tplUnidad');
         const indicesUnidades = document.getElementById('indices_unidades');
@@ -1269,7 +1233,6 @@
         const bloqueAloj = document.getElementById('bloqueAlojamientos');
         const msgSinAloj = document.getElementById('msgSinAlojamientos');
 
-        // Paso 3
         const serviciosContainer = document.getElementById('serviciosContainer');
         const tplServicio = document.getElementById('tplServicio');
         const indicesServicios = document.getElementById('indices_servicios');
@@ -1277,7 +1240,6 @@
         const bloqueServ = document.getElementById('bloqueServicios');
         const msgSinServ = document.getElementById('msgSinServicios');
 
-        // Paso 4
         const recreativosContainer = document.getElementById('recreativosContainer');
         const tplRecreativo = document.getElementById('tplRecreativo');
         const indicesRecreativos = document.getElementById('indices_recreativos');
@@ -1285,7 +1247,6 @@
         const bloqueRec = document.getElementById('bloqueRecreativos');
         const msgSinRec = document.getElementById('msgSinRecreativos');
 
-        // 2. FUNCIONES AUXILIARES
         function mostrarError(texto) {
             errorMsg.textContent = texto;
             errorBox.classList.remove('hidden');
@@ -1367,7 +1328,6 @@
             indicesRecreativos.value = poseeRecInput.value === 'si' ? idxs.join(',') : '';
         }
 
-        // 3. CREADORES DE TARJETAS
         function agregarUnidad() {
             const idx = nextUnidadIdx++;
             const html = tplUnidad.innerHTML
@@ -1459,7 +1419,6 @@
             actualizarIndicesRecreativos();
         }
 
-        // 4. VALIDACIÓN Y NAVEGACIÓN POR PASOS
         function validarPaso(step) {
             limpiarError();
             const panel = document.querySelector(`[data-step-panel="${step}"]`);
@@ -1468,7 +1427,6 @@
             for (const campo of campos) {
                 if (campo.disabled || campo.closest('.hidden')) continue;
 
-                // Si escribió www... sin https://, lo completamos automáticamente
                 if (campo.type === 'url' && campo.value.trim() && /^www\./i.test(campo.value.trim())) {
                     campo.value = 'https://' + campo.value.trim();
                 }
@@ -1497,7 +1455,6 @@
                 }
             }
 
-            // Validación de rangos de fechas en Paso 2 (bloqueos opcionales)
             if (step === 2 && poseeAlojInput.value === 'si') {
                 for (const card of unidadesContainer.querySelectorAll('.item-card')) {
                     const b1 = card.querySelector('input[name$="_bloqueo_inicio"]').value;
@@ -1513,7 +1470,6 @@
                 }
             }
 
-            // Validación de fechas especiales en Paso 3
             if (step === 3 && poseeServInput.value === 'si') {
                 for (const card of serviciosContainer.querySelectorAll('.item-card')) {
                     if (card.querySelector('.check-fecha-especial').checked) {
@@ -1527,7 +1483,6 @@
                 }
             }
 
-            // Validación de horarios y al menos 1 oferta reservable en Paso 4
             if (step === 4) {
                 if (poseeRecInput.value === 'si') {
                     for (const card of recreativosContainer.querySelectorAll('.item-card')) {
@@ -1593,7 +1548,6 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // 5. EVENTOS
         btnToggleFont.addEventListener('click', () => {
             const activo = document.body.classList.toggle('letra-grande');
             btnToggleFont.classList.toggle('activo', activo);
@@ -1603,7 +1557,6 @@
                 : '<i class="fa-solid fa-text-height"></i> Letra más grande';
         });
 
-        // Paso 2 botones
         document.getElementById('btnAddUnidad').addEventListener('click', agregarUnidad);
         document.getElementById('btnAlojSi').addEventListener('click', () => {
             poseeAlojInput.value = 'si';
@@ -1625,7 +1578,6 @@
             actualizarIndicesUnidades();
         });
 
-        // Paso 3 botones
         document.getElementById('btnAddServicio').addEventListener('click', agregarServicio);
         document.getElementById('btnServSi').addEventListener('click', () => {
             poseeServInput.value = 'si';
@@ -1646,7 +1598,6 @@
             actualizarIndicesServicios();
         });
 
-        // Paso 4 botones
         document.getElementById('btnAddRecreativo').addEventListener('click', agregarRecreativo);
         document.getElementById('btnRecSi').addEventListener('click', () => {
             poseeRecInput.value = 'si';
@@ -1668,7 +1619,6 @@
             actualizarIndicesRecreativos();
         });
 
-        // Navegación
         btnNext.addEventListener('click', () => {
             if (validarPaso(currentStep) && currentStep < TOTAL_STEPS) {
                 irAPaso(currentStep + 1);
@@ -1690,7 +1640,6 @@
             });
         });
 
-        // Evitar envío accidental al presionar Enter antes del último paso
         form.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
                 e.preventDefault();
@@ -1700,7 +1649,6 @@
             }
         });
 
-        // Guardado final (Borrador o Publicado)
         document.getElementById('btnGuardarBorrador').addEventListener('click', () => {
             if (!validarPaso(1)) { irAPaso(1); return; }
             document.getElementById('estado_publicacion').value = 'borrador';
@@ -1718,7 +1666,6 @@
             form.submit();
         });
 
-        // 6. INICIALIZACIÓN AL FINAL (cuando ya existe todo en memoria)
         agregarUnidad();
         setInputsDisabled(bloqueServ, true);
         setInputsDisabled(bloqueRec, true);

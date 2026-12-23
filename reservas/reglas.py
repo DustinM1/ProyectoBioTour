@@ -1,43 +1,24 @@
-"""
-Reglas de negocio de las reservas (modelo 9.5). Se usan desde las vistas y se prueban en tests.py.
-
-Las funciones marcadas "LISTA" ya funcionan. Las marcadas "POR HACER" tienen escrito qué
-deben hacer y a qué integrante le toca. Al terminar una, quita el NotImplementedError,
-quita el @skip de su prueba en tests.py y asegúrate de que la prueba pase.
-"""
 import datetime
 import math
 
+from django.db.models import F, Q
 from django.utils import timezone
 
 from catalogos import opciones
 
-# Estados que ocupan fechas o cupos (una reserva cancelada o con no_se_presento ya no ocupa).
 ESTADOS_QUE_OCUPAN = (
     opciones.EstadoReserva.ESPERANDO_PAGO,
     opciones.EstadoReserva.PENDIENTE_CONFIRMACION,
-    opciones.EstadoReserva.PAGO_OBSERVADO,   # mientras el viajero corrige el comprobante, las fechas siguen apartadas
+    opciones.EstadoReserva.PAGO_OBSERVADO,
     opciones.EstadoReserva.ACEPTADA,
 )
 
 
-# ---------------------------------------------------------------------------
-# LISTAS
-# ---------------------------------------------------------------------------
-
 def cantidad_de_noches(fecha_llegada, fecha_salida):
-    """Noches entre la llegada y la salida. Si llega y sale el mismo día (jornada), cuenta 1."""
     return max(1, (fecha_salida - fecha_llegada).days)
 
 
 def subtotal_adicional(servicio, cantidad_personas, noches=1, cantidad_contratada=1):
-    """
-    Subtotal de un servicio complementario según su tipo de cobro (tabla servicios_complementarios).
-    - incluido: 0
-    - por_reserva: precio x cantidad_contratada
-    - por_persona: precio x personas
-    - por_noche: precio x noches
-    """
     precio = servicio.precio_servicio_pesos
     tipo = servicio.tipo_cobro_servicio
     if tipo == opciones.TipoCobroServicio.INCLUIDO:
@@ -50,7 +31,6 @@ def subtotal_adicional(servicio, cantidad_personas, noches=1, cantidad_contratad
 
 
 def inicio_del_servicio(reserva):
-    """Momento desde el que se cuentan los plazos de cancelación (regla 21)."""
     if reserva.es_de_unidad:
         fecha, hora = reserva.fecha_llegada, reserva.hora_ingreso_reserva
     else:
@@ -59,18 +39,12 @@ def inicio_del_servicio(reserva):
 
 
 def horas_de_anticipacion(reserva, momento_cancelacion=None):
-    """Horas completas entre la solicitud de cancelación y el ingreso o inicio de la actividad."""
     momento_cancelacion = momento_cancelacion or timezone.now()
     diferencia = inicio_del_servicio(reserva) - momento_cancelacion
     return max(0, math.floor(diferencia.total_seconds() / 3600))
 
 
 def devolucion_por_cancelacion(reserva, cancelada_por, momento_cancelacion=None):
-    """
-    Regla 21. Devuelve (porcentaje, monto_en_pesos).
-    - Si cancela la pyme: 100 %.
-    - Si cancela el viajero: el tramo de la política CONGELADA al reservar.
-    """
     if cancelada_por == opciones.QuienCancelaReserva.EMPRENDEDOR:
         porcentaje = 100
     else:
@@ -80,88 +54,120 @@ def devolucion_por_cancelacion(reserva, cancelada_por, momento_cancelacion=None)
     return porcentaje, monto
 
 
-# ---------------------------------------------------------------------------
-# HECHAS (antes "POR HACER" del Integrante 3)
-# ---------------------------------------------------------------------------
-
 def _se_cruzan(inicio_a, fin_a, inicio_b, fin_b):
-    """Dos rangos [inicio, fin) se cruzan. El fin de uno puede ser el inicio del otro."""
     return inicio_a < fin_b and fin_a > inicio_b
 
 
 def _bloqueos_que_cruzan(filtro_bloqueo, fecha_inicio, fecha_fin_inclusive):
-    """Bloqueos (días completos) que tocan alguno de los días entre fecha_inicio y fecha_fin_inclusive."""
     from fichas.models import FechaBloqueada
     return FechaBloqueada.objects.filter(
         fecha_inicio_bloqueo__lte=fecha_fin_inclusive, fecha_fin_bloqueo__gte=fecha_inicio, **filtro_bloqueo,
     )
 
 
+def _dias_que_ocupa(llegada, salida):
+    if salida <= llegada:
+        return [llegada]
+    return [llegada + datetime.timedelta(days=i) for i in range((salida - llegada).days)]
+
+
+def ocupa_el_dia(reserva, dia):
+    return dia in _dias_que_ocupa(reserva.fecha_llegada, reserva.fecha_salida)
+
+
+def q_unidad_toca_rango(primera, ultima):
+    return Q(fecha_llegada__lte=ultima) & (Q(fecha_salida__gt=primera) | Q(fecha_salida=F('fecha_llegada'), fecha_llegada__gte=primera))
+
+
 def unidad_disponible(unidad, fecha_llegada, fecha_salida, personas=1, excluir_reserva=None):
-    """
-    Regla 20, unidades. True si la unidad se puede reservar entre esas fechas.
-    - No hay fechas bloqueadas de la unidad en las noches pedidas (la noche de salida no se ocupa).
-    - Ocupación completa: ninguna otra reserva que ocupe se cruza.
-    - Por cupos: las personas de las reservas que se cruzan más las nuevas no superan la capacidad.
-    """
     from .models import Reserva
-    ultima_noche = fecha_salida - datetime.timedelta(days=1) if fecha_salida > fecha_llegada else fecha_llegada
-    if _bloqueos_que_cruzan({'unidad_reservable': unidad}, fecha_llegada, ultima_noche).exists():
+    dias = _dias_que_ocupa(fecha_llegada, fecha_salida)
+    primera, ultima = dias[0], dias[-1]
+    if _bloqueos_que_cruzan({'unidad_reservable': unidad}, primera, ultima).exists():
         return False
     reservas = Reserva.objects.filter(
-        unidad_reservable=unidad, estado_reserva__in=ESTADOS_QUE_OCUPAN,
-        fecha_llegada__lt=max(fecha_salida, fecha_llegada + datetime.timedelta(days=1)), fecha_salida__gt=fecha_llegada,
-    )
+        unidad_reservable=unidad, estado_reserva__in=ESTADOS_QUE_OCUPAN, fecha_llegada__lte=ultima,
+    ).filter(Q(fecha_salida__gt=primera) | Q(fecha_salida=F('fecha_llegada'), fecha_llegada__gte=primera))
     if excluir_reserva is not None:
         reservas = reservas.exclude(pk=excluir_reserva.pk)
+    reservas = list(reservas.only('fecha_llegada', 'fecha_salida', 'cantidad_adultos', 'cantidad_ninos'))
     if unidad.tipo_ocupacion == opciones.TipoOcupacion.OCUPACION_COMPLETA:
-        return not reservas.exists()
-    ocupadas = sum(r.total_personas for r in reservas)
-    return ocupadas + personas <= unidad.capacidad_personas
+        return not reservas
+    if personas > unidad.capacidad_personas:
+        return False
+    ocupacion = {dia: 0 for dia in dias}
+    for r in reservas:
+        for dia in _dias_que_ocupa(r.fecha_llegada, r.fecha_salida):
+            if dia in ocupacion:
+                ocupacion[dia] += r.total_personas
+    return all(ocupadas + personas <= unidad.capacidad_personas for ocupadas in ocupacion.values())
+
+
+def _a_minutos(hora):
+    return hora.hour * 60 + hora.minute
+
+
+def _cupos_libres(actividad, fecha, hora_inicio, bloqueos_del_dia, reservas_del_dia):
+    if any(b.hora_inicio_bloqueo is None for b in bloqueos_del_dia):
+        return 0
+    fin_pedido = actividad.hora_termino(hora_inicio)
+    for b in bloqueos_del_dia:
+        if b.hora_inicio_bloqueo is not None and _se_cruzan(hora_inicio, fin_pedido, b.hora_inicio_bloqueo, b.hora_fin_bloqueo):
+            return 0
+    que_se_cruzan = [r for r in reservas_del_dia if _se_cruzan(hora_inicio, fin_pedido, r.hora_inicio_actividad, r.hora_fin_actividad)]
+    if actividad.tipo_ocupacion == opciones.TipoOcupacion.OCUPACION_COMPLETA:
+        return 0 if que_se_cruzan else actividad.capacidad_personas
+    desde, hasta = _a_minutos(hora_inicio), _a_minutos(fin_pedido)
+    momentos = {desde} | {_a_minutos(r.hora_inicio_actividad) for r in que_se_cruzan if desde <= _a_minutos(r.hora_inicio_actividad) < hasta}
+    pico = 0
+    for m in momentos:
+        presentes = sum(r.total_personas for r in que_se_cruzan
+                        if _a_minutos(r.hora_inicio_actividad) <= m < _a_minutos(r.hora_fin_actividad))
+        pico = max(pico, presentes)
+    return max(0, actividad.capacidad_personas - pico)
 
 
 def cupos_disponibles_actividad(actividad, fecha, hora_inicio, excluir_reserva=None):
-    """
-    Regla 20, actividades. Cuántas personas más caben ese día a esa hora.
-    - Bloqueo de la actividad el día completo: 0. Cierre por horas que se topa con ese horario: 0.
-    - Por cupos: capacidad menos las personas de las reservas con la misma fecha y hora de inicio.
-    - Ocupación completa: 0 si otra reserva se topa en horario; si no, la capacidad.
-    """
     from .models import Reserva
-    bloqueos = _bloqueos_que_cruzan({'servicio_recreativo': actividad}, fecha, fecha)
-    if bloqueos.filter(hora_inicio_bloqueo__isnull=True).exists():
-        return 0  # cerrada el día completo
-    fin_pedido = actividad.hora_termino(hora_inicio)
-    for b in bloqueos.filter(hora_inicio_bloqueo__isnull=False):
-        if _se_cruzan(hora_inicio, fin_pedido, b.hora_inicio_bloqueo, b.hora_fin_bloqueo):
-            return 0  # cerrada justo en ese horario (cierre por horas, equipo B)
+    bloqueos = list(_bloqueos_que_cruzan({'servicio_recreativo': actividad}, fecha, fecha))
     reservas = Reserva.objects.filter(servicio_recreativo=actividad, fecha_actividad=fecha, estado_reserva__in=ESTADOS_QUE_OCUPAN)
     if excluir_reserva is not None:
         reservas = reservas.exclude(pk=excluir_reserva.pk)
-    if actividad.tipo_ocupacion == opciones.TipoOcupacion.OCUPACION_COMPLETA:
-        fin = actividad.hora_termino(hora_inicio)
-        for r in reservas:
-            if _se_cruzan(hora_inicio, fin, r.hora_inicio_actividad, r.hora_fin_actividad):
-                return 0
-        return actividad.capacidad_personas
-    ocupadas = sum(r.total_personas for r in reservas.filter(hora_inicio_actividad=hora_inicio))
-    return max(0, actividad.capacidad_personas - ocupadas)
+    return _cupos_libres(actividad, fecha, hora_inicio, bloqueos, list(reservas))
+
+
+def algun_horario_libre(actividad, dias, personas):
+    from fichas.models import FechaBloqueada
+    from .models import Reserva
+    if not dias:
+        return False
+    primero, ultimo = min(dias), max(dias)
+    bloqueos = list(FechaBloqueada.objects.filter(servicio_recreativo=actividad, fecha_inicio_bloqueo__lte=ultimo,
+                                                  fecha_fin_bloqueo__gte=primero))
+    reservas = list(Reserva.objects.filter(servicio_recreativo=actividad, estado_reserva__in=ESTADOS_QUE_OCUPAN,
+                                           fecha_actividad__gte=primero, fecha_actividad__lte=ultimo))
+    horas = horas_de_inicio_validas(actividad)
+    ahora = timezone.localtime()
+    for dia in dias:
+        del_dia_b = [b for b in bloqueos if b.fecha_inicio_bloqueo <= dia <= b.fecha_fin_bloqueo]
+        del_dia_r = [r for r in reservas if r.fecha_actividad == dia]
+        for hora in horas:
+            if dia == ahora.date() and hora <= ahora.time():
+                continue
+            if _cupos_libres(actividad, dia, hora, del_dia_b, del_dia_r) >= personas:
+                return True
+    return False
 
 
 def hora_dentro_del_horario(actividad, hora_inicio):
-    """
-    Regla 10. True si empieza dentro del horario y termina antes del cierre.
-    Ej.: opera de 09:00 a 20:00 y dura 3 horas -> la última hora de inicio posible es 17:00.
-    """
     return (
         hora_inicio >= actividad.hora_inicio_operacion
         and actividad.hora_termino(hora_inicio) <= actividad.hora_fin_operacion
-        and actividad.hora_termino(hora_inicio) > hora_inicio  # no pasa de medianoche
+        and actividad.hora_termino(hora_inicio) > hora_inicio
     )
 
 
 def horas_de_inicio_validas(actividad, cada_minutos=30):
-    """Lista de horas de inicio que caben en el horario (para elegir de una lista, no escribir la hora)."""
     horas = []
     actual = datetime.datetime.combine(datetime.date.today(), actividad.hora_inicio_operacion)
     cierre = datetime.datetime.combine(datetime.date.today(), actividad.hora_fin_operacion)
@@ -172,8 +178,16 @@ def horas_de_inicio_validas(actividad, cada_minutos=30):
     return horas
 
 
+def campanas_vigentes(lugar):
+    from contenido.models import CampanaDescuento
+    ahora = timezone.now()
+    return list(CampanaDescuento.objects.filter(
+        campana_activa=True, fecha_hora_inicio_campana__lte=ahora, fecha_hora_fin_campana__gt=ahora,
+        lugares_en_campana__lugar=lugar, lugares_en_campana__estado_participacion=opciones.ParticipacionCampana.ACEPTADA,
+    ).distinct())
+
+
 def descuento_del_cupon(cupon, monto):
-    """Descuento en pesos de un cupón sobre un monto (porcentaje o monto fijo), sin pasar del monto."""
     if cupon is None:
         return 0
     if cupon.tipo_descuento == opciones.TipoDescuento.PORCENTAJE:
@@ -184,14 +198,6 @@ def descuento_del_cupon(cupon, monto):
 
 
 def calcular_total(modalidad, personas, noches, adicionales, cupon=None, campana=None):
-    """
-    Total calculado en el SERVIDOR (nunca se usa el total que manda el navegador).
-    - modalidad: una UnidadReservable o un ServicioRecreativo.
-    - adicionales: lista de ServicioComplementario elegidos.
-    Unidad completa: precio x noches. Unidad por cupos: precio x personas x noches.
-    Actividad por cupos: precio x personas. Actividad completa: precio.
-    Devuelve {'base', 'adicionales', 'detalle_adicionales', 'descuento', 'total'}.
-    """
     por_cupos = modalidad.tipo_ocupacion == opciones.TipoOcupacion.POR_CUPOS
     es_unidad = hasattr(modalidad, 'nombre_unidad')
     base = modalidad.precio_base_pesos
@@ -206,6 +212,8 @@ def calcular_total(modalidad, personas, noches, adicionales, cupon=None, campana
     total_adicionales = sum(s for _, s in detalle)
     subtotal = base + total_adicionales
     descuento_cupon = descuento_del_cupon(cupon, subtotal)
+    candidatas = campana if isinstance(campana, (list, tuple)) else ([campana] if campana else [])
+    campana = max(candidatas, key=lambda c: c.descuento_sobre(subtotal), default=None)
     descuento_campana = campana.descuento_sobre(subtotal) if campana else 0
     usa_campana = descuento_campana > descuento_cupon
     descuento = max(descuento_cupon, descuento_campana)

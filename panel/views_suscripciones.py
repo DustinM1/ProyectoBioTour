@@ -1,7 +1,3 @@
-"""Panel · Planes: suscripciones de las pymes, configuración de los planes y videos del mes.
-
-La administradora ve planes y cuotas, pero nunca reservas ni cuentas bancarias (regla 34).
-"""
 from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -21,6 +17,7 @@ def lista_suscripciones(request):
     pymes = (
         Emprendedor.objects.filter(estado_postulacion=EstadoPostulacion.APROBADA)
         .select_related("plan_suscripcion_vigente", "plan_suscripcion_postulacion", "plan_suscripcion_siguiente")
+        .prefetch_related("cuotas")
         .order_by("nombre_emprendimiento")
     )
     filas = []
@@ -50,16 +47,19 @@ def configuracion_planes(request):
 
 
 def _pymes_con_videos_pendientes(mes):
-    """Regla 41: pymes con plan vigente que aún no tienen todos sus videos del mes."""
     pendientes = []
+    from django.db.models import Count, Q
+    configuracion = ConfiguracionPlanes.obtener()
     pymes = Emprendedor.objects.filter(
         estado_postulacion=EstadoPostulacion.APROBADA, plan_suscripcion_vigente__isnull=False
-    ).select_related("plan_suscripcion_vigente")
+    ).select_related("plan_suscripcion_vigente").annotate(
+        videos_del_mes=Count("videos_producidos", filter=Q(videos_producidos__fecha_mes_video=mes)))
     for pyme in pymes:
+        pyme._configuracion_planes = configuracion
         if not (pyme.plan_pagado or pyme.en_gracia):
             continue
         incluidos = pyme.plan_suscripcion_vigente.videos_mensuales_incluidos
-        hechos = pyme.videos_producidos.filter(fecha_mes_video=mes).count()
+        hechos = pyme.videos_del_mes
         if incluidos is None:
             pendientes.append({"pyme": pyme, "incluidos": "a acordar", "hechos": hechos})
         elif hechos < incluidos:
@@ -69,13 +69,11 @@ def _pymes_con_videos_pendientes(mes):
 
 @solo_administradora
 def videos(request):
-    """Videos del mes (regla 41): el plan Impulso BioTour incluye videos que BioTour graba y publica para la pyme.
-    La lista muestra a quién le falta su video este mes. En cada fila, "Registrar video" pide solo
-    el título, el enlace y las redes: la pyme y el mes ya vienen puestos."""
     mes = timezone.localdate().replace(day=1)
     if request.method == "POST":
         formulario = FormularioVideoMes(request.POST)
-        pyme = Emprendedor.objects.filter(pk=request.POST.get("emprendedor"), estado_postulacion=EstadoPostulacion.APROBADA).first()
+        id_pyme = request.POST.get("emprendedor", "")
+        pyme = Emprendedor.objects.filter(pk=id_pyme, estado_postulacion=EstadoPostulacion.APROBADA).first() if id_pyme.isdigit() else None
         if pyme is None or not formulario.is_valid():
             messages.error(request, "Escribe al menos el título del video.")
             return redirect("panel:videos")
@@ -89,7 +87,7 @@ def videos(request):
         messages.success(request, f"Video de {pyme.nombre_emprendimiento} registrado.")
         return redirect("panel:videos")
     pendientes = _pymes_con_videos_pendientes(mes)
-    for fila in pendientes:  # un formulario por fila, con ids distintos
+    for fila in pendientes:
         fila["formulario"] = FormularioVideoMes(auto_id=f"v{fila['pyme'].pk}_%s")
     contexto = {
         "mes": mes,

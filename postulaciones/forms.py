@@ -1,4 +1,3 @@
-"""Formulario público "Postula tu pyme" (RF-11, HU-08)."""
 from django import forms
 from django.db import transaction
 from django.utils import timezone
@@ -10,17 +9,13 @@ from cuentas.opciones import CategoriaTributaria, EstadoRevisionTributaria, Situ
 from catalogos.models import CodigoPlan, Comodidad, Comuna, PlanSuscripcion, TipoServicio
 
 from .models import ComodidadDelEmprendedor, DocumentoDelEmprendedor, TipoServicioDelEmprendedor
-from .validadores import validar_extension_documento, validar_tamano_documento
+from .validadores import validar_contenido_documento, validar_extension_documento, validar_tamano_documento
 
-# Campo del formulario -> texto que se guarda en documentos_del_emprendedor.tipo_documento
-# (los tipos son los ejemplos de la base de datos v6)
 DOCUMENTOS = {
     "documento_inicio_actividades": "Inicio de actividades",
     "documento_escritura_empresa": "Escritura de la empresa",
 }
 
-# Campos que solo tienen sentido si la pyme está formalizada.
-# Si no lo está, no se guardan (Ley 21.719: solo los datos necesarios)
 CAMPOS_TRIBUTARIOS = ["rut_emprendimiento", "razon_social", "representante_legal", "giro_tributario"]
 
 AVISO_SIN_FORMALIZAR = (
@@ -34,22 +29,12 @@ def campo_documento(etiqueta):
     return forms.FileField(
         label=etiqueta,
         required=False,
-        validators=[validar_extension_documento, validar_tamano_documento],
+        validators=[validar_extension_documento, validar_tamano_documento, validar_contenido_documento],
     )
 
 
 class FormularioPostulacion(forms.ModelForm):
-    """Postula tu pyme, en el orden que pidió el profesor (regla 35):
 
-    1. Elegir el plan.
-    2. Datos del emprendimiento y del contacto.
-    3. Casilla "mi pyme está formalizada".
-       - Sí: datos para revisar su situación tributaria en el SII.
-       - No: aceptar el aviso de lo que no podrá usar.
-    4. Aceptar los términos para prestadores.
-    """
-
-    # Campos que no están en la tabla emprendedores, o que se guardan distinto
     tipos_servicio = forms.ModelMultipleChoiceField(
         label="¿Qué ofreces?",
         queryset=TipoServicio.objects.filter(tipo_servicio_activo=True),
@@ -107,7 +92,6 @@ class FormularioPostulacion(forms.ModelForm):
             "representante_legal": "Solo si es empresa.",
         }
 
-    # Para dibujar el formulario por partes, en el orden de la regla 35
     SECCIONES = [
         ("1. Elige tu plan", ["plan_suscripcion_postulacion"]),
         ("2. Tu emprendimiento", [
@@ -134,8 +118,7 @@ class FormularioPostulacion(forms.ModelForm):
         planes = self.fields["plan_suscripcion_postulacion"]
         planes.queryset = PlanSuscripcion.objects.filter(disponible_al_postular=True)
         planes.label_from_instance = self.texto_del_plan
-        planes.empty_label = None  # Sin la opción "---------"
-        # Los términos vigentes para prestadores (se aceptan al postular, regla 30)
+        planes.empty_label = None
         self.version_terminos = VersionTerminos.vigente(PublicoDeTerminos.PRESTADORES)
 
     def secciones(self):
@@ -176,8 +159,6 @@ class FormularioPostulacion(forms.ModelForm):
             datos["tratamiento_iva"] = TratamientoIva.PENDIENTE
             if not datos.get("acepto_aviso_sin_formalizar"):
                 self.add_error("acepto_aviso_sin_formalizar", "Debes aceptar el aviso para continuar.")
-            # Se guarda la hora en que aceptó. Si no aceptó, el formulario ya tiene el error de arriba
-            # y no se guarda nada; la hora solo evita que el modelo repita el mismo error.
             instancia.fecha_hora_aceptacion_aviso_sin_formalizar = ahora
 
         if self.version_terminos is None:
@@ -192,10 +173,9 @@ class FormularioPostulacion(forms.ModelForm):
         plan = datos.get("plan_suscripcion_postulacion")
         instancia.solicita_cotizacion_plan = bool(plan and plan.codigo_plan == CodigoPlan.MEDIDA)
 
-        # Después, Django revisa las reglas del modelo (Emprendedor.clean)
         return datos
 
-    @transaction.atomic  # Se guarda todo junto, o nada
+    @transaction.atomic
     def save(self, commit=True):
         emprendedor = super().save()
         for tipo in self.cleaned_data["tipos_servicio"]:

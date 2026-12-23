@@ -71,3 +71,38 @@ El comando `cargar_datos_ejemplo` carga:
 - **Sale `incluye_reservas_en_linea`.** Las pymes no formalizadas eligen los mismos planes; lo que les impide reservar es la regla 16, no el plan.
 - **BioTour Emprende** todavía no se programa: falta definir qué equipo lo hace.
 - **Pago de reservas, cuentas bancarias y comprobantes** son del equipo aliado.
+
+## Decisiones del 21 de diciembre
+
+- **Regla 6.** El promedio se mide por emprendedor (todas las evaluaciones publicadas de sus lugares). Bajo 3,0 y con
+  5 o más evaluaciones se suspende solo, como dicen los términos para prestadores (16.1). Desde 3,0 hasta antes de 3,5
+  (`BIOTOUR_CALIFICACION_AVISO`) se avisa a la administradora y ella decide. Se revisa al publicar una evaluación,
+  no cada 5 minutos, para no deshacer una sanción que Catalina levantó a mano.
+- **Cupón y campaña.** No deberían toparse. El panel advierte si se cruzan (fechas y lugares). Si igual se topan en una
+  reserva, se usa el descuento mayor y nunca se suman.
+- **Datos de BioTour.** Tabla nueva `datos_biotour` (una sola fila), agregada después de la base v11: teléfono, WhatsApp,
+  correo, página web e Instagram, Facebook, TikTok y YouTube. Los edita la administradora y se ven en el pie.
+  Lo vacío no se muestra. Hay que sumarla al documento de la base de datos en la próxima versión.
+- **Google Calendar** queda como mejora futura.
+
+## Decisiones después de la auditoría técnica (21 de diciembre, tarde)
+
+- **Cancelar antes de que la pyme confirme la transferencia.** Si el viajero (o la pyme) cancela cuando el comprobante
+  todavía está por revisar u observado, la devolución queda **por confirmar**: la pyme dice en el detalle si el dinero le
+  llegó. Si llegó, recién ahí corren sus 3 días hábiles para devolver; si no llegó, no hay devolución y el viajero recibe
+  un aviso para mostrar su comprobante si transfirió. Registrar la devolución también cuenta como "sí, llegó".
+- **Reserva con total $0** (un cupón del 100 %): no hay nada que pagar, así que queda **confirmada al tiro** y sale el
+  voucher. La pyme ya había aceptado asumir ese cupón.
+- **Cupón escrito sin presionar "Aplicar".** Se aplica y se vuelve a mostrar el paso 3 con el total nuevo antes de
+  confirmar. Si el cupón que se había aplicado dejó de servir, se quita y también se muestra el total nuevo: nunca se
+  crea una reserva con un precio distinto al que vio la persona.
+- **Varias campañas a la vez.** Gana la que descuenta más pesos en esa reserva. Una campaña deja de valer justo a su hora
+  de término (igual en el portal y en la reserva).
+- **Archivos privados.** Comprobantes, devoluciones, archivos de solicitudes para volver y documentos de postulación van en
+  `privado/` (o `BIOTOUR_ARCHIVOS_PRIVADOS`), nunca en `media/`. Se abren solo por vistas que revisan quién los pide
+  (viajero y pyme de la reserva; administradora y pyme dueña en la solicitud; administradora en la postulación).
+- **Ingreso.** El límite de 5 intentos es por correo **y conexión**, más 20 por conexión con cualquier correo. Así nadie
+  bloquea a otra persona solo por saber su correo.
+- **Rechazar otra fecha** se puede aunque ya haya llegado la fecha original: el viajero no pierde su 100 %.
+- **Respuesta de la pyme a una evaluación**: no se reemplaza si ya está publicada o en revisión.
+

@@ -1,4 +1,3 @@
-"""Pruebas de lo corregido en la revisión completa de la página (20 dic)."""
 import datetime
 
 from django.core.management import call_command
@@ -29,7 +28,6 @@ class PruebasRevision(TestCase):
     def test_buscar_usa_las_fechas(self):
         url = reverse('portal:buscar') + f'?llegada={self.dia}&salida={self.dia + datetime.timedelta(days=2)}&personas=2'
         self.assertContains(self.client.get(url), self.nativo.nombre_lugar)
-        # Si todas sus cabañas están cerradas esos días, ya no aparece
         for unidad in self.nativo.unidades.all():
             FechaBloqueada.objects.create(unidad_reservable=unidad, fecha_inicio_bloqueo=self.dia,
                                           fecha_fin_bloqueo=self.dia + datetime.timedelta(days=5), motivo_bloqueo='x')
@@ -46,7 +44,6 @@ class PruebasRevision(TestCase):
         self.assertContains(self.client.get(reverse('portal:buscar')), 'en toda la provincia')
 
     def test_solo_publicidad_nunca_dice_nuevo(self):
-        """Regla 17."""
         self.assertFalse(self.rosa.reservas_habilitadas)
         respuesta = self.client.get(reverse('portal:ficha_lugar', args=[self.rosa.pk]))
         self.assertNotContains(respuesta, 'Nuevo en BioTour')

@@ -1,8 +1,4 @@
 {% load static biotour %}<!DOCTYPE html>
-{% comment %}
-Panel de la administradora con el diseño del equipo (panel_administradora.html, diseño sobrio).
-CSS copiado tal cual en static/css/panel.css. Las páginas llenan los bloques "titulo", "ruta" y "contenido".
-{% endcomment %}
 <html lang="es-CL" data-theme="light">
 <head>
 <meta charset="utf-8">
@@ -41,6 +37,7 @@ CSS copiado tal cual en static/css/panel.css. Las páginas llenan los bloques "t
         <a href="{% url 'panel:contenido_lista' 'campanas' %}" {% if s == 'campanas' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-percent"/></svg><span>Campañas de descuento</span></a>
         <a href="{% url 'panel:contenido_lista' 'cupones' %}" {% if s == 'cupones' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-ticket"/></svg><span>Cupones</span></a>
         <a href="{% url 'panel:evaluaciones' %}" {% if u == 'evaluaciones' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span>Evaluaciones</span>{% if n_eval %}<span class="cnt">{{ n_eval }}</span>{% endif %}</a>
+        <a href="{% url 'panel:datos_biotour' %}" {% if u == 'datos_biotour' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-store"/></svg><span>Datos de BioTour</span></a>
         <a href="{% url 'panel:lista_terminos' %}" {% if u == 'lista_terminos' or u == 'nueva_version_terminos' %}aria-current="page"{% endif %}><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg><span>Términos y condiciones</span></a>
       </div>
       <button type="button" class="nav-g" data-g="Cuentas y control" aria-expanded="true"><span>Cuentas y control</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>

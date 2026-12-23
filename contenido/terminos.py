@@ -1,4 +1,3 @@
-"""Qué términos le corresponden a cada cuenta, y si le falta aceptar la versión vigente."""
 from cuentas.opciones import RolUsuario
 
 from .models import AceptacionTerminos, VersionTerminos
@@ -11,11 +10,6 @@ PUBLICO_SEGUN_ROL = {
 
 
 def version_por_aceptar(usuario):
-    """Devuelve la versión vigente que el usuario aún no acepta, o None.
-
-    La administradora no acepta términos. Si la versión vigente no pide
-    nueva aceptación, tampoco hay nada que aceptar.
-    """
     if not usuario.is_authenticated:
         return None
     publico = PUBLICO_SEGUN_ROL.get(usuario.rol_usuario)

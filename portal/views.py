@@ -1,16 +1,8 @@
-"""Portal público.
-
-UNIÓN DE LOS PROYECTOS (docs/UNION.md):
-- inicio: buscador y lugares del equipo B, más banners, anuncios y categorías del equipo A.
-- buscar y ficha_lugar: del equipo B, con la visibilidad de la regla 4 de la base v11.
-- postula: lleva al formulario Postula tu pyme del equipo A (se mantiene el nombre portal:postula acordado).
-- terminos y aceptar_terminos: del equipo A.
-"""
 import datetime
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Prefetch, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -23,15 +15,16 @@ from contenido.opciones import PublicoDeTerminos
 from contenido.terminos import version_por_aceptar
 from postulaciones.views import postular
 from fichas.models import FotoDelLugar, LugarTuristico, ServicioRecreativo, UnidadReservable
+from gestion.models import LugarEnCampana
 from reservas.models import Evaluacion
 
 
 def _lugares_visibles():
-    """Regla 4 (base v11): publicado, cuenta activa (equipo B) y, además, la pyme con su plan o prueba vigente
-    y sin una cuota en revisión (equipo A, planes del prototipo del profesor)."""
+    from pagos.models import CuotaSuscripcion
     return (
         LugarTuristico.objects.visibles_en_portal()
         .con_calificacion()
+        .annotate(cuota_en_revision=Exists(CuotaSuscripcion.objects.filter(emprendedor=OuterRef("emprendedor"), en_revision=True)))
         .select_related("comuna", "emprendedor")
         .prefetch_related(
             Prefetch("unidades", queryset=UnidadReservable.objects.select_related("tipo_servicio")),
@@ -45,15 +38,11 @@ def _lugares_visibles():
 
 
 def _datos_tarjeta(lugar):
-    """Datos que muestra la tarjeta del diseño (tipo para las pestañas, precio "desde" y su unidad).
-    Se calculan con lo que la pyme ya cargó en su ficha; no se inventa nada."""
     unidades = [u for u in lugar.unidades.all() if u.unidad_activa]
     actividades = [a for a in lugar.actividades.all() if a.servicio_recreativo_activo]
     lugar.clase_tarjeta = str((unidades or actividades)[0].tipo_servicio) if (unidades or actividades) else ""
-    lugar.capacidad_max = max([u.capacidad_personas for u in unidades] or [0])  # lo que dice la tarjeta
-    lugar.capacidad_total = max([x.capacidad_personas for x in unidades + actividades] or [0])  # para filtrar por personas
-    # Campaña de descuento vigente: la tarjeta muestra la etiqueta (base v11, campanas_descuento)
-    lugar.campana = CampanaDescuento.vigente_para(lugar)
+    lugar.capacidad_max = max([u.capacidad_personas for u in unidades] or [0])
+    lugar.capacidad_total = max([x.capacidad_personas for x in unidades + actividades] or [0])
     if unidades:
         es_camping = any("camping" in str(u.tipo_servicio).lower() for u in unidades)
         lugar.tipo_tarjeta = "camp" if es_camping else "aloj"
@@ -66,21 +55,38 @@ def _datos_tarjeta(lugar):
         lugar.unidad_precio = "persona" if barata.tipo_ocupacion == "por_cupos" else "grupo"
     else:
         lugar.tipo_tarjeta, lugar.precio_desde, lugar.unidad_precio = "aloj", None, ""
+    if hasattr(lugar, "_campanas"):
+        lugar.campana = max(lugar._campanas, key=lambda c: c.descuento_sobre(lugar.precio_desde or 0), default=None)
+    else:
+        lugar.campana = CampanaDescuento.vigente_para(lugar, monto=lugar.precio_desde or 0)
     return lugar
 
 
 def _con_plan_vigente(lugares):
-    return [
-        lugar for lugar in lugares
-        if lugar.emprendedor.acceso_vigente and not lugar.emprendedor.tiene_cuota_en_revision
-    ]
+    from pagos.models import ConfiguracionPlanes
+    configuracion = ConfiguracionPlanes.obtener()
+    lugares = list(lugares)
+    for lugar in lugares:
+        lugar.emprendedor._configuracion_planes = configuracion
+        if hasattr(lugar, "cuota_en_revision"):
+            lugar.emprendedor._cuota_en_revision = lugar.cuota_en_revision
+    vigentes = [l for l in lugares if l.emprendedor.acceso_vigente and not l.emprendedor.tiene_cuota_en_revision]
+    ahora = timezone.now()
+    campanas = {l.pk: [] for l in vigentes}
+    for participacion in LugarEnCampana.objects.filter(
+            lugar_id__in=campanas, estado_participacion="aceptada", campana_descuento__campana_activa=True,
+            campana_descuento__fecha_hora_inicio_campana__lte=ahora, campana_descuento__fecha_hora_fin_campana__gt=ahora,
+    ).select_related("campana_descuento"):
+        campanas[participacion.lugar_id].append(participacion.campana_descuento)
+    for lugar in vigentes:
+        lugar._campanas = campanas[lugar.pk]
+    return vigentes
 
 
 def inicio(request):
     visibles = _con_plan_vigente(_lugares_visibles().order_by("-fecha_hora_primera_publicacion"))
     contexto = {
         "lugares": [_datos_tarjeta(lugar) for lugar in visibles[:8]],
-        # Datos reales para la portada (docs/DESIGN.md: concreto antes que decorativo)
         "total_lugares": len(visibles),
         "todas_las_comunas": Comuna.objects.order_by("-comuna_activa", "nombre_comuna"),
         "comunas": Comuna.objects.filter(comuna_activa=True),
@@ -92,15 +98,13 @@ def inicio(request):
 
 
 def ofertas(request):
-    """Ofertas: los anuncios vigentes y las campañas de descuento vigentes con sus lugares.
-    La página existe siempre; si la administradora no ha publicado nada, lo dice."""
     ahora = timezone.now()
     visibles = {l.pk: l for l in _con_plan_vigente(_lugares_visibles())}
     campanas = []
     for campana in CampanaDescuento.objects.filter(
         campana_activa=True, fecha_hora_inicio_campana__lte=ahora, fecha_hora_fin_campana__gte=ahora,
     ).prefetch_related("lugares_en_campana").order_by("fecha_hora_fin_campana"):
-        lugares = [_datos_tarjeta(visibles[e.lugar_id]) for e in campana.lugares_en_campana.all() if e.lugar_id in visibles and e.estado_participacion == "aceptada"]  # equipo B
+        lugares = [_datos_tarjeta(visibles[e.lugar_id]) for e in campana.lugares_en_campana.all() if e.lugar_id in visibles and e.estado_participacion == "aceptada"]
         campanas.append({"campana": campana, "lugares": lugares})
     return render(request, "portal/ofertas.html", {
         "anuncios": Anuncio.vigentes().select_related("campana_descuento"),
@@ -109,7 +113,6 @@ def ofertas(request):
 
 
 def _fechas_y_personas(get):
-    """Fechas y personas del buscador (portada o búsqueda). Devuelve (llegada, salida, personas, error)."""
     hoy = timezone.localdate()
     llegada = salida = None
     error = ""
@@ -125,7 +128,7 @@ def _fechas_y_personas(get):
     if llegada and salida and salida <= llegada:
         salida, error = None, "La salida tiene que ser después de la llegada."
     if llegada and not salida:
-        salida = llegada + datetime.timedelta(days=1)  # Sin salida: una noche
+        salida = llegada + datetime.timedelta(days=1)
     personas = 0
     for clave in ("personas", "adultos", "ninos"):
         valor = get.get(clave, "")
@@ -135,7 +138,6 @@ def _fechas_y_personas(get):
 
 
 def _disponible(lugar, llegada, salida, personas):
-    """El lugar tiene algo que se puede reservar esas fechas para esas personas (regla 20)."""
     from reservas import reglas
     if not lugar.reservas_habilitadas:
         return False
@@ -145,12 +147,9 @@ def _disponible(lugar, llegada, salida, personas):
             return True
     for actividad in lugar.actividades.all():
         if actividad.servicio_recreativo_activo and actividad.capacidad_personas >= max(personas, 1):
-            dias = (salida - llegada).days or 1
-            for n in range(dias):
-                dia = llegada + datetime.timedelta(days=n)
-                if not actividad.bloqueos.filter(fecha_inicio_bloqueo__lte=dia, fecha_fin_bloqueo__gte=dia,
-                                                 hora_inicio_bloqueo__isnull=True).exists():  # un cierre de unas horas no la saca del día
-                    return True
+            dias = [llegada + datetime.timedelta(days=n) for n in range((salida - llegada).days or 1)]
+            if reglas.algun_horario_libre(actividad, dias, max(personas, 1)):
+                return True
     return False
 
 
@@ -159,7 +158,7 @@ def buscar(request):
     texto = request.GET.get("que", "").strip()
     comuna = request.GET.get("comuna", "")
     categoria = request.GET.get("categoria", "")
-    tipo = request.GET.get("tipo", "")  # Menú del diseño: Alojamientos (alo) o Actividades (act)
+    tipo = request.GET.get("tipo", "")
     if texto:
         lugares = lugares.filter(Q(nombre_lugar__icontains=texto) | Q(descripcion_lugar__icontains=texto))
     if comuna.isdigit():
@@ -171,7 +170,6 @@ def buscar(request):
     elif tipo == "act":
         lugares = lugares.filter(actividades__servicio_recreativo_activo=True)
     resultado = [_datos_tarjeta(l) for l in _con_plan_vigente(lugares.distinct().order_by("nombre_lugar"))]
-    # Fechas y personas del buscador: solo los lugares con algo disponible (antes se ignoraban).
     llegada, salida, personas, error_fechas = _fechas_y_personas(request.GET)
     solo_publicidad_ocultos = 0
     if llegada:
@@ -184,7 +182,6 @@ def buscar(request):
         resultado = disponibles
     elif personas:
         resultado = [l for l in resultado if not l.reservas_habilitadas or (l.capacidad_total or 0) >= personas]
-    # Orden del diseño. "Recomendados" deja el orden por nombre.
     orden = request.GET.get("orden", "rec")
     sin_precio = 10**12
     if orden == "pa":
@@ -204,7 +201,6 @@ def buscar(request):
         "llegada": llegada, "salida": salida, "personas": personas, "error_fechas": error_fechas,
         "solo_publicidad_ocultos": solo_publicidad_ocultos,
         "comuna_elegida": Comuna.objects.filter(pk=comuna).first() if comuna.isdigit() else None,
-        # Para que la categoría y la ficha conserven las fechas y las personas buscadas
         "qs_sin_categoria": _sin(request.GET, "categoria"),
         "qs_reserva": _solo(request.GET, ("llegada", "salida", "personas", "adultos", "ninos")),
     }
@@ -256,12 +252,10 @@ def ficha_lugar(request, id_lugar):
             estado_evaluacion=opciones.EstadoEvaluacion.PUBLICADA,
         ).select_related("reserva__viajero")[:10],
         "tramos": lugar.politica_cancelacion.tramos.all() if lugar.politica_cancelacion else [],
-        # Para el diseño: promedio por criterio (solo evaluaciones publicadas) y adicionales pagados del lugar
         "criterios": _promedio_por_criterio(lugar),
         "adicionales": lugar.servicios_complementarios.filter(
             servicio_complementario_activo=True, es_adicional_pagado=True
         ),
-        # Solo se ofrece "Reservar" si de verdad se puede (reglas 4, 16 y 23). Antes bastaba reservas_habilitadas.
         "puede_reservar": bool(lugar.reservas_habilitadas and lugar.emprendedor.puede_tener_reservas and (unidades or actividades)),
         "qs_reserva": _solo(request.GET, ("llegada", "salida", "personas", "adultos", "ninos")),
         "es_favorito": (
@@ -273,7 +267,6 @@ def ficha_lugar(request, id_lugar):
 
 
 def _promedio_por_criterio(lugar):
-    """Promedio de cada criterio en las evaluaciones publicadas del viajero al lugar (para las barras de la ficha)."""
     from django.db.models import Avg
 
     from reservas.models import CalificacionPorCriterio
@@ -295,19 +288,16 @@ def _promedio_por_criterio(lugar):
 
 
 def postula(request):
-    """Nombre acordado con el equipo B (portal:postula). Muestra el formulario Postula tu pyme del equipo A."""
     return postular(request)
 
 
 def terminos(request, publico):
-    """Términos vigentes para viajeros o para prestadores. Se ven sin cuenta."""
     if publico not in PublicoDeTerminos.values:
         raise Http404("No existen esos términos")
     contexto = {
         "version": VersionTerminos.vigente(publico),
         "publico": PublicoDeTerminos(publico).label,
         "codigo_publico": publico,
-        # Para el diseño: las tres políticas de cancelación con sus tramos (vienen de la base)
         "politicas": PoliticaCancelacion.objects.filter(politica_activa=True).prefetch_related("tramos"),
     }
     return render(request, "portal/terminos.html", contexto)
@@ -315,7 +305,6 @@ def terminos(request, publico):
 
 @login_required
 def aceptar_terminos(request):
-    """Pide aceptar la versión vigente cuando hay una nueva que pide aceptación."""
     version = version_por_aceptar(request.user)
     if version is None:
         return redirect("portal:inicio")
@@ -323,7 +312,7 @@ def aceptar_terminos(request):
     if request.method == "POST":
         formulario = FormularioAceptarTerminos(request.POST)
         if formulario.is_valid():
-            AceptacionTerminos.objects.create(usuario=request.user, version_terminos=version)
+            AceptacionTerminos.objects.get_or_create(usuario=request.user, version_terminos=version)
             messages.success(request, "Gracias. Quedó registrada tu aceptación.")
             return redirect("portal:inicio")
     else:

@@ -1,9 +1,3 @@
-"""Conexión con Mercado Pago (Orders API, Checkout Pro).
-
-Copiado de portal/mp.py del prototipo del profesor, con comentarios.
-Solo funciona con cuentas y órdenes de PRUEBA (las órdenes empiezan con ORDTST).
-El token nunca se guarda en la base de datos ni se muestra.
-"""
 import hashlib
 import hmac
 from decimal import Decimal, InvalidOperation
@@ -19,7 +13,6 @@ class ErrorMercadoPago(Exception):
 
 
 def datos_orden(monto, referencia, concepto, retorno=""):
-    """Lo que se envía para crear una orden. El monto va como texto, en pesos chilenos."""
     if not isinstance(monto, int) or monto <= 0:
         raise ErrorMercadoPago("Monto inválido.")
     datos = {
@@ -86,7 +79,6 @@ def consultar_orden(token, vendedor, id_orden):
 
 
 def esta_pagada(datos, id_orden, referencia, monto):
-    """Regla 37: se acredita solo si TODO coincide. Volver de la página de pago no basta."""
     try:
         return (
             datos.get("id") == id_orden
@@ -101,8 +93,20 @@ def esta_pagada(datos, id_orden, referencia, monto):
         return False
 
 
+TOLERANCIA_AVISO_SEGUNDOS = 300
+
+
+def aviso_reciente(firma, ahora=None, tolerancia=TOLERANCIA_AVISO_SEGUNDOS):
+    import time
+    partes = dict(parte.strip().split("=", 1) for parte in (firma or "").split(",") if "=" in parte)
+    ts = partes.get("ts", "")
+    if not ts.isdigit():
+        return False
+    segundos = int(ts) / 1000 if len(ts) > 11 else int(ts)
+    return abs((ahora if ahora is not None else time.time()) - segundos) <= tolerancia
+
+
 def firma_valida(secreto, firma, id_solicitud, id_dato):
-    """Revisa que un aviso (webhook) venga de verdad de Mercado Pago."""
     if not all((secreto, firma, id_solicitud, id_dato)):
         return False
     partes = dict(parte.strip().split("=", 1) for parte in firma.split(",") if "=" in parte)

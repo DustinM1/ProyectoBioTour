@@ -6,15 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BioTur - Descubre el Biobío como nunca antes</title>
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Playfair+Display:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- FontAwesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <!-- CSS principal -->
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <style>
         .btn-pill-green {
@@ -38,7 +35,6 @@
 <body>
 
     <header class="hero-section">
-        <!-- BARRA DE NAVEGACIÓN -->
         <nav class="navbar">
             <a href="{% url 'index' %}" class="logo-container">
                 <div class="logo-main">BI<i class="fa-solid fa-mountain-sun logo-icon"></i><br>TOUR</div>
@@ -56,7 +52,6 @@
             </ul>
 
             <div class="nav-actions">
-                <!-- BOTÓN NUEVO HACIA VIAJEROS.HTML -->
                 <a href="{% url 'reservas' %}" class="btn-pill-green">
                     <i class="fa-solid fa-calendar-check"></i> Reservar (Viajeros)
                 </a>
@@ -75,7 +70,6 @@
             </div>
         </nav>
 
-        <!-- CONTENIDO CENTRAL DEL HERO -->
         <div class="hero-body">
             <div class="hero-text-left">
                 <h1>
@@ -95,7 +89,6 @@
             </div>
         </div>
 
-        <!-- BUSCADOR FLOTANTE CON PESTAÑAS -->
         <div class="search-widget-wrapper">
             <div class="search-tabs">
                 <button class="search-tab active" type="button">
@@ -186,7 +179,6 @@
     </header>
 
     <main class="main-wrapper">
-        <!-- CATEGORÍAS -->
         <section class="categories-section">
             <div class="categories-list">
                 <a href="" class="category-item">
@@ -228,7 +220,6 @@
             </div>
         </section>
 
-        <!-- COMUNAS -->
         <section class="comunas-section">
             <div class="comunas-info-left">
                 <h2>Explora por comuna</h2>
@@ -245,7 +236,6 @@
             </div>
         </section>
 
-        <!-- GRILLA INFERIOR -->
         <section class="bottom-showcase-grid">
             <article class="ia-promo-card">
                 <div class="ia-promo-image" style="background: linear-gradient(135deg, #3e4f29, #738f52);"></div>

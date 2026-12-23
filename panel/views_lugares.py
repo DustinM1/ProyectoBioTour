@@ -1,14 +1,3 @@
-"""Panel · lugares, sanciones, solicitudes para volver a publicarse y políticas de cancelación (20 dic).
-
-Antes esto solo se podía hacer en el administrador de Django. Reglas que se cumplen aquí:
-- Regla 34: la administradora no ve reservas ni cuentas bancarias, y no edita las fichas de las pymes.
-  Sí marca "verificado en persona" (lo ve en la visita) y aplica sanciones.
-- Sanciones (base v11): penalización → bajado_por_penalizacion; baja calificación → suspendido_por_calificacion;
-  falta de pago → suspendido_por_falta_de_pago. Se avisa a la pyme.
-- Reincorporación: la pyme la pide al menos 30 días después (salvo revisión por error). Se responde en
-  10 días hábiles. Si se aprueba, el lugar vuelve a publicarse con 90 días de seguimiento.
-- Regla 25: una política ya usada en reservas no se edita; se crea otra y la anterior se desactiva.
-"""
 import datetime
 
 from django.contrib import messages
@@ -47,16 +36,9 @@ def sancion_vigente(lugar):
 
 
 def sumar_dias_habiles(fecha, dias):
-    while dias:
-        fecha += datetime.timedelta(days=1)
-        if fecha.weekday() < 5:
-            dias -= 1
-    return fecha
+    from reservas.plazos import sumar_dias_habiles as con_feriados
+    return con_feriados(fecha, dias)
 
-
-# ---------------------------------------------------------------------------
-# Lugares
-# ---------------------------------------------------------------------------
 
 @solo_administradora
 def lista_lugares(request):
@@ -158,6 +140,9 @@ def responder_solicitud(request, id_solicitud):
                                   pk=id_solicitud, estado_solicitud='pendiente')
     lugar = solicitud.sancion.lugar
     accion, motivo = request.POST.get('accion'), request.POST.get('motivo', '').strip()
+    if accion not in ('aprobar', 'rechazar'):
+        messages.error(request, 'Elige si apruebas o rechazas la solicitud.')
+        return redirect('panel:detalle_lugar', lugar.pk)
     if not motivo:
         messages.error(request, 'Escribe la respuesta para la pyme.')
         return redirect('panel:detalle_lugar', lugar.pk)
@@ -165,10 +150,16 @@ def responder_solicitud(request, id_solicitud):
     solicitud.administradora = request.user
     solicitud.fecha_hora_respuesta_solicitud = timezone.now()
     if accion == 'aprobar':
-        solicitud.estado_solicitud = opciones.EstadoSolicitudReincorporacion.APROBADA
-        solicitud.fecha_fin_seguimiento = timezone.localdate() + datetime.timedelta(days=DIAS_SEGUIMIENTO)
-        solicitud.save()
-        _levantar(request.user, lugar, solicitud.sancion, f'Solicitud aprobada: {motivo}')
+        with transaction.atomic():
+            solicitud.estado_solicitud = opciones.EstadoSolicitudReincorporacion.APROBADA
+            solicitud.fecha_fin_seguimiento = timezone.localdate() + datetime.timedelta(days=DIAS_SEGUIMIENTO)
+            solicitud.save()
+            _levantar(request.user, lugar, solicitud.sancion, f'Solicitud aprobada: {motivo}')
+            if solicitud.sancion.tipo_sancion == opciones.TipoSancionLugar.BAJA_CALIFICACION:
+                emprendedor = lugar.emprendedor
+                if not emprendedor.renovacion_suscripcion_activa:
+                    emprendedor.renovacion_suscripcion_activa = True
+                    emprendedor.save(update_fields=['renovacion_suscripcion_activa'])
         messages.success(request, f'Aprobada. El lugar vuelve a publicarse, con seguimiento hasta el {solicitud.fecha_fin_seguimiento:%d-%m-%Y}.')
     else:
         solicitud.estado_solicitud = opciones.EstadoSolicitudReincorporacion.RECHAZADA
@@ -179,10 +170,6 @@ def responder_solicitud(request, id_solicitud):
         messages.success(request, 'La solicitud quedó rechazada. Le avisamos a la pyme.')
     return redirect('panel:detalle_lugar', lugar.pk)
 
-
-# ---------------------------------------------------------------------------
-# Políticas de cancelación
-# ---------------------------------------------------------------------------
 
 @solo_administradora
 def lista_politicas(request):
@@ -202,11 +189,9 @@ def editar_politica(request, id_politica=None):
     form = FormularioPolitica(request.POST or None, instance=politica)
     inicial = [{'dias': t.horas_minimas_anticipacion // 24, 'porcentaje': t.porcentaje_devolucion} for t in politica.tramos.all()] if politica else [
         {'dias': 5, 'porcentaje': 100}, {'dias': 1, 'porcentaje': 50}, {'dias': 0, 'porcentaje': 0}]
-    # Con POST no se pasa 'initial': si no, un tramo igual al de ejemplo (ej.: 0 días, 0 %) se tomaría como vacío.
     tramos = TramosFormset(request.POST, prefix='tramo') if request.method == 'POST' else TramosFormset(initial=inicial, prefix='tramo')
     if request.method == 'POST':
         if usada:
-            # Regla 25: los tramos de una política usada no cambian. Solo se puede activar o desactivar.
             politica.politica_activa = request.POST.get('politica_activa') == 'on'
             politica.save(update_fields=['politica_activa'])
             messages.success(request, 'Guardado. Los tramos no cambian porque esta política ya se usó en reservas.')
@@ -235,7 +220,6 @@ def editar_politica(request, id_politica=None):
 
 
 def levantar_sanciones_vencidas():
-    """Sanciones con fecha de fin que ya pasó: el lugar vuelve a publicarse (regla general 5)."""
     ahora = timezone.now()
     total = 0
     for sancion in SancionDeLugar.objects.filter(fecha_hora_fin_sancion__lte=ahora).select_related('lugar'):

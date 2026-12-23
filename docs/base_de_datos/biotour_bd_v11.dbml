@@ -148,12 +148,14 @@ Project BioTour {
 //    Si no se ve, no recibe reservas nuevas. Las reservas ya confirmadas siguen siendo obligación de la pyme.
 // 5. Una tarea automática revisa lo programado: banners, anuncios, campañas, cupones, versiones de términos,
 //    sanciones y suspensiones empiezan y terminan solos según sus fechas y horas de inicio y fin.
-// 6. Calificación mínima (términos para prestadores, punto 16). El promedio es por emprendedor (el "Prestador" de los
-//    términos), con todas las evaluaciones publicadas de sus lugares y sin redondear. Si es menor que 3,0 con al menos
-//    cinco evaluaciones, el sistema suspende de inmediato todos sus lugares: estado_lugar = suspendido_por_calificacion,
-//    una fila en sanciones_de_lugar de tipo baja_calificacion por lugar, y aviso a la pyme y a la administradora.
-//    Después de una reincorporación aprobada solo cuentan las evaluaciones nuevas; durante los 90 días de seguimiento
-//    (fecha_fin_seguimiento), cinco nuevas bajo 3,0 la suspenden otra vez (punto 17.1).
+// 6. Calificación mínima (términos para prestadores, punto 16). El promedio es POR EMPRENDEDOR (el "Prestador" de los
+//    términos): todas las evaluaciones publicadas de sus lugares, truncado a un decimal (regla 31). Si es menor que 3,0
+//    con al menos cinco evaluaciones, el sistema suspende de inmediato todos sus lugares: estado_lugar =
+//    suspendido_por_calificacion, una fila en sanciones_de_lugar de tipo baja_calificacion por lugar,
+//    renovacion_suscripcion_activa = false, y aviso a la pyme y a la administradora. Desde 3,0 hasta antes de 3,5
+//    (configurable) no se suspende: se avisa a la administradora y ella decide. Se revisa al publicar una evaluación.
+//    Después de una reincorporación aprobada solo cuentan las evaluaciones nuevas (punto 17.1); al terminar los 90 días
+//    de seguimiento (fecha_fin_seguimiento) se avisa a la administradora para que evalúe la continuidad.
 // 7. Suscripción (como en el prototipo del profesor). Al aprobar la postulación parte la prueba gratis
 //    (configuracion_planes.dias_prueba_gratis), con el Plan 1. Después, cada mes se paga una cuota con Mercado Pago.
 //    El ciclo mantiene su día ancla (emprendedores.dia_facturacion). Si vence sin pago, hay dias_gracia_pago días corridos
@@ -191,7 +193,11 @@ Project BioTour {
 // 18. Si una pyme deja de estar formalizada, la administradora desactiva sus reservas. Las ya confirmadas se cumplen.
 // 19. Medio de pago de una reserva. El viajero elige Mercado Pago o transferencia.
 //     - Mercado Pago (tarjeta) solo si emprendedores.pago_tarjeta_autorizado. Suma un cargo de configuracion_reservas.cargo_tarjeta_porcentaje.
-//       En el prototipo del profesor este pago es una simulación: Mercado Pago real solo cobra las cuotas de los planes.
+//       Equipo B (21-12-2026): ya funciona en los dos modos de MP_MODE. demo = página de BioTour que simula el pago;
+//       test = orden de prueba en Mercado Pago (Checkout Pro, tarjetas de prueba). Ninguno mueve dinero real.
+//       Cada intento es una fila en ordenes_pago_reserva. Pagada con Mercado Pago, la reserva queda aceptada de inmediato
+//       (el pago ya está verificado y las fechas ya estaban apartadas) y se manda el voucher. Si se cancela con devolución,
+//       la devolución se registra sola como reembolso de Mercado Pago (simulado; el reembolso real por la API es de la fase 2).
 //     - Transferencia solo si la pyme tiene su cuenta_bancaria validada. El viajero sube un comprobante (comprobantes_transferencia)
 //       y lo revisa la pyme, no la administradora.
 //     El viajero tiene configuracion_reservas.plazo_pago_minutos para pagar. Si no, la reserva queda expirada y libera las fechas.
@@ -950,6 +956,20 @@ Table configuracion_reservas {
   Note: 'Reglas generales de las reservas (turismo.Politica del prototipo). No confundir con politicas_cancelacion.'
 }
 
+Table datos_biotour {
+  id_datos_biotour int [pk, note: 'Siempre 1. Hay una sola fila']
+  telefono_biotour varchar(30)
+  whatsapp_biotour varchar(20) [note: 'Solo números, con el 56 adelante']
+  correo_biotour varchar(254)
+  sitio_web_biotour varchar(200)
+  instagram_biotour varchar(200)
+  facebook_biotour varchar(200)
+  tiktok_biotour varchar(200)
+  youtube_biotour varchar(200)
+  fecha_hora_actualizacion_datos datetime [not null]
+  Note: 'AGREGADA el 21 de diciembre, después de la v11. Contacto y redes de BioTour que se ven en el pie. Lo vacío no se muestra.'
+}
+
 Table cuentas_bancarias {
   id_cuenta_bancaria int [pk, increment]
   id_emprendedor int [not null, unique, ref: - emprendedores.id_emprendedor, note: 'Una cuenta por pyme']
@@ -1191,6 +1211,22 @@ Table cuotas_suscripcion {
     (id_emprendedor, fecha_hora_pago_cuota)
   }
   Note: 'Lo que la pyme debe pagar por su plan (portal.Cuota del prototipo). No se mezcla con las reservas.'
+}
+
+// Agregada por el equipo B el 21-12-2026 (regla 19). Igual que ordenes_pago_mercado_pago, pero de una reserva.
+Table ordenes_pago_reserva {
+  id_orden_pago_reserva int [pk, increment]
+  id_reserva int [not null, ref: > reservas.id_reserva]
+  clave_idempotencia varchar(36) [not null, unique, note: 'Un reintento usa la misma orden (regla 37)']
+  modo_pago_mercado_pago modo_pago_mercado_pago [not null]
+  id_orden_mercado_pago varchar(100) [unique, note: 'Id de la orden de prueba en Mercado Pago (empieza con ORDTST). Vacío en demo']
+  url_checkout varchar(1000)
+  estado_orden_mercado_pago varchar(40) [not null, default: 'local']
+  monto_orden_pesos int [not null, note: 'Mayor que 0. Si cambia el total de la reserva, se crea otra orden']
+  datos_solicitud_orden json [not null]
+  fecha_hora_creacion_orden datetime [not null]
+  fecha_hora_actualizacion_orden datetime [not null]
+  Note: 'Cada intento de pagar una reserva con Mercado Pago. Se acredita solo si la orden consultada coincide en id, referencia (reservas.codigo_reserva), CLP, processed/accredited y monto (regla 37).'
 }
 
 Table ordenes_pago_mercado_pago {
@@ -1489,8 +1525,9 @@ Table historial_de_acciones {
 
 // ---------------------------------------------------------------------
 // POR DEFINIR (no cambian tablas)
-// - Pago de reservas con tarjeta. En el prototipo es una simulación. Si pasa a ser real, falta definir cómo llega la plata
-//   a la pyme (integraciones_mercado_pago) y cómo se confirma el pago.
+// - Pago de reservas con tarjeta en producción: ya funciona en demo y en el ambiente de prueba (regla 19). Para cobrar de
+//   verdad falta que la plata llegue a la cuenta de Mercado Pago de cada pyme (integraciones_mercado_pago, con OAuth)
+//   y hacer el reembolso real por la API al cancelar.
 // - Quién valida la cuenta bancaria de una pyme (el prototipo lo deja sin definir y pide no aprobarla automáticamente).
 // - Si BioTour Emprende lo programa nuestro equipo o el equipo aliado.
 // - Actividades que terminan después de medianoche (ej. observación de estrellas). Hoy la regla 10 supone que empiezan y terminan el mismo día.
@@ -1555,6 +1592,7 @@ TableGroup planes_y_pagos {
   configuracion_planes
   cuotas_suscripcion
   ordenes_pago_mercado_pago
+  ordenes_pago_reserva
   cambios_de_plan
   videos_producidos_por_biotour
 }

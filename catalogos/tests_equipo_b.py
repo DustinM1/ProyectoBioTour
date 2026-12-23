@@ -4,7 +4,6 @@ from .models import Comuna, CriterioEvaluacion, PlanSuscripcion, PoliticaCancela
 
 
 class DatosInicialesTests(TestCase):
-    """La migración 0002 deja las listas de Catalina cargadas en cualquier base nueva."""
 
     def test_comunas_de_la_provincia(self):
         self.assertEqual(Comuna.objects.count(), 14)
@@ -17,10 +16,10 @@ class DatosInicialesTests(TestCase):
 
     def test_tramos_de_las_politicas(self):
         moderada = PoliticaCancelacion.objects.get(nombre_politica='Moderada')
-        self.assertEqual(moderada.porcentaje_para(200), 100)   # más de 5 días
-        self.assertEqual(moderada.porcentaje_para(120), 100)   # justo 5 días
-        self.assertEqual(moderada.porcentaje_para(48), 50)     # 2 días
-        self.assertEqual(moderada.porcentaje_para(10), 0)      # menos de 24 horas
+        self.assertEqual(moderada.porcentaje_para(200), 100)
+        self.assertEqual(moderada.porcentaje_para(120), 100)
+        self.assertEqual(moderada.porcentaje_para(48), 50)
+        self.assertEqual(moderada.porcentaje_para(10), 0)
         estricta = PoliticaCancelacion.objects.get(nombre_politica='Estricta')
         self.assertEqual(estricta.porcentaje_para(24 * 10), 50)
         self.assertEqual(estricta.porcentaje_para(24 * 6), 0)

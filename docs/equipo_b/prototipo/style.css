@@ -1,6 +1,3 @@
-/* ==========================================
-   VARIABLES Y RESET GENERAL
-   ========================================== */
 :root {
     --bg-main: #f4f2ec;
     --bg-card: #ffffff;
@@ -39,9 +36,6 @@ ul {
     list-style: none;
 }
 
-/* ==========================================
-   SECCIÓN HERO (ESPACIO VACÍO PARA IMAGEN)
-   ========================================== */
 .hero-section {
     position: relative;
     width: 100%;
@@ -161,7 +155,6 @@ ul {
     font-size: 1rem;
 }
 
-/* TEXTOS CENTRALES DEL HERO */
 .hero-body {
     display: flex;
     justify-content: space-between;

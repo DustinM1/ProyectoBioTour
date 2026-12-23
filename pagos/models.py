@@ -1,8 +1,3 @@
-"""Planes y pagos (base de datos v11, grupo planes_y_pagos).
-
-Adaptado del prototipo del profesor (portal.Configuracion, Cuota, Orden y CambioPlan),
-con nuestras reglas de nombres.
-"""
 import uuid
 
 from django.conf import settings
@@ -14,12 +9,10 @@ from .opciones import EstadoCambioPlan, ModoPagoMercadoPago, TipoCambioPlan, Tip
 
 
 def nuevo_uuid():
-    """Texto de 36 caracteres, como 3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90."""
     return str(uuid.uuid4())
 
 
 class ConfiguracionPlanes(models.Model):
-    """Reglas comerciales de los planes. Hay una sola fila (id 1)."""
 
     id_configuracion_planes = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     dias_prueba_gratis = models.PositiveSmallIntegerField(
@@ -50,19 +43,16 @@ class ConfiguracionPlanes(models.Model):
 
     @classmethod
     def obtener(cls):
-        """Devuelve la única fila. Si no existe, la crea con los valores iniciales."""
         configuracion, _ = cls.objects.get_or_create(pk=1)
         return configuracion
 
 
 class CuotaSuscripcion(models.Model):
-    """Lo que la pyme debe pagar por su plan. No se mezcla con las reservas."""
 
     id_cuota = models.AutoField(primary_key=True)
     emprendedor = models.ForeignKey(
         "cuentas.Emprendedor", on_delete=models.PROTECT, db_column="id_emprendedor", related_name="cuotas"
     )
-    # Se envía a Mercado Pago como external_reference. Nunca cambia (regla 37)
     referencia_cuota = models.CharField(max_length=36, unique=True, default=nuevo_uuid, editable=False)
     plan_suscripcion = models.ForeignKey(
         "catalogos.PlanSuscripcion", on_delete=models.PROTECT, db_column="id_plan_suscripcion",
@@ -103,7 +93,6 @@ class CuotaSuscripcion(models.Model):
 
     @property
     def estado_cuota(self):
-        """Se calcula, no se guarda (regla 36)."""
         if self.en_revision:
             return "En revisión"
         if self.cuota_anulada:
@@ -116,7 +105,6 @@ class CuotaSuscripcion(models.Model):
 
     @property
     def puede_anular(self):
-        """Solo si nunca se abrió un pago que siga vivo en Mercado Pago."""
         return (
             not self.es_renovacion
             and not self.fecha_hora_pago_cuota
@@ -135,7 +123,6 @@ class CuotaSuscripcion(models.Model):
 
 
 class OrdenPagoMercadoPago(models.Model):
-    """Cada intento de pagar una cuota en Mercado Pago (Orders API)."""
 
     id_orden_pago = models.AutoField(primary_key=True)
     cuota = models.ForeignKey(
@@ -161,7 +148,6 @@ class OrdenPagoMercadoPago(models.Model):
 
 
 class CambioPlan(models.Model):
-    """Historial de cambios de plan (regla 38)."""
 
     id_cambio_plan = models.AutoField(primary_key=True)
     emprendedor = models.ForeignKey(
@@ -197,7 +183,6 @@ class CambioPlan(models.Model):
 
 
 class VideoProducido(models.Model):
-    """Videos que BioTour produce para Impulso BioTour y BioTour a tu Medida (regla 41)."""
 
     id_video_producido = models.AutoField(primary_key=True)
     emprendedor = models.ForeignKey(
@@ -226,7 +211,6 @@ class VideoProducido(models.Model):
         return f"{self.emprendedor} · {self.fecha_mes_video:%m-%Y}"
 
     def save(self, *args, **kwargs):
-        # El mes se guarda siempre como su primer día
         if self.fecha_mes_video:
             self.fecha_mes_video = self.fecha_mes_video.replace(day=1)
         super().save(*args, **kwargs)

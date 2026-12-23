@@ -1,4 +1,3 @@
-"""Datos que todas las plantillas reciben sin pedirlos en cada vista."""
 from .terminos import version_por_aceptar
 
 

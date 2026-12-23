@@ -1,7 +1,4 @@
-{% load biotour %}{% comment %}
-Tarjeta de lugar del diseño del equipo (variante "e" de destacados). Foto real si la pyme subió fotos;
-si no, el dibujo de paisaje del diseño. Precio "desde" calculado con sus unidades o actividades.
-{% endcomment %}<a class="c-dk" href="{% url 'portal:ficha_lugar' lugar.id_lugar %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}" data-ty="{{ lugar.tipo_tarjeta|default:'aloj' }}">
+{% load biotour %}<a class="c-dk" href="{% url 'portal:ficha_lugar' lugar.id_lugar %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}" data-ty="{{ lugar.tipo_tarjeta|default:'aloj' }}">
   {% with foto=lugar.fotos.all|first %}<div class="ph{% if foto %} con-foto{% endif %}">{% if foto %}<i class="foto" aria-hidden="true" style="background-image:url('{{ foto.archivo_foto.url }}')"></i>{% endif %}<span>{{ lugar.nombre_lugar }}</span></div>{% endwith %}
   {% if not lugar.reservas_habilitadas %}<span class="badge o">Solo publicidad · Contacto directo</span>{% elif lugar.campana %}<span class="badge o">{{ lugar.campana.etiqueta }} · {{ lugar.campana.nombre_campana }}</span>{% endif %}
   <div class="bd"><b>{{ lugar.nombre_lugar }}</b>

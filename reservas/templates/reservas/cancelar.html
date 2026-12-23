@@ -9,7 +9,7 @@
     <p style="margin:0">{{ reserva.modalidad }} en {{ reserva.lugar }}.</p>
     {% if pagada %}
     <div class="msg {% if porcentaje == 100 %}ok{% elif porcentaje == 0 %}bad{% else %}warn{% endif %}" role="status"><span data-i="info"></span>
-      <span>Si cancelas ahora, el lugar te devuelve el <strong>{{ porcentaje }} %</strong>: <strong>{{ monto|pesos }}</strong> de {{ reserva.precio_total_pesos|pesos }}. Lo dice la política {{ reserva.politica_cancelacion_al_reservar }}, la que regía al reservar.</span></div>
+      <span>Si cancelas ahora, {% if reserva.es_mercado_pago %}se devuelve a tu tarjeta (Mercado Pago){% else %}el lugar te devuelve{% endif %} el <strong>{{ porcentaje }} %</strong>: <strong>{{ monto|pesos }}</strong> de {{ reserva.precio_total_pesos|pesos }}. Lo dice la política {{ reserva.politica_cancelacion_al_reservar }}, la que regía al reservar.</span></div>
     {% else %}
     <div class="msg ok" role="status"><span data-i="info"></span><span>Todavía no pagas esta reserva, así que no hay nada que devolver.</span></div>
     {% endif %}

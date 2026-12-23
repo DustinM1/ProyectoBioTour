@@ -1,7 +1,3 @@
-"""Suspender y reactivar cuentas (términos para prestadores, punto 19; viajeros, punto 26).
-
-Toda medida lleva motivo, queda en el historial y se le avisa a la persona.
-"""
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
@@ -25,8 +21,11 @@ def suspensiones_vigentes(usuario):
 
 
 def _avisar(usuario, asunto, mensaje):
-    # PROVISORIO: el medio de aviso está por definir. Por ahora, correo en modo consola
-    send_mail(asunto, mensaje, None, [usuario.correo_usuario])
+    try:
+        send_mail(asunto, mensaje, None, [usuario.correo_usuario])
+    except Exception:
+        import logging
+        logging.getLogger(__name__).warning('No se pudo enviar el correo "%s" a %s', asunto, usuario.correo_usuario, exc_info=True)
 
 
 @transaction.atomic
@@ -81,7 +80,6 @@ def reactivar_cuenta(usuario, administradora, motivo):
         raise ValidationError("La cuenta no está suspendida.")
     if not motivo.strip():
         raise ValidationError("Escribe el motivo de la reactivación.")
-    # Las suspensiones vigentes terminan ahora (no se borran, por el historial)
     suspensiones_vigentes(usuario).update(fecha_hora_fin_suspension=timezone.now())
     usuario.estado_cuenta = EstadoCuenta.ACTIVA
     usuario.save(update_fields=["estado_cuenta"])
@@ -90,11 +88,6 @@ def reactivar_cuenta(usuario, administradora, motivo):
 
 
 def reactivar_suspensiones_terminadas():
-    """Regla general 5: las suspensiones terminan solas al llegar su fecha de fin.
-
-    Reactiva las cuentas suspendidas que ya no tienen ninguna suspensión vigente.
-    Devuelve cuántas cuentas reactivó.
-    """
     from .models import Usuario
 
     reactivadas = 0

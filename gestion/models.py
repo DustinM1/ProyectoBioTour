@@ -1,26 +1,10 @@
-"""
-GESTIÓN DE BIOTOUR. Modelos hechos por el equipo B, que el equipo A todavía no tenía.
-
-Tablas: sanciones_de_lugar, solicitudes_reincorporacion, archivos_solicitud_reincorporacion,
-lugares_en_campana, cupones, avisos.
-
-UNIÓN DE LOS PROYECTOS (docs/UNION.md): las demás tablas que estaban aquí ya existían
-en el proyecto del equipo A y quedaron en sus apps:
-- suspensiones_de_cuenta -> cuentas
-- banners_portada, anuncios_carrusel, campanas_descuento, versiones_terminos, aceptaciones_terminos -> contenido
-- historial_de_acciones -> panel (con el mismo atajo HistorialDeAccion.registrar)
-- pagos_suscripcion salió en la base v11: la reemplazan cuotas_suscripcion y ordenes_pago_mercado_pago (app pagos).
-"""
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
 from catalogos import opciones
+from config.archivos_privados import almacen_privado
 
-
-# ---------------------------------------------------------------------------
-# Calidad: sanciones, reincorporación y suspensiones
-# ---------------------------------------------------------------------------
 
 class SancionDeLugar(models.Model):
     id_sancion = models.AutoField(primary_key=True)
@@ -41,6 +25,9 @@ class SancionDeLugar(models.Model):
                 condition=Q(fecha_hora_fin_sancion__isnull=True) | Q(fecha_hora_fin_sancion__gte=F('fecha_hora_inicio_sancion')),
                 name='sancion_fechas_validas',
             ),
+        ]
+        indexes = [
+            models.Index(fields=['lugar', 'fecha_hora_inicio_sancion', 'fecha_hora_fin_sancion'], name='sanciones_lugar_fechas_idx'),
         ]
 
     def __str__(self):
@@ -66,6 +53,9 @@ class SolicitudReincorporacion(models.Model):
         db_table = 'solicitudes_reincorporacion'
         verbose_name = 'solicitud de reincorporación'
         verbose_name_plural = 'solicitudes de reincorporación'
+        indexes = [
+            models.Index(fields=['estado_solicitud', 'fecha_fin_seguimiento'], name='solicitudes_estado_seguim_idx'),
+        ]
 
 
 class ArchivoSolicitudReincorporacion(models.Model):
@@ -73,7 +63,7 @@ class ArchivoSolicitudReincorporacion(models.Model):
     solicitud_reincorporacion = models.ForeignKey(
         SolicitudReincorporacion, on_delete=models.CASCADE, db_column='id_solicitud_reincorporacion', related_name='archivos',
     )
-    archivo_adjunto = models.FileField(upload_to='reincorporaciones/%Y/%m/', max_length=255)
+    archivo_adjunto = models.FileField(upload_to='reincorporaciones/%Y/%m/', storage=almacen_privado, max_length=255)
 
     class Meta:
         db_table = 'archivos_solicitud_reincorporacion'
@@ -81,16 +71,10 @@ class ArchivoSolicitudReincorporacion(models.Model):
         verbose_name_plural = 'archivos de solicitud'
 
 
-# ---------------------------------------------------------------------------
-# Contenido del portal
-# ---------------------------------------------------------------------------
-
 class LugarEnCampana(models.Model):
     id_lugar_en_campana = models.AutoField(primary_key=True)
     campana_descuento = models.ForeignKey('contenido.CampanaDescuento', on_delete=models.CASCADE, db_column='id_campana_descuento', related_name='lugares_en_campana')
     lugar = models.ForeignKey('fichas.LugarTuristico', on_delete=models.CASCADE, db_column='id_lugar', related_name='campanas')
-    # Equipo B: el descuento lo asume la pyme, así que el lugar entra solo cuando ella acepta.
-    # Si la administradora lo marca en el panel queda "invitada"; si la pyme se suma sola, queda "aceptada".
     estado_participacion = models.CharField(
         max_length=20, choices=opciones.ParticipacionCampana.choices, default=opciones.ParticipacionCampana.ACEPTADA)
     fecha_hora_respuesta_pyme = models.DateTimeField(blank=True, null=True)
@@ -118,8 +102,6 @@ class Cupon(models.Model):
         'fichas.UnidadReservable', on_delete=models.PROTECT, db_column='id_unidad_reservable', related_name='cupones', blank=True, null=True,
     )
     nota_acuerdo_pyme = models.TextField(blank=True, null=True)
-    # Equipo B: el cupón funciona solo cuando la pyme lo acepta en su panel (el descuento sale de lo que ella recibe).
-    # Si la administradora cambia el descuento, las fechas o a quién sirve, se vuelve a pedir la aceptación.
     fecha_hora_aceptacion_pyme = models.DateTimeField(blank=True, null=True)
     fecha_hora_inicio_cupon = models.DateTimeField()
     fecha_hora_fin_cupon = models.DateTimeField(blank=True, null=True)
@@ -133,6 +115,18 @@ class Cupon(models.Model):
         verbose_name_plural = 'cupones'
         constraints = [
             models.CheckConstraint(condition=Q(valor_descuento__gt=0), name='cupon_valor_mayor_que_cero'),
+            models.CheckConstraint(
+                condition=~Q(tipo_descuento=opciones.TipoDescuento.PORCENTAJE) | Q(valor_descuento__lte=100),
+                name='cupon_porcentaje_hasta_100', violation_error_message='Un porcentaje no puede ser mayor que 100.',
+            ),
+            models.CheckConstraint(
+                condition=Q(usos_maximos_cupon__isnull=True) | Q(usos_maximos_cupon__gte=1),
+                name='cupon_usos_al_menos_1', violation_error_message='Los usos máximos tienen que ser 1 o más (vacío = sin límite).',
+            ),
+            models.CheckConstraint(
+                condition=Q(fecha_hora_fin_cupon__isnull=True) | Q(fecha_hora_fin_cupon__gte=F('fecha_hora_inicio_cupon')),
+                name='cupon_fechas_validas', violation_error_message='El cupón no puede terminar antes de empezar.',
+            ),
         ]
 
     def __str__(self):
@@ -140,7 +134,6 @@ class Cupon(models.Model):
 
     @property
     def emprendedor_del_cupon(self):
-        """La pyme que asume el descuento (la que tiene que aceptarlo)."""
         if self.alcance_cupon == opciones.AlcanceCupon.UNA_SOLA_UNIDAD and self.unidad_reservable_id:
             return self.unidad_reservable.lugar.emprendedor
         return self.emprendedor
@@ -155,10 +148,6 @@ class Cupon(models.Model):
             return f'−{self.valor_descuento} %'
         return f'−${self.valor_descuento:,}'.replace(',', '.')
 
-
-# ---------------------------------------------------------------------------
-# Avisos e historial (compartidos por los dos equipos)
-# ---------------------------------------------------------------------------
 
 class Aviso(models.Model):
     id_aviso = models.AutoField(primary_key=True)
@@ -178,5 +167,3 @@ class Aviso(models.Model):
         indexes = [
             models.Index(fields=['usuario_destinatario', 'aviso_leido'], name='avisos_destinatario_leido_idx'),
         ]
-
-

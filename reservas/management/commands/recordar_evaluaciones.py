@@ -1,12 +1,3 @@
-"""
-python manage.py recordar_evaluaciones  [--dias 3] [--simular]
-
-Recordatorio por correo para evaluar la visita (aporte de Seba, equipo B).
-Busca las reservas aceptadas cuyo servicio ya terminó, que todavía se pueden evaluar y cuyo plazo vence
-en los próximos días. A cada viajero le manda un correo con el enlace para evaluar y le deja un aviso.
-No repite: si la reserva ya tiene un aviso "recordatorio_evaluacion", se salta.
-Pensado para correr una vez al día (Programador de tareas de Windows o cron).
-"""
 import datetime
 import logging
 
@@ -65,7 +56,7 @@ class Command(BaseCommand):
             try:
                 send_mail(f'Te quedan pocos días para evaluar tu visita a {reserva.lugar}', cuerpo,
                           settings.DEFAULT_FROM_EMAIL, [usuario.correo_usuario])
-            except Exception:  # un correo que falla no detiene a los demás; se reintenta mañana
+            except Exception:
                 registro.warning('No se pudo enviar el recordatorio de %s', reserva.codigo_reserva, exc_info=True)
                 fallidos += 1
                 continue

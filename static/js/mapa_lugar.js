@@ -1,6 +1,3 @@
-/* Mapa del lugar (paso 1 de la ficha) · equipo B.
-   Tocar el mapa, arrastrar la marca, buscar un sector o usar la ubicación del celular llena los campos
-   de latitud y longitud. Mapas de OpenStreetMap con Leaflet (gratis). Sin Leaflet, quedan los campos a mano. */
 (function () {
     'use strict';
     document.addEventListener('DOMContentLoaded', function () {
@@ -20,11 +17,8 @@
         var textoBusqueda = document.getElementById('mapa-buscar');
         var marca = null;
 
-        // OpenStreetMap bloquea (error 403) los pedidos que no dicen desde qué sitio vienen, y Django por
-        // seguridad no lo envía a otros sitios. Para el mapa y la búsqueda se envía solo el dominio, sin la página.
         var REFERER = 'strict-origin-when-cross-origin';
 
-        // Al abrir, se ve la Provincia del Biobío completa.
         var mapa = L.map(caja.querySelector('[data-mapa]'), { scrollWheelZoom: false }).setView([-37.45, -72.1], 9);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
@@ -61,7 +55,6 @@
             botonQuitar.hidden = true;
         }
 
-        // Busca en OpenStreetMap, solo dentro de la Provincia del Biobío.
         function buscarEnElMapa(texto, alTerminar) {
             var direccion = 'https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cl&accept-language=es'
                 + '&limit=5&bounded=1&viewbox=-73.3,-36.5,-70.8,-38.6&q=' + encodeURIComponent(texto);
@@ -107,7 +100,6 @@
             buscarEnElMapa(texto, mostrarResultados);
         }
 
-        // Si todavía no hay marca, el mapa se acerca a la comuna elegida.
         function acercarALaComuna() {
             if (marca || !campoComuna || !campoComuna.value) { return; }
             var nombre = campoComuna.options[campoComuna.selectedIndex].text;
@@ -120,11 +112,10 @@
         botonQuitar.addEventListener('click', quitarMarca);
         caja.querySelector('[data-mapa-buscar]').addEventListener('click', buscar);
         textoBusqueda.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') { e.preventDefault(); buscar(); }  // Enter busca, no envía el formulario
+            if (e.key === 'Enter') { e.preventDefault(); buscar(); }
         });
         if (campoComuna) { campoComuna.addEventListener('change', acercarALaComuna); }
 
-        // Si escribe las coordenadas a mano, la marca se mueve.
         [campoLatitud, campoLongitud].forEach(function (campo) {
             campo.addEventListener('change', function () {
                 var latitud = parseFloat(campoLatitud.value.replace(',', '.'));
@@ -133,7 +124,6 @@
             });
         });
 
-        // Usar la ubicación del celular (sirve cuando la persona está en su lugar).
         var botonUbicacion = caja.querySelector('[data-mapa-mi-ubicacion]');
         if (!navigator.geolocation) {
             botonUbicacion.hidden = true;
@@ -152,7 +142,6 @@
             });
         }
 
-        // Al abrir: si el lugar ya tenía coordenadas, se muestra la marca; si no, se acerca a la comuna.
         var latitudGuardada = parseFloat((campoLatitud.value || '').replace(',', '.'));
         var longitudGuardada = parseFloat((campoLongitud.value || '').replace(',', '.'));
         if (!isNaN(latitudGuardada) && !isNaN(longitudGuardada)) {

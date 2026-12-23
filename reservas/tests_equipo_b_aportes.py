@@ -1,10 +1,3 @@
-"""
-Pruebas de las funciones del equipo B que se integraron en la base del equipo A (21 de diciembre):
-- Bloqueo después de 5 intentos fallidos de ingreso (Javier).
-- Avisos importantes también por correo (Javier) y voucher por correo al aceptar (Luis Torres).
-- Cierre de actividades por horas, calendario semanal y recordatorio para evaluar (Seba).
-- Mapa para marcar el lugar en el paso 1 de la ficha.
-"""
 import datetime
 from io import StringIO
 
@@ -83,7 +76,7 @@ class BloqueoDeIngresoTests(BaseAportes):
         for _ in range(5):
             self.client.post(self.url, {'username': 'camila@correo.cl', 'password': 'otra-clave'})
         r = self.client.post(self.url, {'username': 'pilar@nativo.cl', 'password': CLAVE})
-        self.assertEqual(r.status_code, 302)  # otra persona sigue pudiendo entrar
+        self.assertEqual(r.status_code, 302)
         self.client.logout()
         cache.clear()
         for _ in range(4):
@@ -93,7 +86,7 @@ class BloqueoDeIngresoTests(BaseAportes):
         for _ in range(4):
             self.client.post(self.url, {'username': 'camila@correo.cl', 'password': 'otra-clave'})
         r = self.client.post(self.url, {'username': 'camila@correo.cl', 'password': CLAVE})
-        self.assertEqual(r.status_code, 302)  # el ingreso correcto anterior borró los intentos
+        self.assertEqual(r.status_code, 302)
 
     @override_settings(BIOTOUR_MAX_INTENTOS_INGRESO=2)
     def test_el_limite_se_puede_cambiar_en_los_ajustes(self):
@@ -151,7 +144,7 @@ class CorreosTests(BaseAportes):
         self.assertIn(reverse('reservas:evaluar', args=[reserva.codigo_reserva]), mail.outbox[0].body)
         self.assertTrue(Aviso.objects.filter(reserva=reserva, tipo_aviso='recordatorio_evaluacion').exists())
         call_command('recordar_evaluaciones', stdout=StringIO())
-        self.assertEqual(len(mail.outbox), 1)  # no se repite
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_recordatorio_simulado_no_manda_nada(self):
         reserva = self.reserva_pasada(1)
@@ -163,7 +156,6 @@ class CorreosTests(BaseAportes):
 
 
 class CorreoCaido:
-    """Servidor de correo que siempre falla (para probar que la acción no se detiene)."""
     def __init__(self, *args, **kwargs):
         pass
 
@@ -184,15 +176,15 @@ class CierrePorHorasTests(BaseAportes):
         self.assertContains(r, 'de 10:00 a 12:00')
         self.assertEqual(reglas.cupos_disponibles_actividad(self.trekking, self.dia, datetime.time(10, 0)), 0)
         self.assertEqual(reglas.cupos_disponibles_actividad(self.trekking, self.dia, datetime.time(11, 30)), 0)
-        self.assertEqual(reglas.cupos_disponibles_actividad(self.trekking, self.dia, datetime.time(9, 0)), 0)  # 9 a 11: se topa
-        self.assertGreater(reglas.cupos_disponibles_actividad(self.trekking, self.dia, datetime.time(8, 0)), 0)  # 8 a 10: justo antes
+        self.assertEqual(reglas.cupos_disponibles_actividad(self.trekking, self.dia, datetime.time(9, 0)), 0)
+        self.assertGreater(reglas.cupos_disponibles_actividad(self.trekking, self.dia, datetime.time(8, 0)), 0)
         self.assertGreater(reglas.cupos_disponibles_actividad(self.trekking, self.dia, datetime.time(14, 0)), 0)
 
     def test_no_se_cierra_dos_veces_lo_mismo(self):
         self.cerrar(hora_inicio_bloqueo='10:00', hora_fin_bloqueo='12:00')
         self.assertContains(self.cerrar(hora_inicio_bloqueo='11:00', hora_fin_bloqueo='13:00'), 'Eso ya estaba cerrado')
         self.assertEqual(FechaBloqueada.objects.filter(servicio_recreativo=self.trekking).count(), 1)
-        self.cerrar(hora_inicio_bloqueo='14:00', hora_fin_bloqueo='15:00')  # otro horario sí se puede
+        self.cerrar(hora_inicio_bloqueo='14:00', hora_fin_bloqueo='15:00')
         self.assertEqual(FechaBloqueada.objects.filter(servicio_recreativo=self.trekking).count(), 2)
 
     def test_cerrar_el_dia_completo_sigue_funcionando(self):
@@ -220,7 +212,6 @@ class CierrePorHorasTests(BaseAportes):
         FechaBloqueada.objects.create(unidad_reservable=self.robles, fecha_inicio_bloqueo=self.dia, fecha_fin_bloqueo=self.dia, motivo_bloqueo='x')
         for unidad in self.trekking.lugar.unidades.exclude(pk=self.robles.pk):
             FechaBloqueada.objects.create(unidad_reservable=unidad, fecha_inicio_bloqueo=self.dia, fecha_fin_bloqueo=self.dia, motivo_bloqueo='x')
-        # Con las cabañas cerradas, el lugar aparece solo gracias a la actividad, que está abierta fuera de 10:00 a 12:00
         self.assertTrue(_disponible(self.trekking.lugar, self.dia, self.dia + datetime.timedelta(days=1), 1))
         FechaBloqueada.objects.create(servicio_recreativo=self.trekking, fecha_inicio_bloqueo=self.dia, fecha_fin_bloqueo=self.dia, motivo_bloqueo='x')
         self.assertFalse(_disponible(self.trekking.lugar, self.dia, self.dia + datetime.timedelta(days=1), 1))
@@ -274,7 +265,6 @@ class CalendarioYMapaTests(BaseAportes):
 
 
 class TerminosReales(BaseAportes):
-    """Los PDF de términos se publican desde el panel de la administradora y el sistema los usa en todos lados."""
     def publicar(self, publico):
         admin = Usuario.objects.filter(rol_usuario='administradora').first()
         self.client.force_login(admin)

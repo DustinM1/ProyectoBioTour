@@ -22,20 +22,17 @@ urlpatterns = [
         "postulaciones/<int:id_emprendedor>/datos-comerciales/", views.datos_comerciales, name="datos_comerciales"
     ),
     path("documentos/<int:id_documento>/", views.ver_documento, name="ver_documento"),
-    # Planes
     path("suscripciones/", views_suscripciones.lista_suscripciones, name="lista_suscripciones"),
     path("suscripciones/configuracion/", views_suscripciones.configuracion_planes, name="configuracion_planes"),
-    path("reservas/configuracion/", views_reservas.configuracion_reservas, name="configuracion_reservas"),  # equipo B
+    path("reservas/configuracion/", views_reservas.configuracion_reservas, name="configuracion_reservas"),
     path("suscripciones/videos/", views_suscripciones.videos, name="videos"),
     path("historial/", views.historial, name="historial"),
-    # Contenido: seccion es "banners", "campanas" o "anuncios"
+    path("datos-biotour/", views_contenido.datos_biotour, name="datos_biotour"),
     path("contenido/<str:seccion>/", views_contenido.lista, name="contenido_lista"),
     path("contenido/<str:seccion>/agregar/", views_contenido.editar, name="contenido_crear"),
     path("contenido/<str:seccion>/<int:id_objeto>/", views_contenido.editar, name="contenido_editar"),
-    # Términos y condiciones
     path("terminos/", views_terminos.lista_terminos, name="lista_terminos"),
     path("terminos/nueva/", views_terminos.nueva_version_terminos, name="nueva_version_terminos"),
-    # Cuentas
     path("cuentas/", views_cuentas.lista_cuentas, name="lista_cuentas"),
     path("cuentas/<int:id_usuario>/", views_cuentas.detalle_cuenta, name="detalle_cuenta"),
     path("cuentas/<int:id_usuario>/suspender/", views_cuentas.suspender, name="suspender"),
@@ -43,7 +40,7 @@ urlpatterns = [
     path("evaluaciones/", views_evaluaciones.lista_evaluaciones, name="evaluaciones"),
     path("evaluaciones/<int:id_evaluacion>/revisar/", views_evaluaciones.revisar_evaluacion, name="revisar_evaluacion"),
     path("evaluaciones/<int:id_evaluacion>/respuesta/", views_evaluaciones.revisar_respuesta, name="revisar_respuesta"),
-    path("evaluaciones/<int:id_evaluacion>/reporte/", views_evaluaciones.revisar_reporte, name="revisar_reporte"),  # equipo B
+    path("evaluaciones/<int:id_evaluacion>/reporte/", views_evaluaciones.revisar_reporte, name="revisar_reporte"),
     path("lugares/", views_lugares.lista_lugares, name="lugares"),
     path("lugares/<int:id_lugar>/", views_lugares.detalle_lugar, name="detalle_lugar"),
     path("lugares/<int:id_lugar>/verificar/", views_lugares.verificar_lugar, name="verificar_lugar"),

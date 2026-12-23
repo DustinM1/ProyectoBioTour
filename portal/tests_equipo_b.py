@@ -29,6 +29,6 @@ class PortalTests(TestCase):
 
     def test_formatos_chilenos(self):
         self.assertEqual(pesos(119990), '$119.990')
-        self.assertEqual(nota(2.96), '2,9')          # se trunca: no se muestra 3,0 a un lugar bajo 3
+        self.assertEqual(nota(2.96), '2,9')
         self.assertEqual(rango_calificacion(4.5), 'Excelente')
         self.assertEqual(rango_calificacion(None), 'Nuevo en BioTour')

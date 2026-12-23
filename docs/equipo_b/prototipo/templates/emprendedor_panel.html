@@ -35,7 +35,6 @@
             line-height: 1.5;
         }
 
-        /* Barra superior de accesibilidad */
         .assist-bar {
             display: flex;
             align-items: center;
@@ -75,7 +74,6 @@
             color: #ffffff;
         }
 
-        /* Alertas grandes */
         .bt-alert-ok {
             background: #e9f5ea;
             border: 2px solid #7ab986;
@@ -115,7 +113,6 @@
             gap: 12px;
         }
 
-        /* Cabecera del Recinto */
         .hero-card {
             background: var(--bg-card, #ffffff);
             border: 2px solid #d7ded1;
@@ -220,7 +217,6 @@
             border-top: 1px solid #e5eadf;
         }
 
-        /* KPIs */
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -259,7 +255,6 @@
             font-weight: 600;
         }
 
-        /* Pestañas grandes */
         .panel-tabs {
             display: flex;
             gap: 10px;
@@ -290,7 +285,6 @@
         .tab-panel { display: none; }
         .tab-panel.active { display: block; }
 
-        /* Tarjetas de sección */
         .section-card {
             background: #ffffff;
             border: 2px solid #d7ded1;
@@ -312,7 +306,6 @@
             font-size: calc(0.95rem * var(--bt-font-scale));
         }
 
-        /* Tarjetas de unidades y actividades */
         .units-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -408,7 +401,6 @@
             border-top: 1px solid #dce2d6;
         }
 
-        /* Formularios amigables */
         .bt-field {
             display: flex;
             flex-direction: column;
@@ -441,7 +433,6 @@
         .bt-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         .bt-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
 
-        /* Botones claros y grandes */
         .btn-ui {
             border-radius: 12px;
             padding: 11px 18px;
@@ -475,7 +466,6 @@
             color: #784808;
         }
 
-        /* Acordeones */
         details.soft-box {
             margin-top: 14px;
             background: #ffffff;
@@ -499,7 +489,6 @@
             gap: 12px;
         }
 
-        /* Tarjetas de Servicios y Reservas */
         .list-cards {
             display: flex;
             flex-direction: column;
@@ -535,7 +524,6 @@
             color: #46534b;
         }
 
-        /* Estados de reserva */
         .status-tag {
             display: inline-block;
             padding: 5px 12px;
@@ -547,7 +535,6 @@
         .status-Confirmada { background: #e4f3e6; color: #165e2a; }
         .status-Cancelada { background: #fdecec; color: #9b1c1c; }
 
-        /* Políticas y Google */
         .policy-card {
             display: flex;
             align-items: flex-start;
@@ -641,7 +628,6 @@
 
     <main class="panel-container">
 
-        <!-- Barra de apoyo visual -->
         <div class="assist-bar">
             <div class="assist-text">
                 <i class="fa-solid fa-hand-holding-heart" style="color:#3e4f29;font-size:1.25rem;"></i>
@@ -666,7 +652,6 @@
             </div>
         {% endif %}
 
-        <!-- Aviso si está en Borrador o Pausado -->
         {% if emp.estado == 'Borrador' %}
             <div class="bt-alert-warn">
                 <div>
@@ -699,7 +684,6 @@
             </div>
         {% endif %}
 
-        <!-- Cabecera del Lugar Turístico -->
         <section class="hero-card">
             <div class="hero-top">
                 <div style="flex:1;min-width:260px;">
@@ -721,7 +705,6 @@
                     </div>
                 </div>
 
-                <!-- Reputación BioTour (formato Catalina) -->
                 <div class="reputation-box">
                     <strong class="rep-title"><i class="fa-solid fa-star" style="color:#d4a017;"></i> Tu calificación en BioTour</strong>
                     {% if emp.promedio_calificacion %}
@@ -766,7 +749,6 @@
             </div>
         </section>
 
-        <!-- Indicadores rápidos -->
         <section class="kpi-grid">
             <div class="kpi-card">
                 <div class="kpi-icon"><i class="fa-solid fa-house-chimney"></i></div>
@@ -798,7 +780,6 @@
             </div>
         </section>
 
-        <!-- Pestañas grandes y claras -->
         <div class="panel-tabs" role="tablist">
             <button type="button" class="tab-btn {% if tab_activa == 'unidades' %}active{% endif %}" data-tab="unidades">
                 <i class="fa-solid fa-layer-group"></i> 1. Alojamientos y Actividades
@@ -817,9 +798,6 @@
             </button>
         </div>
 
-        <!-- ===============================================================
-             TAB 1: ALOJAMIENTOS Y ACTIVIDADES RECREATIVAS
-             =============================================================== -->
         <section id="tab-unidades" class="section-card tab-panel {% if tab_activa == 'unidades' %}active{% endif %}">
             <div class="section-head">
                 <h2>Tus alojamientos y actividades recreativas</h2>
@@ -921,7 +899,6 @@
                 <div class="empty-state">Todavía no has agregado alojamientos ni actividades. Usa los botones de abajo para sumar el primero.</div>
             {% endif %}
 
-            <!-- Agregar nuevo alojamiento -->
             <details class="soft-box" style="margin-top:22px;">
                 <summary><i class="fa-solid fa-house-medical" style="color:#3e4f29;"></i> Agregar una nueva cabaña, domo o espacio</summary>
                 <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
@@ -966,7 +943,6 @@
                 </form>
             </details>
 
-            <!-- Agregar nueva actividad recreativa -->
             <details class="soft-box">
                 <summary><i class="fa-solid fa-person-hiking" style="color:#26332c;"></i> Agregar una nueva actividad recreativa (trekking, canopy, cabalgata...)</summary>
                 <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
@@ -1019,16 +995,12 @@
             </details>
         </section>
 
-        <!-- ===============================================================
-             TAB 2: SERVICIOS, COMODIDADES Y FECHAS ESPECIALES
-             =============================================================== -->
         <section id="tab-servicios" class="section-card tab-panel {% if tab_activa == 'servicios' %}active{% endif %}">
             <div class="section-head">
                 <h2>Servicios, comodidades y fechas especiales</h2>
                 <p>Administra aquí lo que incluye tu lugar (como Wi-Fi o piscina), los extras con cobro (tinaja, desayuno) y los detalles para fechas especiales (14 de febrero, Día del Niño).</p>
             </div>
 
-            <!-- Formulario para sumar un servicio nuevo -->
             <details class="soft-box" open>
                 <summary><i class="fa-solid fa-circle-plus" style="color:#3e4f29;"></i> Agregar un servicio, extra pagado o atención por fecha especial</summary>
                 <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
@@ -1144,9 +1116,6 @@
             {% endif %}
         </section>
 
-        <!-- ===============================================================
-             TAB 3: FECHAS OCUPADAS / BLOQUEOS
-             =============================================================== -->
         <section id="tab-bloqueos" class="section-card tab-panel {% if tab_activa == 'bloqueos' %}active{% endif %}">
             <div class="section-head">
                 <h2>Cerrar fechas ocupadas (evitar doble reserva)</h2>
@@ -1219,9 +1188,6 @@
             {% endif %}
         </section>
 
-        <!-- ===============================================================
-             TAB 4: RESERVAS RECIBIDAS Y EVALUACIÓN AL VIAJERO
-             =============================================================== -->
         <section id="tab-reservas" class="section-card tab-panel {% if tab_activa == 'reservas' %}active{% endif %}">
             <div class="section-head">
                 <h2>Reservas recibidas</h2>
@@ -1336,16 +1302,12 @@
             {% endif %}
         </section>
 
-        <!-- ===============================================================
-             TAB 5: MI FICHA, POLÍTICA DE CANCELACIÓN, PAGOS Y GOOGLE
-             =============================================================== -->
         <section id="tab-config" class="section-card tab-panel {% if tab_activa == 'config' %}active{% endif %}">
             <div class="section-head">
                 <h2>Datos de tu lugar, cancelación, pagos y Google</h2>
                 <p>Puedes actualizar tu información, cambiar tu política de cancelación o conectar tu Calendario de Google cuando lo necesites.</p>
             </div>
 
-            <!-- 1. Datos generales del lugar -->
             <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body" style="margin-top:0;">
                 {% csrf_token %}
                 <input type="hidden" name="accion" value="editar_lugar">
@@ -1388,7 +1350,6 @@
 
             <hr style="border:none;border-top:2px solid #e5eadf;margin:26px 0;">
 
-            <!-- 2. Política de cancelación y datos bancarios -->
             <form method="POST" action="{% url 'emprendedor_panel' %}" class="inline-form-body">
                 {% csrf_token %}
                 <input type="hidden" name="accion" value="editar_politica_pagos">
@@ -1443,7 +1404,6 @@
 
             <hr style="border:none;border-top:2px solid #e5eadf;margin:26px 0;">
 
-            <!-- 3. Conexión con Google Calendar -->
             <div class="google-box">
                 <div style="flex:1;min-width:250px;">
                     <h3 style="font-size:1.12rem;color:#26332c;margin-bottom:4px;">
@@ -1477,7 +1437,6 @@
 
     <script>
     document.addEventListener('DOMContentLoaded', () => {
-        // Letra más grande
         const btnFont = document.getElementById('btnToggleFont');
         btnFont.addEventListener('click', () => {
             const activo = document.body.classList.toggle('letra-grande');
@@ -1488,7 +1447,6 @@
                 : '<i class="fa-solid fa-text-height"></i> Letra más grande';
         });
 
-        // Pestañas
         const btns = document.querySelectorAll('.tab-btn');
         const panels = document.querySelectorAll('.tab-panel');
         btns.forEach(btn => {
@@ -1499,7 +1457,6 @@
             });
         });
 
-        // Mostrar/ocultar precio y fechas especiales en el formulario de Servicios
         const selCobro = document.getElementById('panelTipoCobro');
         const wrapPrecio = document.getElementById('panelPrecioServWrap');
         const inpPrecio = document.getElementById('panelPrecioServInput');

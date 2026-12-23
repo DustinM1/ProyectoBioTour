@@ -1,4 +1,3 @@
-"""Formularios pequeños del panel. No guardan nada solos: solo revisan lo escrito."""
 from django import forms
 
 from cuentas.models import Emprendedor
@@ -62,7 +61,6 @@ class FormularioReactivacion(forms.Form):
 
 
 class FormularioDatosComerciales(forms.ModelForm):
-    """Lo que revisa la administradora además del RUT: decide si la pyme puede recibir reservas (regla 16)."""
 
     class Meta:
         model = Emprendedor

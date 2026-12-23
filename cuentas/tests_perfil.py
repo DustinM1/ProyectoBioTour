@@ -1,4 +1,3 @@
-"""Pruebas de Mi perfil, avisos, verificar el correo, olvidé mi contraseña y cerrar la cuenta (Integrante 1)."""
 from django.core import mail
 from django.core.management import call_command
 from django.test import TestCase

@@ -2,10 +2,16 @@ from django.conf import settings
 
 
 def datos_generales(request):
-    """Datos que usan todas las páginas: teléfono y WhatsApp de ayuda (pie) y avisos sin leer (cabecera)."""
+    biotour = None
+    try:
+        from contenido.models import DatosBioTour
+        biotour = DatosBioTour.obtener()
+    except Exception:
+        pass
     datos = {
-        'whatsapp_ayuda': settings.BIOTOUR_WHATSAPP_AYUDA,
-        'telefono_ayuda': settings.BIOTOUR_TELEFONO_AYUDA,
+        'whatsapp_ayuda': (biotour and biotour.whatsapp_biotour) or settings.BIOTOUR_WHATSAPP_AYUDA,
+        'telefono_ayuda': (biotour and biotour.telefono_biotour) or settings.BIOTOUR_TELEFONO_AYUDA,
+        'datos_biotour': biotour,
         'avisos_sin_leer': 0,
     }
     usuario = getattr(request, 'user', None)

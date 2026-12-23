@@ -1,7 +1,4 @@
-{% load biotour %}{% comment %}
-Un campo de formulario de Django con las clases del diseño (.field). Etiqueta arriba, ayuda y errores en palabras.
-Uso: {% include "includes/campo.html" with campo=form.correo_usuario %}
-{% endcomment %}{% with tipo=campo|tipo_campo %}{% if tipo == "oculto" %}{{ campo }}{% else %}
+{% load biotour %}{% with tipo=campo|tipo_campo %}{% if tipo == "oculto" %}{{ campo }}{% else %}
 <div class="field{% if campo.errors %} err{% endif %}" id="campo_{{ campo.html_name }}">
   {% if tipo == "casilla" %}
     <label class="chk" for="{{ campo.id_for_label }}">{{ campo }}<span>{{ campo.label }}{% if campo.field.required %} <span class="obl">(obligatorio)</span>{% endif %}</span></label>

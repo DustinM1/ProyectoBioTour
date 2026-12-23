@@ -70,14 +70,14 @@ class PruebasPanelPostulaciones(TestCase):
 
     def test_aprobar_desde_el_panel(self):
         url = reverse("panel:aprobar", args=[self.emprendedor.pk])
-        respuesta = self.client.post(url, follow=True)  # follow=True sigue la redirección
+        respuesta = self.client.post(url, follow=True)
         self.assertContains(respuesta, "Postulación aprobada")
         self.emprendedor.refresh_from_db()
         self.assertEqual(self.emprendedor.estado_postulacion, EstadoPostulacion.APROBADA)
 
     def test_aprobar_no_se_puede_abrir_como_enlace(self):
         respuesta = self.client.get(reverse("panel:aprobar", args=[self.emprendedor.pk]))
-        self.assertEqual(respuesta.status_code, 405)  # 405 = método no permitido
+        self.assertEqual(respuesta.status_code, 405)
 
     def test_rechazar_sin_motivo_muestra_el_error(self):
         url = reverse("panel:rechazar", args=[self.emprendedor.pk])
@@ -141,7 +141,7 @@ class PruebasPanelContenidoYCuentas(TestCase):
                 "campana_activa": "on",
             },
         )
-        self.assertEqual(respuesta.status_code, 200)  # Vuelve a mostrar el formulario
+        self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, "El fin no puede ser anterior al inicio.")
 
     def test_publicar_version_de_terminos(self):
@@ -224,7 +224,7 @@ class PruebasPanelPlanes(TestCase):
         cuota = servicios.elegir_plan(pyme, self.listas["impulso"])
         servicios.acreditar_cuota(cuota.pk)
         respuesta = self.client.get(reverse("panel:videos"))
-        self.assertContains(respuesta, "Pyme de prueba")  # Le falta su video del mes
+        self.assertContains(respuesta, "Pyme de prueba")
         hoy = timezone.localdate()
         self.client.post(
             reverse("panel:videos"),

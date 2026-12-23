@@ -23,7 +23,7 @@
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>{{ s.fecha_hora_solicitud_reincorporacion|date:"d-m-Y H:i" }}{% if s.es_revision_por_error %} · revisión por error{% endif %}</b>
         <span class="st {% if s.estado_solicitud == 'aprobada' %}ok{% elif s.estado_solicitud == 'rechazada' %}bad{% else %}warn{% endif %}">{{ s.get_estado_solicitud_display }}</span></div>
       <p style="margin:0">{{ s.antecedentes_mejora }}</p>
-      {% for a in s.archivos.all %}<a class="lk" href="{{ a.archivo_adjunto.url }}" target="_blank" rel="noopener">Ver archivo adjunto {{ forloop.counter }}</a>{% endfor %}
+      {% for a in s.archivos.all %}<a class="lk" href="{% url 'fichas:archivo_reincorporacion' a.pk %}" target="_blank" rel="noopener">Ver archivo adjunto {{ forloop.counter }}</a>{% endfor %}
       {% if s.estado_solicitud == 'pendiente' %}
       <span class="sub">Responder a más tardar el {{ s.fecha_limite_respuesta|date:"l j \d\e F" }}.</span>
       <form method="post" action="{% url 'panel:responder_solicitud' s.pk %}" class="form">{% csrf_token %}

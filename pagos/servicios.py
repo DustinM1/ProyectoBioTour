@@ -1,8 +1,3 @@
-"""Reglas de los planes y sus cuotas (reglas 7, 36, 37 y 38 de la base de datos v11).
-
-Adaptado de portal/services.py del prototipo del profesor. Las vistas solo llaman
-a estas funciones, así las reglas se prueban sin abrir el navegador.
-"""
 from datetime import timedelta
 
 from django.conf import settings
@@ -22,11 +17,10 @@ from .opciones import EstadoCambioPlan, TipoCambioPlan, TipoCuota
 
 
 class ErrorPlan(Exception):
-    """Algo que no se puede hacer con el plan. El mensaje se le muestra a la pyme."""
+    pass
 
 
 def precio_del_plan(emprendedor, plan):
-    """BioTour a tu Medida usa la cotización acordada; los otros, su precio mensual."""
     if plan.codigo_plan == CodigoPlan.MEDIDA:
         return emprendedor.precio_plan_acordado_pesos
     return plan.precio_mensual_pesos
@@ -52,7 +46,6 @@ def cambios_usados_en_el_ciclo(emprendedor):
 
 
 def _bloquear(emprendedor):
-    """Vuelve a leer la fila bloqueándola, para que dos pagos a la vez no se pisen."""
     return Emprendedor.objects.select_for_update().get(pk=emprendedor.pk)
 
 
@@ -86,13 +79,6 @@ def cancelar_cambio_programado(emprendedor):
 
 @transaction.atomic
 def elegir_plan(emprendedor, plan):
-    """La pyme elige un plan. Devuelve la cuota a pagar, o None si no hay nada que pagar ahora.
-
-    - Sin plan: crea la mensualidad (vence al terminar la prueba gratis, si está en prueba).
-    - Mismo plan con descenso programado: cancela el descenso.
-    - Plan más barato: programa el descenso para la mensualidad siguiente.
-    - Plan más caro: crea la cuota del cobro proporcional.
-    """
     emprendedor = _bloquear(emprendedor)
     _exigir_aprobada(emprendedor)
     if emprendedor.cuotas.filter(en_revision=True).exists():
@@ -131,7 +117,7 @@ def elegir_plan(emprendedor, plan):
         if not base or not emprendedor.fecha_hora_inicio_ciclo_plan:
             raise ErrorPlan("El ciclo actual necesita revisión de BioTour.")
 
-        if precio <= base:  # Descenso: se programa
+        if precio <= base:
             emprendedor.plan_suscripcion_siguiente = plan
             emprendedor.save(update_fields=["plan_suscripcion_siguiente"])
             CambioPlan.objects.create(
@@ -141,7 +127,6 @@ def elegir_plan(emprendedor, plan):
             )
             return None
 
-        # Ascenso: cobro proporcional por los días que quedan
         monto, restantes, total = prorrateo(
             base, precio,
             timezone.localdate(emprendedor.fecha_hora_inicio_ciclo_plan),
@@ -164,7 +149,6 @@ def elegir_plan(emprendedor, plan):
         )
         return cuota
 
-    # Primera mensualidad, o renovación
     es_renovacion = bool(vigente and fin_ciclo)
     if es_renovacion:
         vencimiento = fin_ciclo
@@ -179,16 +163,11 @@ def elegir_plan(emprendedor, plan):
 
 @transaction.atomic
 def acreditar_cuota(id_cuota):
-    """Marca la cuota como pagada y actualiza el plan de la pyme.
-
-    Si el pago llegó fuera de lugar (cuota anulada, ascenso de un ciclo que ya cambió),
-    la cuota queda en revisión y no activa nada (regla 36).
-    """
     id_emprendedor = CuotaSuscripcion.objects.values_list("emprendedor_id", flat=True).get(pk=id_cuota)
     emprendedor = Emprendedor.objects.select_for_update().get(pk=id_emprendedor)
     cuota = CuotaSuscripcion.objects.select_for_update().get(pk=id_cuota)
     if cuota.fecha_hora_pago_cuota:
-        return cuota  # Ya estaba pagada: no se acredita dos veces
+        return cuota
 
     ahora = timezone.now()
     cuota.fecha_hora_pago_cuota = ahora
@@ -211,7 +190,6 @@ def acreditar_cuota(id_cuota):
             fecha_hora_actualizacion_cambio=ahora,
         )
     else:
-        # Si paga dentro de la gracia conserva el ciclo y no se le regalan días
         anterior = emprendedor.fecha_hora_fin_ciclo_plan
         fin_gracia = emprendedor.fecha_hora_fin_gracia
         dentro_de_gracia = bool(anterior and fin_gracia and anterior <= ahora <= fin_gracia)
@@ -272,7 +250,6 @@ def anular_cuota(emprendedor, referencia):
 
 @transaction.atomic
 def renovar(emprendedor):
-    """Crea la mensualidad siguiente cuando vence el ciclo, y anula ascensos que quedaron fuera de plazo."""
     emprendedor = _bloquear(emprendedor)
     for cuota in cuotas_pendientes(emprendedor).filter(
         tipo_cuota=TipoCuota.ASCENSO_PLAN, fecha_hora_limite_ciclo__lte=timezone.now()
@@ -295,7 +272,6 @@ def renovar(emprendedor):
 
 
 def enviar_aviso_renovacion(emprendedor):
-    """Avisa por correo dias_aviso_renovacion días antes de que venza el plan, una sola vez por ciclo."""
     configuracion = ConfiguracionPlanes.obtener()
     ahora = timezone.now()
     fin = emprendedor.fecha_hora_fin_ciclo_plan
@@ -310,27 +286,33 @@ def enviar_aviso_renovacion(emprendedor):
     if not ahora < fin <= ahora + timedelta(days=configuracion.dias_aviso_renovacion):
         return False
     if emprendedor.fecha_hora_aviso_renovacion == fin:
-        return False  # Ya se avisó en este ciclo
+        return False
     enlace = settings.PORTAL_BASE_URL.rstrip("/") + reverse("pagos:mi_plan")
-    send_mail(
-        "BioTour · Próxima renovación",
-        f"Hola, {emprendedor.nombre_contacto}. Tu plan vence el {timezone.localtime(fin):%d-%m-%Y %H:%M}. "
-        f"Revisa tu suscripción: {enlace}",
-        None,
-        [emprendedor.usuario.correo_usuario],
-    )
+    try:
+        send_mail(
+            "BioTour · Próxima renovación",
+            f"Hola, {emprendedor.nombre_contacto}. Tu plan vence el {timezone.localtime(fin):%d-%m-%Y %H:%M}. "
+            f"Revisa tu suscripción: {enlace}",
+            None,
+            [emprendedor.usuario.correo_usuario],
+        )
+    except Exception:
+        import logging
+        logging.getLogger(__name__).warning("No se pudo enviar el aviso de renovación a %s", emprendedor, exc_info=True)
+        return False
     Emprendedor.objects.filter(pk=emprendedor.pk, fecha_hora_fin_ciclo_plan=fin).update(fecha_hora_aviso_renovacion=fin)
     return True
 
 
 def conciliar_orden(orden):
-    """Pregunta a Mercado Pago cómo va una orden de prueba y acredita la cuota si corresponde (regla 37)."""
     if settings.MP_MODE != "test" or orden.modo_pago_mercado_pago != "test" or not orden.id_orden_mercado_pago:
         raise mercado_pago.ErrorMercadoPago("No existe una orden de prueba de Mercado Pago para consultar.")
     datos = mercado_pago.consultar_orden(
         settings.MP_ACCESS_TOKEN, settings.MP_TEST_USER_ID, orden.id_orden_mercado_pago
     )
     with transaction.atomic():
+        id_emprendedor = CuotaSuscripcion.objects.values_list("emprendedor_id", flat=True).get(pk=orden.cuota_id)
+        Emprendedor.objects.select_for_update().get(pk=id_emprendedor)
         cuota = CuotaSuscripcion.objects.select_for_update().get(pk=orden.cuota_id)
         orden = OrdenPagoMercadoPago.objects.select_for_update().get(pk=orden.pk)
         orden.estado_orden_mercado_pago = datos.get("status", "unknown")

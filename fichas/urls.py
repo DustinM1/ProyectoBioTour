@@ -6,7 +6,6 @@ app_name = 'fichas'
 
 urlpatterns = [
     path('', views.panel, name='panel'),
-    # Integrante 2: ficha del lugar en 5 pasos y fotos
     path('lugar/nuevo/', views.lugar_nuevo, name='lugar_nuevo'),
     path('lugar/<int:id_lugar>/', views.lugar_editar, name='lugar_editar'),
     path('lugar/<int:id_lugar>/fotos/', views.fotos, name='fotos'),
@@ -26,7 +25,8 @@ urlpatterns = [
     path('lugar/<int:id_lugar>/cancelacion-y-pago/', views.politica, name='politica'),
     path('lugar/<int:id_lugar>/estado/', views.cambiar_estado, name='cambiar_estado'),
     path('lugar/<int:id_lugar>/volver-a-publicar/', views.pedir_volver, name='pedir_volver'),
-    # Integrante 4: reservas recibidas, fechas cerradas, calendario y evaluaciones
+    path('reserva/<str:codigo>/pago-de-cancelada/', views.confirmar_pago_cancelada, name='confirmar_pago_cancelada'),
+    path('archivo-solicitud/<int:id_archivo>/', views.archivo_reincorporacion, name='archivo_reincorporacion'),
     path('reservas/', views.reservas_recibidas, name='reservas_recibidas'),
     path('reservas/<str:codigo>/aceptar/', views.aceptar_reserva, name='aceptar_reserva'),
     path('reservas/<str:codigo>/cancelar/', views.cancelar_reserva, name='cancelar_reserva'),
@@ -42,7 +42,6 @@ urlpatterns = [
     path('evaluaciones/', views.evaluaciones, name='evaluaciones'),
     path('evaluaciones/<int:id_evaluacion>/responder/', views.responder_evaluacion, name='responder_evaluacion'),
     path('evaluaciones/<int:id_evaluacion>/pedir-revision/', views.reportar_evaluacion, name='reportar_evaluacion'),
-    # Equipo B: campañas y cupones (la pyme decide si asume el descuento)
     path('campanas-y-cupones/', views.campanas_y_cupones, name='campanas_y_cupones'),
     path('campanas-y-cupones/campana/<int:id_campana>/<int:id_lugar>/', views.participar_campana, name='participar_campana'),
     path('campanas-y-cupones/cupon/<int:id_cupon>/', views.responder_cupon, name='responder_cupon'),

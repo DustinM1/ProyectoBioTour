@@ -21,7 +21,6 @@ CARPETA_TEMPORAL = tempfile.mkdtemp()
 
 
 def imagen_png(nombre="imagen.png"):
-    """Crea una imagen PNG pequeñita en memoria para las pruebas."""
     contenido = BytesIO()
     Image.new("RGB", (2, 2)).save(contenido, "PNG")
     return SimpleUploadedFile(nombre, contenido.getvalue(), content_type="image/png")
@@ -93,7 +92,7 @@ class PruebasContenido(TestCase):
         ahora = timezone.now()
         self.nueva_version("1.0", ahora - timedelta(days=30))
         v11 = self.nueva_version("1.1", ahora - timedelta(days=1))
-        self.nueva_version("2.0", ahora + timedelta(days=10))  # Todavía no rige
+        self.nueva_version("2.0", ahora + timedelta(days=10))
         self.assertEqual(VersionTerminos.vigente(PublicoDeTerminos.VIAJEROS), v11)
         self.assertIsNone(VersionTerminos.vigente(PublicoDeTerminos.PRESTADORES))
 
@@ -113,7 +112,7 @@ class PruebasContenido(TestCase):
         emprendedor = Usuario.objects.create_user(
             "pyme@ejemplo.cl", "Clave.segura1", rol_usuario=RolUsuario.EMPRENDEDOR
         )
-        self.nueva_version("1.0", timezone.now() - timedelta(hours=1))  # Para viajeros
+        self.nueva_version("1.0", timezone.now() - timedelta(hours=1))
         self.assertIsNone(version_por_aceptar(emprendedor))
         prestadores = self.nueva_version(
             "1.0", timezone.now() - timedelta(hours=1), publico=PublicoDeTerminos.PRESTADORES
