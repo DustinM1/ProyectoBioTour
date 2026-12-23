@@ -1,8 +1,3 @@
-"""Formularios del panel para lo que antes solo se podía hacer en el administrador de Django (20 dic).
-
-Planes, cupones, lugares en campañas, políticas de cancelación, sanciones y las listas de la página
-(comunas, categorías, tipos de servicio, comodidades y criterios de evaluación).
-"""
 from django import forms
 from django.db.models import Q
 from django.utils import timezone
@@ -64,7 +59,6 @@ class FormularioCupon(forms.ModelForm):
         self.fields["unidad_reservable"].queryset = UnidadReservable.objects.select_related("lugar").order_by("lugar__nombre_lugar", "nombre_unidad")
         if not self.instance.pk:
             self.fields["fecha_hora_inicio_cupon"].initial = timezone.localtime().replace(second=0, microsecond=0)
-        # Equipo B: sin "todas las cabañas de BioTour", porque ninguna pyme puede aceptar un descuento que paga otra
         self.fields["alcance_cupon"].choices = [
             (v, t) for v, t in opciones.AlcanceCupon.choices if v != opciones.AlcanceCupon.TODAS_LAS_CABANAS_DE_BIOTOUR]
         if not self.instance.pk:
@@ -94,7 +88,6 @@ class FormularioCupon(forms.ModelForm):
             datos["emprendedor"] = None
         if alcance != opciones.AlcanceCupon.UNA_SOLA_UNIDAD:
             datos["unidad_reservable"] = None
-        # Equipo B: si cambia lo que la pyme aceptó, tiene que aceptarlo de nuevo
         acordado = {"tipo_descuento", "valor_descuento", "alcance_cupon", "emprendedor", "unidad_reservable",
                     "fecha_hora_inicio_cupon", "fecha_hora_fin_cupon", "usos_maximos_cupon"}
         if self.instance.pk and acordado & set(self.changed_data):
@@ -102,7 +95,6 @@ class FormularioCupon(forms.ModelForm):
         return datos
 
     def despues_de_guardar(self, cupon, nuevo):
-        """Equipo B: le avisa a la pyme que tiene un cupón por aceptar."""
         from cuentas.avisos import crear_aviso
         pyme = cupon.emprendedor_del_cupon
         if pyme and cupon.cupon_activo and cupon.fecha_hora_aceptacion_pyme is None:
@@ -112,7 +104,6 @@ class FormularioCupon(forms.ModelForm):
 
 
 class FormularioCampanaConLugares(FormularioCampana):
-    """Campaña de descuento + los lugares que entran en ella (tabla lugares_en_campana)."""
     lugares = forms.ModelMultipleChoiceField(
         label="Lugares que entran en la campaña", required=False, widget=forms.CheckboxSelectMultiple,
         queryset=LugarTuristico.objects.none(),
@@ -140,7 +131,6 @@ class FormularioCampanaConLugares(FormularioCampana):
         actuales = set(campana.lugares_en_campana.values_list("lugar_id", flat=True))
         campana.lugares_en_campana.filter(lugar_id__in=actuales - elegidos).delete()
         invitados = []
-        # Equipo B: si cambia el descuento o las fechas, las pymes que ya estaban tienen que aceptar de nuevo
         if {"tipo_descuento", "valor_descuento", "fecha_hora_inicio_campana", "fecha_hora_fin_campana"} & set(self.changed_data):
             para_reaceptar = campana.lugares_en_campana.filter(estado_participacion=opciones.ParticipacionCampana.ACEPTADA)
             invitados += [e.lugar for e in para_reaceptar.select_related("lugar__emprendedor__usuario")]
@@ -188,10 +178,6 @@ class FormularioCriterio(forms.ModelForm):
         fields = ["nombre_criterio", "descripcion_criterio", "orden_en_formulario", "criterio_activo"]
 
 
-# ---------------------------------------------------------------------------
-# Políticas de cancelación (regla 25: una política ya usada no se edita, se crea otra)
-# ---------------------------------------------------------------------------
-
 class FormularioPolitica(forms.ModelForm):
     class Meta:
         model = PoliticaCancelacion
@@ -209,10 +195,6 @@ class FormularioTramo(forms.Form):
 
 TramosFormset = forms.formset_factory(FormularioTramo, extra=1, max_num=6)
 
-
-# ---------------------------------------------------------------------------
-# Lugares: sanciones y reincorporación
-# ---------------------------------------------------------------------------
 
 class FormularioSancion(forms.Form):
     tipo_sancion = forms.ChoiceField(label="Tipo", choices=opciones.TipoSancionLugar.choices)
@@ -232,9 +214,20 @@ class FormularioMotivo(forms.Form):
 
 
 class FormularioVideoMes(forms.Form):
-    """Registrar el video del mes de una pyme: solo lo que importa. La pyme y el mes ya vienen puestos."""
     titulo = forms.CharField(label="Título del video", max_length=150)
     enlace = forms.CharField(label="Enlace del video (opcional)", max_length=255, required=False,
                              help_text="Ej.: el enlace de la publicación en Instagram.")
     redes = forms.CharField(label="Redes donde se publicó (opcional)", max_length=150, required=False,
                             help_text="Ej.: Instagram, Facebook.")
+
+    def clean_enlace(self):
+        from config.enlaces import validar_enlace
+        return validar_enlace(self.cleaned_data.get("enlace"))
+
+
+class FormularioDatosBioTour(forms.ModelForm):
+    class Meta:
+        from contenido.models import DatosBioTour
+        model = DatosBioTour
+        fields = ["telefono_biotour", "whatsapp_biotour", "correo_biotour", "sitio_web_biotour",
+                  "instagram_biotour", "facebook_biotour", "tiktok_biotour", "youtube_biotour"]

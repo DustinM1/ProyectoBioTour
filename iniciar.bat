@@ -1,9 +1,4 @@
 @echo off
-REM ==================================================================
-REM  BioTour - iniciar en Windows (sin MySQL, sin GitHub)
-REM  Doble clic en este archivo. La primera vez tarda unos minutos.
-REM  Para detener la pagina: cierren esta ventana o apreten Ctrl + C.
-REM ==================================================================
 chcp 65001 >nul
 cd /d "%~dp0"
 echo.

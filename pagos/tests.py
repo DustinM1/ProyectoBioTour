@@ -17,7 +17,6 @@ from .opciones import EstadoCambioPlan, TipoCuota
 
 class PruebasCalculos(TestCase):
     def test_ejemplo_de_la_guia_del_profesor(self):
-        # 15 días restantes de 31 para subir de $24.990 a $119.990 = $45.968
         monto, restantes, total = prorrateo(24990, 119990, date(2027, 1, 1), date(2027, 2, 1), date(2027, 1, 17))
         self.assertEqual((monto, restantes, total), (45968, 15, 31))
 
@@ -57,7 +56,6 @@ class PruebasPlanes(TestCase):
         self.digital, self.impulso = self.listas["digital"], self.listas["impulso"]
 
     def pyme_con_plan_pagado(self, plan=None):
-        """Pyme sin prueba gratis que ya pagó su primera mensualidad."""
         pyme = crear_pyme_aprobada(self.listas, fecha_hora_inicio_prueba=None)
         cuota = servicios.elegir_plan(pyme, plan or self.digital)
         servicios.acreditar_cuota(cuota.pk)
@@ -76,7 +74,6 @@ class PruebasPlanes(TestCase):
         self.assertTrue(pyme.plan_pagado)
         self.assertEqual(pyme.precio_ciclo_pesos, 24990)
         self.assertEqual(pyme.plan_efectivo, "Presencia Digital")
-        # El ciclo dura un mes
         dias = (pyme.fecha_hora_fin_ciclo_plan - pyme.fecha_hora_inicio_ciclo_plan).days
         self.assertIn(dias, (28, 29, 30, 31))
 
@@ -106,16 +103,15 @@ class PruebasPlanes(TestCase):
         servicios.acreditar_cuota(cuota.pk)
         pyme.refresh_from_db()
         self.assertEqual(pyme.plan_suscripcion_vigente, self.impulso)
-        self.assertEqual(pyme.fecha_hora_fin_ciclo_plan, fin)  # El ciclo no se reinicia
+        self.assertEqual(pyme.fecha_hora_fin_ciclo_plan, fin)
         self.assertEqual(CambioPlan.objects.get().estado_cambio_plan, EstadoCambioPlan.APLICADO)
 
     def test_bajar_de_plan_queda_programado_hasta_la_siguiente_mensualidad(self):
         pyme = self.pyme_con_plan_pagado(self.impulso)
         self.assertIsNone(servicios.elegir_plan(pyme, self.digital))
         pyme.refresh_from_db()
-        self.assertEqual(pyme.plan_suscripcion_vigente, self.impulso)  # Sigue con el suyo
+        self.assertEqual(pyme.plan_suscripcion_vigente, self.impulso)
         self.assertEqual(pyme.plan_suscripcion_siguiente, self.digital)
-        # Al vencer el ciclo, la mensualidad siguiente es del plan nuevo
         pyme.fecha_hora_fin_ciclo_plan = timezone.now() - timedelta(hours=1)
         pyme.save()
         cuota = servicios.renovar(pyme)
@@ -127,7 +123,7 @@ class PruebasPlanes(TestCase):
 
     def test_un_solo_cambio_por_ciclo(self):
         pyme = self.pyme_con_plan_pagado(self.digital)
-        cuota = servicios.elegir_plan(pyme, self.impulso)  # Ascenso pagado: 1 cambio en este ciclo
+        cuota = servicios.elegir_plan(pyme, self.impulso)
         servicios.acreditar_cuota(cuota.pk)
         pyme.refresh_from_db()
         with self.assertRaises(servicios.ErrorPlan):
@@ -138,13 +134,13 @@ class PruebasPlanes(TestCase):
         servicios.elegir_plan(pyme, self.digital)
         servicios.cancelar_cambio_programado(pyme)
         pyme.refresh_from_db()
-        self.assertIsNone(servicios.elegir_plan(pyme, self.digital))  # Se puede volver a programar
+        self.assertIsNone(servicios.elegir_plan(pyme, self.digital))
 
     def test_dias_de_gracia(self):
         pyme = self.pyme_con_plan_pagado()
         pyme.fecha_hora_fin_ciclo_plan = timezone.now() - timedelta(days=2)
         pyme.save()
-        self.assertTrue(pyme.en_gracia)  # 2 de 5 días de gracia
+        self.assertTrue(pyme.en_gracia)
         self.assertTrue(pyme.acceso_vigente)
         pyme.fecha_hora_fin_ciclo_plan = timezone.now() - timedelta(days=6)
         pyme.save()
@@ -161,7 +157,7 @@ class PruebasPlanes(TestCase):
         self.assertTrue(cuota.es_renovacion)
         servicios.acreditar_cuota(cuota.pk)
         pyme.refresh_from_db()
-        self.assertEqual(pyme.fecha_hora_inicio_ciclo_plan, vencio)  # No se le regalan días
+        self.assertEqual(pyme.fecha_hora_inicio_ciclo_plan, vencio)
 
     def test_cuota_en_revision_bloquea_reservas_y_cambios(self):
         pyme = crear_pyme_aprobada(self.listas)
@@ -252,7 +248,6 @@ class PruebasPaginasMiPlan(TestCase):
 
 @override_settings(MP_MODE="test", MP_ACCESS_TOKEN="token-de-prueba", MP_TEST_USER_ID="123")
 class PruebasPagoEnAmbienteDePrueba(TestCase):
-    """Flujo con Mercado Pago en modo test. La respuesta de Mercado Pago se simula: no se conecta a internet."""
 
     def setUp(self):
         self.listas = crear_listas()
@@ -279,7 +274,7 @@ class PruebasPagoEnAmbienteDePrueba(TestCase):
         self.assertTrue(respuesta.url.startswith("https://www.mercadopago.cl/"))
         self.assertIn("X-Idempotency-Key", pedido.call_args.kwargs["headers"])
         self.cuota.refresh_from_db()
-        self.assertIsNone(self.cuota.fecha_hora_pago_cuota)  # Abrir el pago no acredita
+        self.assertIsNone(self.cuota.fecha_hora_pago_cuota)
 
         pagada = self.respuesta_mercado_pago(status="processed", status_detail="accredited", total_paid_amount="24990")
         with mock.patch("pagos.mercado_pago.requests.request", return_value=pagada):

@@ -152,7 +152,7 @@ python manage.py test
 ```
 Debe terminar con:
 ```
-Ran 193 tests in ...s
+Ran 207 tests in ...s
 
 OK
 ```
@@ -255,7 +255,7 @@ Las contraseñas: `@ejemplo.cl` usan `Ejemplo.2026` y las de `cargar_demo` usan 
 | 89 | Como `administradora@ejemplo.cl`: Panel → Contenido del portal → Evaluaciones | Lista de evaluaciones por revisar con "Publicar" y "No publicar" (pide motivo) |
 | 90 | Correr `python manage.py actualizar_programados` | Además de las cuentas, dice cuántas reservas se cancelaron por no subir el comprobante a tiempo |
 
-Los plazos: el de 24 horas para subir el comprobante (y la tasa de IVA) los cambia la administradora en Panel › Pymes › Reservas y publicidad; los 30 días para evaluar están en el `.env` (`BIOTOUR_DIAS_PARA_EVALUAR`).
+Los plazos: el de 24 horas para subir el comprobante (y la tasa de IVA) los cambia la administradora en Panel › Pymes › Reservas y publicidad; los 30 días para evaluar vienen de los términos para viajeros (punto 23.1) y están en el `.env` (`BIOTOUR_DIAS_PARA_EVALUAR`).
 
 ### Bloque 7: Catalina hace todo en su panel (20 dic)
 
@@ -275,6 +275,17 @@ Como `administradora@ejemplo.cl`. Ya no necesita entrar a Django.
 | 100 | Listas de la página → Políticas de cancelación → abrir "Flexible" | Dice que ya se usó en reservas y solo deja activarla o desactivarla |
 | 101 | "Crear una política" con 3 tramos | Aparece en la lista y la pueden elegir las pymes en su paso 5 |
 | 102 | Pymes → Videos del mes | Explica para qué sirve. Cada pyme que le falta su video tiene "Registrar video" con 3 campos |
+
+### Bloque 8: regla 6, cupones, datos de BioTour y muchos datos (21 dic)
+
+| # | Hagan esto | Debe pasar |
+|---|---|---|
+| 103 | Como administradora, Datos de BioTour → escribir teléfono, WhatsApp, correo e Instagram → Guardar | Abajo, en el portal, aparecen en "Contacto" y en "Síguenos". Al apretarlos llevan al teléfono, WhatsApp, correo o red |
+| 104 | Dejar Instagram vacío y guardar | Desaparece del pie. Nunca se muestra un dato inventado |
+| 105 | Con la campaña de la fila 94 vigente, agregar un cupón para todas las cabañas | Se guarda, y aparece el aviso "se topa en las mismas fechas con la campaña..." |
+| 106 | Correr `cargar_muchos_datos.bat` (o `python manage.py cargar_muchos_datos`) | Dice cuántos viajeros, pymes, reservas y evaluaciones cargó, y que 1 pyme se suspendió sola por calificación |
+| 107 | Como administradora, Resumen general | Una pyme "está cerca del mínimo", con su promedio |
+| 108 | Panel → Lugares, filtrar "Suspendido por calificación" | Aparece la pyme bajo 3,0, con la sanción "Suspensión automática (regla 6)" |
 
 ### Revisar los datos
 
@@ -337,6 +348,22 @@ En el `.env`, dejen `MP_MODE=demo`: el pago es una simulación y no se mueve din
 | 57 | Como viajero, escribir `127.0.0.1:8000/mi-plan/` | Error 403: es solo para emprendedores |
 | 58 | Correr `python manage.py actualizar_suscripciones` | Dice cuántas mensualidades creó y cuántos avisos envió |
 
+### Bloque 4b: pagar una reserva con Mercado Pago (equipo B)
+
+Con `MP_MODE=demo` y los datos de `cargar_demo`. Pilar (Complejo Turístico Nativo) tiene "Pago con tarjeta autorizado"; Claudia no.
+
+| # | Hagan esto | Debe pasar |
+|---|---|---|
+| 58a | Como `camila@correo.cl`, reservar 2 noches en la Cabaña Los Robles hasta el paso 3 | "¿Cómo quieres pagar?": Transferencia $140.000 o Mercado Pago $142.800 (incluye 2 % de cargo) |
+| 58b | Elegir Mercado Pago y confirmar | La reserva queda "Esperando pago" con el botón "Pagar con Mercado Pago" y sin datos de cuenta bancaria |
+| 58c | "Pagar con Mercado Pago" → "Simular pago rechazado" | Vuelve a la reserva: "El último intento de pago no se aprobó" |
+| 58d | Pagar de nuevo → "Simular pago aprobado" | Reserva **Aceptada** al tiro, voucher con "Medio de pago: Mercado Pago · pagado el …", correo del voucher en la consola y aviso a Pilar |
+| 58e | Cancelar esa reserva (como Pilar o como Camila con política flexible) | La devolución queda registrada sola: "Devolución por Mercado Pago" en la historia |
+| 58f | Reservar en Huicalafquén (Claudia) | Solo aparece Transferencia |
+| 58g | Panel → Pymes → Reservas y publicidad → cambiar el cargo a 3 % | La próxima reserva con Mercado Pago suma 3 % |
+
+Para el ambiente de prueba de Mercado Pago, ver más abajo y `docs/equipo_b/MERCADO_PAGO_RESERVAS.md`.
+
 ### Revisar el diseño con Playwright (opcional)
 
 Con el servidor corriendo y los datos de ejemplo cargados, en otra terminal:
@@ -356,6 +383,8 @@ Necesitan las credenciales de prueba que entrega el profesor (sección 6 de su g
 2. Reinicien el servidor, inicien sesión como `emprendedor@ejemplo.cl`, elijan un plan y presionen "Pagar con Mercado Pago". Se abre Mercado Pago en otra pestaña.
 3. Paguen con la tarjeta de prueba de la guía del profesor, cierren esa pestaña y presionen **"Consultar el pago"**. Volver de Mercado Pago no basta: el pago se confirma consultando la orden.
 4. Si cerraron todo antes de consultar, corran `python manage.py conciliar_pagos`.
+5. Con el mismo `.env`, las **reservas** de Pilar también se pagan en Mercado Pago de prueba: "Pagar con Mercado Pago",
+   pagar con la tarjeta de prueba (titular `APRO`), volver y presionar **"Ya pagué, revisar el pago"**. `conciliar_pagos` también las revisa.
 
 ## Probar rápido sin MySQL (opcional)
 

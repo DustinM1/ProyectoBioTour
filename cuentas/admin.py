@@ -11,10 +11,6 @@ from .models import Emprendedor, SuspensionCuenta, Usuario, Viajero
 
 
 class FormularioUsuario(forms.ModelForm):
-    """Agrega un campo para escribir una contraseña nueva.
-
-    La contraseña nunca se muestra: en la tabla solo queda cifrada.
-    """
 
     nueva_contrasena = forms.CharField(
         label="Nueva contraseña",

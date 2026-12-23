@@ -27,7 +27,9 @@
         <b>{{ r.lugar }}</b>
         <span>{{ r.modalidad }}</span>
         <small>{% if r.es_de_unidad %}Del {{ r.fecha_llegada|date:"l j \d\e F" }} al {{ r.fecha_salida|date:"l j \d\e F \d\e Y" }}{% else %}{{ r.fecha_actividad|date:"l j \d\e F \d\e Y" }}, de {{ r.hora_inicio_actividad|time:"H:i" }} a {{ r.hora_fin_actividad|time:"H:i" }}{% endif %}</small>
-        {% if r.estado_reserva == 'esperando_pago' %}<small class="falta"><span data-i="alert"></span>Falta subir el comprobante (hasta el {{ r.plazo_subir_comprobante|date:"j \d\e F, H:i" }})</small>{% endif %}
+        {% if r.espera_pago_mercado_pago %}<small class="falta"><span data-i="alert"></span>Falta pagar con Mercado Pago (hasta el {{ r.plazo_subir_comprobante|date:"j \d\e F, H:i" }})</small>
+        {% elif r.estado_reserva == 'pago_observado' %}<small class="falta"><span data-i="alert"></span>El lugar te pide revisar el pago: sube otro comprobante (hasta el {{ r.plazo_subir_comprobante|date:"j \d\e F, H:i" }})</small>
+        {% elif r.espera_comprobante %}<small class="falta"><span data-i="alert"></span>Falta subir el comprobante (hasta el {{ r.plazo_subir_comprobante|date:"j \d\e F, H:i" }})</small>{% endif %}
       </div>
       <div class="ri-der"><span class="ri-cod">{{ r.codigo_reserva }}</span><strong>{{ r.precio_total_pesos|pesos }}</strong><span class="btn b-line b-pill">Ver</span></div>
     </a>

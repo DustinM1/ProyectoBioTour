@@ -16,7 +16,6 @@
     </dl>
     <div class="fila-btn">
       {% if cuota.puede_iniciar_pago %}
-      <!-- Mercado Pago se abre en otra pestaña. Al volver, presionen "Consultar el pago" -->
       <form method="post" action="{% url 'pagos:pagar' cuota.referencia_cuota %}" {% if modo == "test" %}target="_blank" rel="noopener"{% endif %}>{% csrf_token %}<button type="submit" class="btn b-solid pbtn">Pagar con Mercado Pago</button></form>
       {% endif %}
       {% if modo == "test" and orden.id_orden_mercado_pago and not cuota.fecha_hora_pago_cuota %}

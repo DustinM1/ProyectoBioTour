@@ -1,7 +1,3 @@
-"""Carga las listas iniciales de BioTour con "python manage.py migrate".
-
-Los datos están en catalogos/datos_iniciales.py (unión de los dos equipos, docs/UNION.md).
-"""
 from django.db import migrations
 
 

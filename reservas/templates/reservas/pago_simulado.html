@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load biotour %}
+{% block titulo %}Pago simulado · {{ reserva.codigo_reserva }}{% endblock %}
+{% block contenido %}
+<div class="wrap sec pag">
+  <form method="post" class="box" style="max-width:560px;margin:0 auto">{% csrf_token %}
+    <h1>Pago simulado</h1>
+    <div class="msg warn"><span data-i="info"></span><span>Modo demo: esta página reemplaza a Mercado Pago. No se mueve dinero.</span></div>
+    <span>Reserva {{ reserva.codigo_reserva }} · {{ reserva.modalidad }}</span>
+    <strong style="font-family:var(--f-display);font-size:32px">{{ reserva.precio_total_pesos|pesos }}</strong>
+    {% if reserva.cargo_procesamiento_pesos %}<small style="color:var(--muted)">Incluye {{ reserva.cargo_procesamiento_pesos|pesos }} de cargo de procesamiento.</small>{% endif %}
+    <div class="fila-btn">
+      <button type="submit" name="resultado" value="aprobado" class="btn b-solid pbtn">Simular pago aprobado</button>
+      <button type="submit" name="resultado" value="rechazado" class="btn b-peligro">Simular pago rechazado</button>
+    </div>
+    <a class="lnk" href="{% url 'reservas:detalle' reserva.codigo_reserva %}">Volver a la reserva sin pagar</a>
+  </form>
+</div>
+{% endblock %}

@@ -29,12 +29,10 @@ from . import servicios
 from .forms import FormularioPostulacion
 from .models import DocumentoDelEmprendedor, TipoServicioDelEmprendedor
 
-# Los archivos de las pruebas se guardan en una carpeta temporal, no en media/
 CARPETA_TEMPORAL = tempfile.mkdtemp()
 
 
 class DatosBase(TestCase):
-    """Listas, administradora y términos para prestadores que usan todas las pruebas de este archivo."""
 
     @classmethod
     def setUpTestData(cls):
@@ -47,7 +45,6 @@ class DatosBase(TestCase):
         cls.terminos = crear_terminos_prestadores(cls.administradora_base)
 
     def datos_formulario(self, **cambios):
-        """Una empresa formalizada que elige el Plan 1."""
         datos = {
             "plan_suscripcion_postulacion": self.listas["digital"].pk,
             "nombre_emprendimiento": "Pyme de prueba",
@@ -104,7 +101,6 @@ class PruebasFormularioPostulacion(DatosBase):
         self.assertEqual(emprendedor.rut_emprendimiento, "")
         self.assertEqual(emprendedor.razon_social, "")
         self.assertEqual(emprendedor.categoria_tributaria, CategoriaTributaria.PENDIENTE)
-        # Puede elegir cualquier plan, pero no podrá recibir reservas
         self.assertEqual(emprendedor.plan_suscripcion_postulacion, self.listas["impulso"])
         self.assertFalse(emprendedor.cumple_requisitos_reservas)
 
@@ -231,20 +227,17 @@ class PruebasRevision(DatosBase):
         self.llevar_hasta_visita_realizada()
         usuario = servicios.aprobar_postulacion(self.emprendedor, self.administradora)
 
-        self.emprendedor.refresh_from_db()  # Vuelve a leer la fila desde MySQL
+        self.emprendedor.refresh_from_db()
         self.assertEqual(self.emprendedor.estado_postulacion, EstadoPostulacion.APROBADA)
         self.assertEqual(self.emprendedor.usuario, usuario)
         self.assertEqual(usuario.rol_usuario, RolUsuario.EMPRENDEDOR)
         self.assertFalse(usuario.has_usable_password())
         self.assertEqual(HistorialDeAccion.objects.count(), 4)
-        self.assertEqual(len(mail.outbox), 1)  # En las pruebas, los correos quedan en mail.outbox
+        self.assertEqual(len(mail.outbox), 1)
         self.assertIn("aprobada", mail.outbox[0].subject)
-        # Regla 7: parte la prueba gratis
         self.assertTrue(self.emprendedor.en_prueba)
         self.assertEqual(self.emprendedor.dias_prueba_asignados, 7)
-        # Regla 30: la aceptación de los términos pasa a su cuenta
         self.assertTrue(AceptacionTerminos.objects.filter(usuario=usuario, version_terminos=self.terminos).exists())
-        # El correo trae el enlace para crear la contraseña, y el enlace funciona
         enlace = re.search(r"http://\S+/cuentas/crear-contrasena/\S+", mail.outbox[0].body).group(0)
         ruta = enlace.split("127.0.0.1:8000")[1]
         respuesta = self.client.get(ruta, follow=True)

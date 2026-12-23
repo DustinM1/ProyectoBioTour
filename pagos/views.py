@@ -1,7 +1,3 @@
-"""Mi plan: lo que ve el emprendedor para elegir y pagar su plan.
-
-Adaptado de las vistas de planes y pagos del prototipo del profesor (portal/views.py).
-"""
 import json
 
 from django.conf import settings
@@ -24,12 +20,10 @@ from .models import ConfiguracionPlanes, CuotaSuscripcion, OrdenPagoMercadoPago
 
 
 def _cuota_propia(emprendedor, referencia):
-    """Una pyme solo ve sus propias cuotas (nunca las de otra, aunque conozca la referencia)."""
     return get_object_or_404(CuotaSuscripcion, referencia_cuota=referencia, emprendedor=emprendedor)
 
 
 def _tarjetas_de_planes(emprendedor):
-    """Cada plan con lo que pasaría al elegirlo: contratar, subir (con su cobro) o bajar."""
     configuracion = ConfiguracionPlanes.obtener()
     tarjetas = []
     for plan in PlanSuscripcion.objects.filter(disponible_al_postular=True):
@@ -57,7 +51,7 @@ def _tarjetas_de_planes(emprendedor):
 
 @solo_emprendedor
 def mi_plan(request, emprendedor):
-    servicios.renovar(emprendedor)  # Si venció el ciclo, deja lista la mensualidad siguiente
+    servicios.renovar(emprendedor)
     emprendedor.refresh_from_db()
     contexto = {
         "emprendedor": emprendedor,
@@ -116,7 +110,6 @@ def cuota(request, emprendedor, referencia):
 @solo_emprendedor
 @require_POST
 def pagar(request, emprendedor, referencia):
-    """Crea (o reutiliza) la orden y manda a la página de pago de Mercado Pago."""
     cuota = _cuota_propia(emprendedor, referencia)
     if not cuota.puede_iniciar_pago:
         return redirect("pagos:cuota", referencia=referencia)
@@ -146,10 +139,14 @@ def pagar(request, emprendedor, referencia):
             datos = mercado_pago.crear_orden(
                 settings.MP_ACCESS_TOKEN, settings.MP_TEST_USER_ID, orden.datos_solicitud_orden, orden.clave_idempotencia
             )
-            orden.id_orden_mercado_pago = datos["id"]
-            orden.url_checkout = datos["checkout_url"]
-            orden.estado_orden_mercado_pago = datos.get("status", "created")
-            orden.save()
+            with transaction.atomic():
+                orden = OrdenPagoMercadoPago.objects.select_for_update().get(pk=orden.pk)
+                if not orden.id_orden_mercado_pago:
+                    orden.id_orden_mercado_pago = datos["id"]
+                    orden.url_checkout = datos["checkout_url"]
+                    orden.estado_orden_mercado_pago = datos.get("status", "created")
+                    orden.save(update_fields=["id_orden_mercado_pago", "url_checkout", "estado_orden_mercado_pago",
+                                              "fecha_hora_actualizacion_orden"])
         else:
             cuota = servicios.conciliar_orden(orden)
             orden.refresh_from_db()
@@ -190,7 +187,6 @@ def consultar_pago(request, emprendedor, referencia):
 
 @solo_emprendedor
 def pago_simulado(request, emprendedor, referencia):
-    """Solo en modo demo: simula la página de pago. No se mueve dinero."""
     if settings.MP_MODE != "demo":
         raise Http404
     cuota = _cuota_propia(emprendedor, referencia)
@@ -201,9 +197,9 @@ def pago_simulado(request, emprendedor, referencia):
         return redirect("pagos:cuota", referencia=referencia)
     if request.method == "POST":
         if request.POST.get("resultado") == "aprobado":
-            orden.estado_orden_mercado_pago = "demo_aprobado"
-            orden.save()
-            servicios.acreditar_cuota(cuota.pk)
+            with transaction.atomic():
+                OrdenPagoMercadoPago.objects.filter(pk=orden.pk).update(estado_orden_mercado_pago="demo_aprobado")
+                servicios.acreditar_cuota(cuota.pk)
             messages.success(request, "Pago simulado registrado. No se movió dinero.")
         else:
             messages.info(request, "Simulaste un pago rechazado. La cuota sigue pendiente.")
@@ -226,7 +222,6 @@ def anular_cuota(request, emprendedor, referencia):
 
 @solo_emprendedor
 def retorno_pago(request, emprendedor, referencia):
-    """Mercado Pago devuelve aquí al terminar. Volver NO acredita: se consulta la orden (regla 37)."""
     cuota = _cuota_propia(emprendedor, referencia)
     orden = cuota.ordenes.filter(modo_pago_mercado_pago="test", id_orden_mercado_pago__isnull=False).last()
     if settings.MP_MODE == "test" and orden:
@@ -237,7 +232,7 @@ def retorno_pago(request, emprendedor, referencia):
     return redirect("pagos:cuota", referencia=referencia)
 
 
-@csrf_exempt  # Lo llama Mercado Pago, no un formulario nuestro; se revisa su firma
+@csrf_exempt
 @require_POST
 def aviso_mercado_pago(request):
     id_orden = request.GET.get("data.id", "")
@@ -247,7 +242,7 @@ def aviso_mercado_pago(request):
         request.headers.get("x-request-id", ""),
         id_orden,
     )
-    if settings.MP_MODE != "test" or not firma_ok:
+    if settings.MP_MODE != "test" or not firma_ok or not mercado_pago.aviso_reciente(request.headers.get("x-signature", "")):
         return HttpResponse(status=401)
     try:
         datos = json.loads(request.body)
@@ -264,6 +259,15 @@ def aviso_mercado_pago(request):
         modo_pago_mercado_pago="test", id_orden_mercado_pago__iexact=id_orden
     ).first()
     if not orden:
+        from reservas import pago_mercado_pago
+        from reservas.models import OrdenPagoReserva
+        orden_reserva = OrdenPagoReserva.objects.filter(modo_pago_mercado_pago="test", id_orden_mercado_pago__iexact=id_orden).first()
+        if orden_reserva:
+            try:
+                pago_mercado_pago.conciliar(orden_reserva)
+            except mercado_pago.ErrorMercadoPago:
+                return HttpResponse(status=503)
+            return HttpResponse(status=200)
         return HttpResponse(status=503)
     try:
         servicios.conciliar_orden(orden)

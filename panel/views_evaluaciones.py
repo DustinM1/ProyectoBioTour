@@ -1,9 +1,3 @@
-"""Revisar evaluaciones y respuestas antes de publicarlas (equipo B, Integrante 4 · regla 24).
-
-La administradora sí ve las evaluaciones (regla 34), pero no las reservas ni los datos bancarios.
-Una evaluación nueva queda "por revisar". Al publicarla, se ve en la ficha del lugar.
-Al no publicarla, el motivo es obligatorio.
-"""
 from django.contrib import messages
 from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,6 +7,7 @@ from django.views.decorators.http import require_POST
 from catalogos import opciones
 from cuentas.avisos import crear_aviso
 from cuentas.permisos import solo_administradora
+from gestion import calificacion
 from reservas.models import Evaluacion
 
 from .models import HistorialDeAccion
@@ -28,7 +23,6 @@ def lista_evaluaciones(request):
         'evaluaciones': base.filter(estado_evaluacion=EV.POR_REVISAR).order_by('fecha_hora_evaluacion'),
         'respuestas': base.filter(estado_respuesta_emprendedor=RE.POR_REVISAR).order_by('fecha_hora_respuesta_emprendedor'),
         'recientes': base.exclude(estado_evaluacion=EV.POR_REVISAR).order_by('-fecha_hora_revision_evaluacion')[:20],
-        # Equipo B: evaluaciones publicadas que la pyme pidió revisar (prestadores 15.5)
         'reportadas': base.filter(estado_evaluacion=EV.PUBLICADA, fecha_hora_reporte_evaluacion__isnull=False).filter(
             Q(fecha_hora_revision_evaluacion__isnull=True) | Q(fecha_hora_revision_evaluacion__lt=F('fecha_hora_reporte_evaluacion'))
         ).order_by('fecha_hora_reporte_evaluacion'),
@@ -38,9 +32,10 @@ def lista_evaluaciones(request):
 @solo_administradora
 @require_POST
 def revisar_reporte(request, id_evaluacion):
-    """Equipo B: mantener o retirar una evaluación que la pyme reportó. Retirar exige el motivo."""
     evaluacion = get_object_or_404(Evaluacion, pk=id_evaluacion, estado_evaluacion=EV.PUBLICADA, fecha_hora_reporte_evaluacion__isnull=False)
     accion, motivo = request.POST.get('accion'), request.POST.get('motivo', '').strip()
+    if accion not in ('mantener', 'retirar'):
+        return redirect('panel:evaluaciones')
     if not motivo:
         messages.error(request, 'Escribe la respuesta para la pyme.')
         return redirect('panel:evaluaciones')
@@ -84,6 +79,12 @@ def revisar_evaluacion(request, id_evaluacion):
         crear_aviso(evaluacion.reserva.lugar.emprendedor.usuario, 'evaluacion_publicada',
                     f'Se publicó una evaluación de {evaluacion.reserva.lugar}. Puedes responderla desde "Evaluaciones".',
                     lugar=evaluacion.reserva.lugar)
+        emprendedor = evaluacion.reserva.lugar.emprendedor
+        resultado = calificacion.revisar_emprendedor(emprendedor, request.user)
+        if resultado == calificacion.SUSPENDIDO:
+            messages.warning(request, f'{emprendedor} quedó bajo 3,0 con 5 o más evaluaciones: sus lugares se suspendieron solos (regla 6).')
+        elif resultado == calificacion.CERCA:
+            messages.warning(request, f'{emprendedor} está cerca del mínimo de 3,0. Aparece en "Para hacer hoy".')
     messages.success(request, 'Evaluación publicada.' if accion == 'publicar' else 'La evaluación no se publicará.')
     return redirect('panel:evaluaciones')
 

@@ -1,7 +1,3 @@
-"""
-Administración de las tablas de gestion (hechas por el equipo B).
-Las demás tablas de gestión están en las apps del equipo A (contenido, cuentas, panel, pagos).
-"""
 from django.contrib import admin
 
 from .models import ArchivoSolicitudReincorporacion, Aviso, Cupon, LugarEnCampana, SancionDeLugar, SolicitudReincorporacion

@@ -1,8 +1,3 @@
-"""20 dic: el equipo quitó las categorías "Gastronomía" y "Cultura y tradiciones".
-
-No se borran (regla 1, nunca se borra): se desactivan, y así dejan de aparecer en la portada y en la búsqueda.
-Si un lugar ya las tenía, la relación se mantiene pero no se muestra.
-"""
 from django.db import migrations
 
 QUITADAS = ["Gastronomía", "Cultura y tradiciones"]

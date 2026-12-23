@@ -1,13 +1,3 @@
-"""
-Carga datos de DEMOSTRACIÓN para que cada integrante pueda probar su parte.
-
-    python manage.py cargar_demo
-
-Crea una administradora, dos emprendedoras aprobadas, una viajera, tres lugares
-(uno solo de publicidad), cabañas, actividades, adicionales con compatibilidad,
-fotos de ejemplo, reservas y evaluaciones publicadas.
-Solo para desarrollo: NO ejecutar en la base real.
-"""
 import datetime
 import io
 
@@ -33,7 +23,6 @@ CLAVE_DEMO = 'BioTour.Demo2026'
 
 
 def _foto(texto, color_arriba, color_abajo):
-    """Imagen de ejemplo (degradado con un texto) para no depender de internet."""
     ancho, alto = 960, 720
     imagen = Image.new('RGB', (ancho, alto))
     dibujo = ImageDraw.Draw(imagen)
@@ -66,7 +55,6 @@ class Command(BaseCommand):
         ahora = timezone.now()
         hoy = timezone.localdate()
 
-        # ---------------- Cuentas
         Usuario.objects.create_superuser('admin@biotour.cl', CLAVE_DEMO)
         cuenta_pilar = Usuario.objects.create_user('pilar@nativo.cl', CLAVE_DEMO, opciones.RolUsuario.EMPRENDEDOR, correo_verificado=True)
         cuenta_claudia = Usuario.objects.create_user('claudia@huicalafquen.cl', CLAVE_DEMO, opciones.RolUsuario.EMPRENDEDOR, correo_verificado=True)
@@ -79,8 +67,6 @@ class Command(BaseCommand):
         diego = Viajero.objects.create(usuario=cuenta_diego, nombre_viajero='Diego', apellido_paterno_viajero='Herrera',
                                        apellido_materno_viajero='Muñoz')
 
-        # UNIÓN (base v11): plan elegido al postular, términos aceptados y una prueba gratis larga, solo para la demostración,
-        # así los lugares se ven en el portal (regla 4) sin tener que pagar el plan.
         terminos = VersionTerminos.vigente(PublicoDeTerminos.PRESTADORES)
         comun = dict(comuna=santa_barbara, plan_suscripcion_postulacion=plan_1,
                      estado_postulacion=opciones.EstadoPostulacion.APROBADA,
@@ -94,6 +80,7 @@ class Command(BaseCommand):
             telefono_contacto='+56987654321', situacion_tributaria=opciones.SituacionTributaria.PERSONA_CON_INICIO_ACTIVIDADES,
             rut_emprendimiento='14567890-0', razon_social='Pilar Meneses Vega',
             estado_revision_tributaria=opciones.EstadoRevisionTributaria.APROBADA, **comun, **formal,
+            pago_tarjeta_autorizado=True,
         )
         claudia = Emprendedor.objects.create(
             usuario=cuenta_claudia, nombre_emprendimiento='Complejo Turístico Huicalafquén', nombre_contacto='Claudia',
@@ -110,7 +97,6 @@ class Command(BaseCommand):
             fecha_hora_aceptacion_aviso_sin_formalizar=ahora, publicidad_autorizada=True, **comun,
         )
 
-        # Cuentas bancarias (v11: una por pyme, tabla cuentas_bancarias)
         CuentaBancaria.objects.update_or_create(emprendedor=pilar, defaults=dict(
             banco_cuenta='BancoEstado', tipo_cuenta_bancaria='CuentaRUT', numero_cuenta_bancaria='14567890',
             titular_cuenta_bancaria='Pilar Meneses Vega', rut_titular_cuenta='14567890-0'))
@@ -118,7 +104,6 @@ class Command(BaseCommand):
             banco_cuenta='Banco de Chile', tipo_cuenta_bancaria='Cuenta Vista', numero_cuenta_bancaria='98765432',
             titular_cuenta_bancaria='Turismo Huicalafquén SpA', rut_titular_cuenta='76123456-0'))
 
-        # ---------------- Lugar 1: Complejo Turístico Nativo
         nativo = LugarTuristico.objects.create(
             emprendedor=pilar, nombre_lugar='Complejo Turístico Nativo', comuna=santa_barbara, sector_lugar='Camino a Ralco km 12',
             descripcion_lugar='Complejo familiar rodeado de bosque nativo, con cabañas equipadas, tinaja caliente y caminatas guiadas al mirador.',
@@ -169,7 +154,6 @@ class Command(BaseCommand):
         )
         ServicioComplementarioCompatible.objects.create(servicio_complementario=bastones, servicio_recreativo=trekking)
 
-        # ---------------- Lugar 2: Huicalafquén (sin evaluaciones -> "Nuevo en BioTour")
         huica = LugarTuristico.objects.create(
             emprendedor=claudia, nombre_lugar='Complejo Turístico Huicalafquén', comuna=santa_barbara, sector_lugar='Sector Huicalafquén',
             descripcion_lugar='Espacio junto al río con cabañas, canopy y senderos.', telefono_lugar='+56976543210',
@@ -188,7 +172,6 @@ class Command(BaseCommand):
             condiciones_seguridad='Uso obligatorio de casco y arnés. Se suspende con lluvia fuerte.',
         )
 
-        # ---------------- Lugar 3: solo publicidad (pyme no formalizada)
         rosa_lugar = LugarTuristico.objects.create(
             emprendedor=rosa, nombre_lugar='Quesos y Mermeladas Doña Rosa', comuna=santa_barbara,
             descripcion_lugar='Venta de quesos de campo y mermeladas caseras. Visitas con aviso.', whatsapp_lugar='56965432109',
@@ -196,7 +179,6 @@ class Command(BaseCommand):
         )
         FotoDelLugar.objects.create(lugar=rosa_lugar, archivo_foto=_foto('Dona Rosa', (150, 110, 50), (70, 45, 20)))
 
-        # ---------------- Reservas y evaluaciones
         def reserva_unidad(viajero, unidad, llegada, noches, estado, adultos=2):
             return Reserva.objects.create(
                 unidad_reservable=unidad, viajero=viajero, lugar=unidad.lugar, medio_pago_reserva=opciones.MedioPagoReserva.TRANSFERENCIA,
@@ -215,6 +197,11 @@ class Command(BaseCommand):
             hora_inicio_actividad=datetime.time(10, 0), hora_fin_actividad=trekking.hora_termino(datetime.time(10, 0)),
             cantidad_adultos=3, precio_total_pesos=45000, estado_reserva=opciones.EstadoReserva.ESPERANDO_PAGO,
         )
+        for reserva in Reserva.objects.select_related('lugar__emprendedor'):
+            cuenta = reserva.lugar.cuenta_bancaria
+            if cuenta and not reserva.datos_cuenta_bancaria_al_reservar:
+                reserva.datos_cuenta_bancaria_al_reservar = cuenta.como_datos()
+                reserva.save(update_fields=['datos_cuenta_bancaria_al_reservar'])
 
         criterios = list(CriterioEvaluacion.objects.all())
         for reserva, autor, estrellas, texto in (

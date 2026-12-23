@@ -32,7 +32,6 @@
             line-height: 1.5;
         }
 
-        /* Barra superior de accesibilidad y recordatorio */
         .assist-bar {
             display: flex;
             align-items: center;
@@ -111,7 +110,6 @@
             gap: 20px;
         }
 
-        /* Alertas grandes */
         .bt-alert-ok {
             background: #e9f5ea;
             border: 2px solid #7ab986;
@@ -139,7 +137,6 @@
             gap: 10px;
         }
 
-        /* Tarjeta vista previa de la unidad elegida */
         .preview-box {
             background: #faf9f5;
             border: 2px solid #dce2d6;
@@ -218,7 +215,6 @@
         }
         .bt-pill i { color: #3e4f29; }
 
-        /* Política de cancelación visible antes de reservar */
         .policy-preview {
             background: #eef3e8;
             border-top: 1px solid #d5e2c6;
@@ -230,7 +226,6 @@
             gap: 10px;
         }
 
-        /* Campos grandes y legibles */
         .bt-grid-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -268,7 +263,6 @@
             color: #46534b;
         }
 
-        /* Servicios incluidos, especiales y extras pagados */
         .extras-box {
             background: #faf9f5;
             border: 2px solid #dce2d6;
@@ -329,7 +323,6 @@
             font-size: calc(0.95rem * var(--bt-font-scale));
         }
 
-        /* Cupón */
         .bt-cupon-row {
             display: flex;
             gap: 10px;
@@ -349,7 +342,6 @@
         }
         .bt-btn-outline:hover { background: #eef3e8; }
 
-        /* Resumen lateral */
         .summary-card {
             position: sticky;
             top: 24px;
@@ -413,7 +405,6 @@
         }
         .btn-submit-full:hover { background: #26332c; }
 
-        /* Confirmación + Datos bancarios */
         .confirm-card {
             margin-top: 18px;
             background: #e9f5ea;
@@ -436,9 +427,6 @@
             line-height: 1.5;
         }
 
-        /* =============================================================
-           POP-UP DE RESEÑA (DISEÑO DE CATALINA + 5 CRITERIOS)
-           ============================================================= */
         .modal-overlay {
             position: fixed;
             inset: 0;
@@ -624,7 +612,6 @@
 
     <main class="viajero-container">
 
-        <!-- Barra de ayuda visual -->
         <div class="assist-bar">
             <div class="assist-text">
                 <i class="fa-solid fa-compass" style="color:#3e4f29;font-size:1.25rem;"></i>
@@ -655,13 +642,11 @@
         </div>
 
         <div class="booking-layout">
-            <!-- COLUMNA IZQUIERDA: FORMULARIO -->
             <section class="bt-card">
                 <form id="formReservaViajero" class="bt-form" method="POST" action="{% url 'reservas' %}">
                     {% csrf_token %}
                     <input type="hidden" name="accion" value="crear_reserva">
 
-                    <!-- 1. Selección de lugar / modalidad -->
                     <div class="bt-field">
                         <label for="unidadSelect">1. Elige dónde alojarte o qué actividad realizar</label>
                         <select id="unidadSelect" name="id_unidad_reservable" required>
@@ -673,7 +658,6 @@
                         </select>
                     </div>
 
-                    <!-- Vista previa con foto, calificación, Google y política de cancelación -->
                     <div class="preview-box">
                         <div class="preview-top">
                             <div class="preview-img-wrap">
@@ -702,7 +686,6 @@
                         </div>
                     </div>
 
-                    <!-- 2. Fechas (y horario si es actividad recreativa) -->
                     <div class="bt-grid-2">
                         <div class="bt-field">
                             <label for="fechaInicio">2. Fecha de llegada o actividad</label>
@@ -714,14 +697,12 @@
                         </div>
                     </div>
 
-                    <!-- Horario de salida (visible solo para actividades recreativas con horario) -->
                     <div class="bt-field hidden" id="wrapperHoraActividad">
                         <label for="horaInicioActividad">Elige la hora de inicio de la actividad</label>
                         <input type="time" id="horaInicioActividad" name="hora_inicio_actividad" disabled>
                         <small class="bt-helper" id="helperHorarioActividad"></small>
                     </div>
 
-                    <!-- 3. Adultos y niños -->
                     <div class="bt-grid-2">
                         <div class="bt-field">
                             <label for="adultosInput">3. Adultos</label>
@@ -734,7 +715,6 @@
                     </div>
                     <small class="bt-helper" id="helperCupo" style="margin-top:-12px;"></small>
 
-                    <!-- 4. Servicios adicionales pagados y beneficios por fecha especial -->
                     <div class="extras-box hidden" id="extrasSection">
                         <div class="extras-title">
                             <i class="fa-solid fa-sparkles" style="color:#3e4f29;"></i>
@@ -744,7 +724,6 @@
                         <div id="paidExtrasArea" style="display:flex;flex-direction:column;gap:10px;"></div>
                     </div>
 
-                    <!-- 5. Cupón de descuento -->
                     <div class="bt-field">
                         <label for="codigoCupon">¿Tienes un cupón de descuento? (opcional — prueba con <strong>BIO15</strong> en cabañas)</label>
                         <div class="bt-cupon-row">
@@ -754,13 +733,11 @@
                         <small class="bt-helper" id="cuponFeedback"></small>
                     </div>
 
-                    <!-- Campos ocultos de respaldo -->
                     <input type="hidden" id="cantidadPersonasHidden" name="cantidad_personas" value="2">
                     <input type="hidden" id="precioFinalInput" name="precio_final" value="0">
                 </form>
             </section>
 
-            <!-- COLUMNA DERECHA: RESUMEN EN VIVO -->
             <aside class="bt-card summary-card">
                 <h3>Resumen de tu reserva</h3>
 
@@ -840,9 +817,6 @@
         </div>
     </main>
 
-    <!-- ===============================================================
-         POP-UP DE RESEÑA CON 5 CRITERIOS Y DESCARTE (CATALINA)
-         =============================================================== -->
     {% if recordatorio_resena %}
         <div id="reviewModalOverlay" class="modal-overlay {% if not abrir_popup_resena %}hidden{% endif %}" role="dialog" aria-modal="true" aria-labelledby="tituloPopupResena">
             <div class="modal-card">
@@ -861,7 +835,6 @@
                     <input type="hidden" name="subaccion" id="popupSubaccion" value="enviar">
                     <input type="hidden" name="estrellas_general" id="estrellasGeneralInput" value="">
 
-                    <!-- Calificación general obligatoria -->
                     <div class="star-section-main">
                         <strong style="font-size:1.05rem;color:#1f2a22;">Calificación general</strong>
                         <div class="star-row-big" id="mainStarsRow">
@@ -875,7 +848,6 @@
                         <small style="color:#526058;">Evaluación obligatoria</small>
                     </div>
 
-                    <!-- 5 Criterios opcionales normalizados -->
                     <div style="margin-bottom:16px;">
                         <strong style="font-size:1rem;color:#1f2a22;display:block;margin-bottom:2px;">Cuéntanos un poco más</strong>
                         <small style="color:#526058;display:block;margin-bottom:10px;">Evalúa los siguientes aspectos de tu experiencia (opcional).</small>
@@ -898,7 +870,6 @@
                         {% endfor %}
                     </div>
 
-                    <!-- Comentario opcional -->
                     <div>
                         <strong style="font-size:0.98rem;color:#1f2a22;">Comparte tu experiencia (opcional)</strong>
                         <textarea name="comentario_resena" class="modal-textarea" placeholder="¿Qué destacarías de tu experiencia? ¿Hay algo que podría mejorar?"></textarea>
@@ -931,12 +902,10 @@
         </div>
     {% endif %}
 
-    <!-- Catálogo completo en JSON seguro para JavaScript -->
     {{ unidades_disponibles|json_script:"catalogo-unidades-data" }}
 
     <script>
     document.addEventListener('DOMContentLoaded', () => {
-        // 1. Letra más grande
         const btnFont = document.getElementById('btnToggleFont');
         btnFont.addEventListener('click', () => {
             const activo = document.body.classList.toggle('letra-grande');
@@ -947,7 +916,6 @@
                 : '<i class="fa-solid fa-text-height"></i> Letra más grande';
         });
 
-        // 2. Datos del catálogo
         const catalogoLista = JSON.parse(document.getElementById('catalogo-unidades-data').textContent || '[]');
         const catalogoMap = {};
         catalogoLista.forEach(u => { catalogoMap[u.id] = u; });
@@ -994,7 +962,6 @@
 
         let descuentoPct = 0;
 
-        // Fechas iniciales (hoy y mañana)
         const hoy = new Date();
         const manana = new Date(hoy);
         manana.setDate(hoy.getDate() + 1);
@@ -1045,19 +1012,16 @@
                 }
             });
 
-            // Comodidades incluidas en la tarjeta preview
             if (incluidosPermanentes.length > 0) {
                 prevIncluidos.innerHTML = `<strong>Incluido sin costo:</strong> ${incluidosPermanentes.join(' · ')}`;
             } else {
                 prevIncluidos.textContent = '';
             }
 
-            // Recordar checkboxes ya marcados
             const marcados = new Set(
                 [...paidExtrasArea.querySelectorAll('input[name="servicios_adicionales"]:checked')].map(i => i.value)
             );
 
-            // Cortesías por fecha especial
             if (especialesVigentes.length > 0) {
                 specialServicesArea.classList.remove('hidden');
                 specialServicesArea.innerHTML = especialesVigentes.map(s => `
@@ -1072,7 +1036,6 @@
                 specialServicesArea.innerHTML = '';
             }
 
-            // Extras pagados opcionales
             paidExtrasArea.innerHTML = adicionalesVigentes.map(s => `
                 <label class="extra-option">
                     <div class="extra-left">
@@ -1165,7 +1128,6 @@
                 helperCupo.textContent = `Se cobra por persona y se descuenta de los cupos disponibles (máximo ${capacidad}).`;
             }
 
-            // Sumar extras pagados seleccionados
             let totalExtras = 0;
             paidExtrasArea.querySelectorAll('input[name="servicios_adicionales"]:checked').forEach(chk => {
                 const p = parseInt(chk.dataset.precio, 10) || 0;
@@ -1198,7 +1160,6 @@
             prevFoto.src = u.foto || 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=800';
             prevPolitica.textContent = u.politica_cancelacion || 'Flexible (sin costo avisando con 48 horas de anticipación)';
 
-            // Calificación BioTour (o Nuevo en BioTour)
             if (u.promedio_calificacion) {
                 const notaStr = String(u.promedio_calificacion).replace('.', ',');
                 prevRatingBioTour.innerHTML = `<i class="fa-solid fa-star" style="color:#d4a017;"></i> ${notaStr} · ${labelRangoBioTour(u.promedio_calificacion)}`;
@@ -1206,7 +1167,6 @@
                 prevRatingBioTour.innerHTML = `<i class="fa-solid fa-seedling" style="color:#3e4f29;"></i> Nuevo en BioTour · Sin evaluaciones todavía`;
             }
 
-            // Extra Google Reviews
             if (u.google_calificacion) {
                 prevRatingGoogle.classList.remove('hidden');
                 prevRatingGoogle.innerHTML = `<i class="fa-brands fa-google" style="color:#4285F4;"></i> ${String(u.google_calificacion).replace('.', ',')} en Google (${u.google_total_resenas || 0} opiniones)`;
@@ -1220,7 +1180,6 @@
             pillCapacidad.innerHTML = `<i class="fa-solid fa-users"></i> Máx. ${u.capacidad} personas`;
             pillCamas.innerHTML = `<i class="fa-solid fa-bed"></i> ${u.camas || 'Actividad o experiencia por el día'}`;
 
-            // Horarios si es actividad recreativa
             if (u.hora_inicio && u.hora_fin) {
                 pillHorario.classList.remove('hidden');
                 pillHorario.innerHTML = `<i class="fa-regular fa-clock"></i> ${u.hora_inicio} a ${u.hora_fin}` + (u.duracion_minutos ? ` (${u.duracion_minutos} min)` : '');
@@ -1261,7 +1220,6 @@
 
         actualizarUnidadCompleta();
 
-        // 3. Interacción del Pop-up de Reseña (Catalina)
         const modalOverlay = document.getElementById('reviewModalOverlay');
         const btnReabrir = document.getElementById('btnReabrirPopup');
         if (btnReabrir && modalOverlay) {

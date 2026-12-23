@@ -1,5 +1,3 @@
-# Para correr BioTour en un computador cualquiera, SIN MySQL (usa SQLite, un archivo).
-# Lo usan iniciar.bat e iniciar.sh. Para el proyecto completo con MySQL, usen requirements.txt.
 Django>=5.2,<5.3
 python-dotenv>=1.0
 Pillow>=10.0

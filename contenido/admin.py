@@ -28,4 +28,4 @@ class AceptacionTerminosAdmin(admin.ModelAdmin):
     list_display = ["usuario", "version_terminos", "fecha_hora_aceptacion"]
 
     def has_change_permission(self, request, obj=None):
-        return False  # Una aceptación no se modifica
+        return False

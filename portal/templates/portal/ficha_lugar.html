@@ -2,11 +2,6 @@
 {% load biotour %}
 {% block titulo %}{{ lugar.nombre_lugar }}{% endblock %}
 {% block contenido %}
-{% comment %}
-Ficha del lugar con el diseño del equipo (#ficha del prototipo, versión 4 dic) y los datos reales del equipo B:
-fotos, modalidades (unidades y actividades), adicionales, política de cancelación y evaluaciones.
-El contacto se ve solo con la sesión iniciada (regla del equipo B).
-{% endcomment %}
 <div class="wrap sec" style="padding-top:28px">
   <a class="crumb" href="{% url 'portal:buscar' %}"><span data-i="arrow"></span>Volver a los resultados</a>
   <div class="ficha" id="s-ficha">

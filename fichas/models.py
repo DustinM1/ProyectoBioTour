@@ -1,11 +1,3 @@
-"""
-FICHAS (modelo 9.5).
-
-Tablas: lugares_turisticos, unidades_reservables, servicios_recreativos,
-servicios_complementarios, servicios_complementarios_compatibles,
-categorias_del_lugar, fotos_del_lugar, videos_del_lugar, fechas_bloqueadas,
-resenas_google, lugares_favoritos.
-"""
 import datetime
 from decimal import Decimal
 
@@ -16,15 +8,8 @@ from django.utils import timezone
 from catalogos import opciones
 
 
-# ---------------------------------------------------------------------------
-# lugares_turisticos (la ficha pública)
-# ---------------------------------------------------------------------------
-
 class LugarTuristicoQuerySet(models.QuerySet):
     def visibles_en_portal(self):
-        """Regla 4: publicado y con la cuenta del emprendedor activa.
-        Regla 17 (equipo B): una pyme no formalizada se ve solo como publicidad, y solo si BioTour autorizó su publicidad
-        y la opción general "pymes de solo publicidad" está activa en el panel (configuracion_reservas)."""
         from reservas.models import ConfiguracionReservas
         lugares = self.filter(
             estado_lugar=opciones.EstadoLugar.PUBLICADO,
@@ -36,7 +21,6 @@ class LugarTuristicoQuerySet(models.QuerySet):
         return lugares.exclude(sin_formalizar & Q(emprendedor__publicidad_autorizada=False))
 
     def con_calificacion(self):
-        """Agrega promedio_biotour y total_evaluaciones (solo evaluaciones publicadas del viajero al lugar)."""
         filtro = Q(
             reservas__evaluaciones__tipo_evaluacion=opciones.TipoEvaluacion.VIAJERO_A_LUGAR,
             reservas__evaluaciones__estado_evaluacion=opciones.EstadoEvaluacion.PUBLICADA,
@@ -48,10 +32,6 @@ class LugarTuristicoQuerySet(models.QuerySet):
 
 
 class CuentaBancaria(models.Model):
-    """
-    Cuenta donde el viajero transfiere (tabla cuentas_bancarias de la v11). Una por pyme.
-    La administradora no la ve (regla 34). Antes estaba repetida en cada lugar (lugares_turisticos).
-    """
     id_cuenta_bancaria = models.AutoField(primary_key=True)
     emprendedor = models.OneToOneField('cuentas.Emprendedor', on_delete=models.PROTECT, db_column='id_emprendedor',
                                        related_name='cuenta_bancaria')
@@ -77,7 +57,6 @@ class CuentaBancaria(models.Model):
                     self.titular_cuenta_bancaria, self.rut_titular_cuenta])
 
     def como_datos(self):
-        """Copia que se congela en la reserva (reservas.datos_cuenta_bancaria_al_reservar)."""
         return {'banco': self.banco_cuenta, 'tipo_cuenta': self.tipo_cuenta_bancaria, 'numero': self.numero_cuenta_bancaria,
                 'titular': self.titular_cuenta_bancaria, 'rut': self.rut_titular_cuenta}
 
@@ -99,7 +78,6 @@ class LugarTuristico(models.Model):
         'catalogos.PoliticaCancelacion', on_delete=models.PROTECT, db_column='id_politica_cancelacion',
         related_name='lugares', blank=True, null=True,
     )
-    # La cuenta bancaria ya no está aquí: en la v11 es una por pyme (tabla cuentas_bancarias, modelo CuentaBancaria)
     estado_lugar = models.CharField(max_length=40, choices=opciones.EstadoLugar.choices, default=opciones.EstadoLugar.BORRADOR)
     verificado_en_visita = models.BooleanField(default=False)
     id_lugar_en_google_maps = models.CharField(max_length=120, blank=True, null=True)
@@ -120,7 +98,6 @@ class LugarTuristico(models.Model):
             models.Index(fields=['estado_lugar', 'reservas_habilitadas'], name='lugares_estado_reservas_idx'),
         ]
         constraints = [
-            # Regla 23 (parte que la base puede revisar): con reservas habilitadas, la política es obligatoria.
             models.CheckConstraint(
                 condition=Q(reservas_habilitadas=False) | Q(politica_cancelacion__isnull=False),
                 name='lugar_con_reservas_tiene_politica',
@@ -132,7 +109,6 @@ class LugarTuristico(models.Model):
 
     @property
     def cuenta_bancaria(self):
-        """La cuenta de la pyme dueña del lugar (v11: una por pyme), o None."""
         return CuentaBancaria.objects.filter(emprendedor_id=self.emprendedor_id).first()
 
     @property
@@ -142,16 +118,9 @@ class LugarTuristico(models.Model):
 
     @property
     def foto_principal(self):
-        """La foto general (sin unidad ni actividad) con menor orden_en_galeria."""
         return self.fotos.filter(unidad_reservable__isnull=True, servicio_recreativo__isnull=True).order_by('orden_en_galeria').first()
 
     def servicios_para(self, unidad=None, actividad=None, solo_pagados=None):
-        """
-        Servicios complementarios activos que sirven para una unidad o una actividad de este lugar
-        (regla 11): los que no tienen filas de compatibilidad (valen para todo el lugar)
-        más los que tienen una fila con esa unidad o actividad.
-        En actividades no se ofrecen servicios "por noche".
-        """
         filtro_modalidad = Q(compatibilidades__isnull=True)
         if unidad is not None:
             filtro_modalidad |= Q(compatibilidades__unidad_reservable=unidad)
@@ -165,10 +134,6 @@ class LugarTuristico(models.Model):
         return servicios.distinct().order_by('es_adicional_pagado', 'nombre_servicio_complementario')
 
     def calificacion_biotour(self):
-        """
-        Promedio REAL (sin redondear) y cantidad de evaluaciones publicadas del viajero al lugar.
-        Devuelve (None, 0) si no tiene: se muestra "Nuevo en BioTour".
-        """
         from reservas.models import Evaluacion
         datos = Evaluacion.objects.filter(
             reserva__lugar=self,
@@ -178,10 +143,6 @@ class LugarTuristico(models.Model):
         promedio = Decimal(str(datos['promedio'])) if datos['promedio'] is not None else None
         return promedio, datos['total']
 
-
-# ---------------------------------------------------------------------------
-# Modalidades: unidades reservables (alojamientos y espacios) y servicios recreativos (actividades)
-# ---------------------------------------------------------------------------
 
 class UnidadReservable(models.Model):
     id_unidad_reservable = models.AutoField(primary_key=True)
@@ -248,14 +209,9 @@ class ServicioRecreativo(models.Model):
         return f'{self.lugar} — {self.nombre_servicio_recreativo}'
 
     def hora_termino(self, hora_inicio):
-        """Regla 10: hora_fin_actividad = hora_inicio_actividad + duracion_minutos."""
         inicio = datetime.datetime.combine(datetime.date(2000, 1, 1), hora_inicio)
         return (inicio + datetime.timedelta(minutes=self.duracion_minutos)).time()
 
-
-# ---------------------------------------------------------------------------
-# Servicios complementarios (comodidades incluidas, adicionales pagados y fechas especiales)
-# ---------------------------------------------------------------------------
 
 class ServicioComplementario(models.Model):
     id_servicio_complementario = models.AutoField(primary_key=True)
@@ -281,7 +237,6 @@ class ServicioComplementario(models.Model):
             models.Index(fields=['lugar', 'fecha_inicio_disponibilidad', 'fecha_fin_disponibilidad'], name='servcomp_lugar_fechas_idx'),
         ]
         constraints = [
-            # Regla 9
             models.CheckConstraint(
                 condition=(
                     Q(es_adicional_pagado=False, tipo_cobro_servicio='incluido', precio_servicio_pesos=0)
@@ -303,10 +258,6 @@ class ServicioComplementario(models.Model):
 
 
 class ServicioComplementarioCompatible(models.Model):
-    """
-    Con qué unidades y actividades es compatible cada servicio complementario (punto 9 de Catalina).
-    Exactamente una unidad o una actividad por fila. Sin filas = compatible con todo el lugar.
-    """
     id_compatibilidad = models.AutoField(primary_key=True)
     servicio_complementario = models.ForeignKey(
         ServicioComplementario, on_delete=models.CASCADE, db_column='id_servicio_complementario', related_name='compatibilidades',
@@ -350,10 +301,6 @@ class CategoriaDelLugar(models.Model):
             models.UniqueConstraint(fields=['lugar', 'categoria'], name='categoria_unica_por_lugar'),
         ]
 
-
-# ---------------------------------------------------------------------------
-# Fotos y videos
-# ---------------------------------------------------------------------------
 
 class FotoDelLugar(models.Model):
     id_foto = models.AutoField(primary_key=True)
@@ -408,10 +355,6 @@ class VideoDelLugar(models.Model):
         ]
 
 
-# ---------------------------------------------------------------------------
-# fechas_bloqueadas
-# ---------------------------------------------------------------------------
-
 class FechaBloqueada(models.Model):
     id_bloqueo = models.AutoField(primary_key=True)
     unidad_reservable = models.ForeignKey(
@@ -422,7 +365,6 @@ class FechaBloqueada(models.Model):
     )
     fecha_inicio_bloqueo = models.DateField()
     fecha_fin_bloqueo = models.DateField()
-    # Cierre por horas (equipo B, regla 32 de la v11): solo para actividades. Vacías = el día completo.
     hora_inicio_bloqueo = models.TimeField(blank=True, null=True)
     hora_fin_bloqueo = models.TimeField(blank=True, null=True)
     motivo_bloqueo = models.CharField(max_length=150, blank=True, null=True)
@@ -449,7 +391,6 @@ class FechaBloqueada(models.Model):
                 condition=Q(fecha_fin_bloqueo__gte=models.F('fecha_inicio_bloqueo')),
                 name='bloqueo_fechas_validas',
             ),
-            # Sin horas (día completo), o con las dos horas, el término después del inicio y solo en actividades
             models.CheckConstraint(
                 condition=(
                     Q(hora_inicio_bloqueo__isnull=True, hora_fin_bloqueo__isnull=True)
@@ -471,10 +412,6 @@ class FechaBloqueada(models.Model):
         return f'de {self.hora_inicio_bloqueo:%H:%M} a {self.hora_fin_bloqueo:%H:%M}'
 
 
-# ---------------------------------------------------------------------------
-# resenas_google
-# ---------------------------------------------------------------------------
-
 class ResenaGoogle(models.Model):
     id_resena_google = models.AutoField(primary_key=True)
     lugar = models.ForeignKey(LugarTuristico, on_delete=models.CASCADE, db_column='id_lugar', related_name='resenas_google')
@@ -494,10 +431,6 @@ class ResenaGoogle(models.Model):
             models.CheckConstraint(condition=Q(estrellas_google__gte=1) & Q(estrellas_google__lte=5), name='resena_google_estrellas_1_a_5'),
         ]
 
-
-# ---------------------------------------------------------------------------
-# lugares_favoritos (portal público)
-# ---------------------------------------------------------------------------
 
 class LugarFavorito(models.Model):
     id_lugar_favorito = models.AutoField(primary_key=True)

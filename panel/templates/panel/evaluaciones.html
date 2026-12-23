@@ -33,7 +33,6 @@
   {% empty %}<div class="empty"><b>No hay respuestas por revisar</b></div>{% endfor %}
 </div></section>
 
-{# Equipo B: evaluaciones que la pyme pidió revisar. Se ven con el mismo diseño del panel. #}
 <section class="card"><div class="hd"><h2>Reportadas por la pyme ({{ reportadas|length }})</h2></div><div class="bd" style="display:grid;gap:12px">
   {% for e in reportadas %}
   <article class="okbox">

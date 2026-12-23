@@ -1,19 +1,4 @@
-"""Listas iniciales de BioTour (UNIÓN de los dos equipos, docs/UNION.md).
-
-Se cargan solas con "python manage.py migrate" (migración catalogos 0002), así todas
-las bases parten con las mismas listas. Si BioTour cambia algo después, se cambia desde
-el panel; no se edita este archivo para eso.
-
-Origen:
-  - Comunas, tipos de servicio, comodidades, categorías, políticas (con el texto de Catalina)
-    y criterios con descripción: equipo B.
-  - Planes: imagen de planes que entregó el profesor (base v11, equipo A).
-Los códigos de plan van como texto ("digital", "impulso", "medida") porque una migración
-no debe depender de las clases del modelo.
-"""
-
 COMUNAS = [
-    # Las 14 comunas de la Provincia del Biobío. Por ahora solo Santa Bárbara está activa (modelo 9.5).
     ('Alto Biobío', False), ('Antuco', False), ('Cabrero', False), ('Laja', False),
     ('Los Ángeles', False), ('Mulchén', False), ('Nacimiento', False), ('Negrete', False),
     ('Quilaco', False), ('Quilleco', False), ('San Rosendo', False), ('Santa Bárbara', True),
@@ -39,13 +24,11 @@ COMODIDADES = [
     'Admite mascotas', 'Acceso para silla de ruedas', 'Juegos infantiles', 'Televisión',
 ]
 
-# 20 dic: el equipo quitó "Gastronomía" y "Cultura y tradiciones" (no son del rubro de la página).
 CATEGORIAS = [
     'Naturaleza', 'Aventura', 'Río y piscina', 'Termas y tinajas', 'Nieve',
     'Descanso y familia',
 ]
 
-# Planes reales: imagen de planes que entregó el profesor
 PLANES = [
     {
         "codigo_plan": "digital", "nombre_plan": "Plan 1", "nombre_comercial_plan": "Presencia Digital",
@@ -76,7 +59,6 @@ PLANES = [
     },
 ]
 
-# Políticas de Catalina. Tramos: (horas mínimas de anticipación, porcentaje de devolución).
 POLITICAS = [
     ('Flexible',
      'Mayor flexibilidad para el viajero. 1 día o más de anticipación: devolución total (100 %). '
@@ -103,10 +85,7 @@ CRITERIOS = [
 ]
 
 
-
 def cargar(obtener_modelo):
-    """Crea lo que falte, sin duplicar ni pisar cambios hechos desde el panel.
-    obtener_modelo("Comuna") entrega el modelo (en la migración, el modelo histórico)."""
     Comuna = obtener_modelo("Comuna")
     TipoServicio = obtener_modelo("TipoServicio")
     Comodidad = obtener_modelo("Comodidad")

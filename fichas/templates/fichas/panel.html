@@ -8,10 +8,11 @@
   <p class="bajada">Plan de hoy: {{ emprendedor.plan_efectivo }}.{% if total_evaluaciones %} Tu calificación: <strong>{{ promedio|floatformat:1 }}</strong> ({{ total_evaluaciones }} evaluaci{{ total_evaluaciones|pluralize:"ón,ones" }}) · {{ permanencia }}.{% endif %}</p>
   {% if permanencia == 'Activo en observación' %}<div class="msg"><span data-i="alert"></span><span>Tu calificación está entre 3,0 y 3,9. Si baja de 3,0 con al menos 5 evaluaciones, tus lugares se suspenden (términos para prestadores, punto 16). Revisa las evaluaciones y responde las que puedas.</span></div>{% endif %}
 
-  {% if por_confirmar or devoluciones or evaluaciones_sin_responder or esperando_viajero or reprogramaciones or promociones_pendientes %}
+  {% if por_confirmar or devoluciones or pago_por_confirmar or evaluaciones_sin_responder or esperando_viajero or reprogramaciones or promociones_pendientes %}
   <section class="box por-hacer">
     <h2>Para hacer hoy</h2>
     <ul>
+      {% for r in pago_por_confirmar %}<li><span data-i="alert"></span><span><b>{{ r.codigo_reserva }}</b> · el viajero canceló antes de que revisaras su transferencia. Dinos si te llegó el pago.</span><a class="btn b-solid b-pill" href="{% url 'reservas:detalle' r.codigo_reserva %}">Revisar el pago</a></li>{% endfor %}
       {% for r in devoluciones %}<li><span data-i="alert"></span><span><b>{{ r.codigo_reserva }}</b> · devolver {{ r.monto_devolucion_pesos|pesos }} al viajero: {% if r.urgencia == 'normal' %}{{ r.texto_plazo }}{% else %}<strong style="color:var(--bad)">{{ r.texto_plazo }}</strong>{% endif %}</span><a class="btn b-solid b-pill" href="{% url 'reservas:detalle' r.codigo_reserva %}">Registrar devolución</a></li>{% endfor %}
       {% for r in por_confirmar %}<li><span data-i="inbox"></span><span><b>{{ r.codigo_reserva }}</b> · {{ r.modalidad }} · el viajero subió el comprobante{% if r.horas_esperando >= 24 %} <strong style="color:var(--bad)">hace más de 24 horas</strong>{% elif r.horas_esperando >= 1 %} hace {{ r.horas_esperando }} hora{{ r.horas_esperando|pluralize }}{% endif %}.</span><a class="btn b-solid b-pill" href="{% url 'reservas:detalle' r.codigo_reserva %}">Revisar el pago</a></li>{% endfor %}
       {% for r in esperando_viajero %}<li><span data-i="inbox"></span><span><b>{{ r.codigo_reserva }}</b> · pediste revisar el pago; esperando un nuevo comprobante hasta el {{ r.plazo_subir_comprobante|date:"j-m H:i" }}.</span><a class="btn b-line b-pill" href="{% url 'reservas:detalle' r.codigo_reserva %}">Ver</a></li>{% endfor %}

@@ -10,7 +10,6 @@ from inicio.reglas import (
 
 
 class PruebasFuncionalesPF01(TestCase):
-    """1. Pruebas funcionales: cada regla individual por separado."""
 
     def test_01_cabana_exclusiva_con_persona_extra_y_cupon(self):
         total = calcular_precio_final(
@@ -53,7 +52,6 @@ class PruebasFuncionalesPF01(TestCase):
 
 
 class PruebasIntegracionPI01(TestCase):
-    """2. Pruebas de integración: vistas, sesiones y reglas trabajando juntas."""
 
     def setUp(self):
         self.client = Client()
@@ -98,7 +96,6 @@ class PruebasIntegracionPI01(TestCase):
 
 
 class PruebasSeguridadPS01(TestCase):
-    """3. Pruebas de seguridad automatizadas: acceso, XSS e inyección."""
 
     def setUp(self):
         self.client = Client()

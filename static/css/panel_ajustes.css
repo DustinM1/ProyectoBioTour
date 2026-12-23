@@ -1,8 +1,3 @@
-/* =====================================================================
-   BioTour · ajustes del panel (se carga después de panel.css)
-   Solo lo que Django necesita y el prototipo no tenía: mensajes, errores de formularios
-   y formularios de filtro que envían a la página. Mismas variables de color del diseño.
-   ===================================================================== */
 [hidden]{display:none!important}
 html.letra-grande body{zoom:1.12}
 .mensajes{display:grid;gap:8px}
@@ -23,14 +18,6 @@ a.kpi:hover{background:var(--surface-2)}
 .f{align-content:start}
 .f2{align-items:start}
 
-/* =====================================================================
-   Panel más fácil de leer (pedido del equipo, 20 dic): "todo muy blanco, no sé dónde apretar".
-   - La barra lateral tiene un fondo verde suave y la sección abierta va en verde con letra blanca.
-   - Los títulos de grupo se separan con una línea.
-   - Las tarjetas tienen su título sobre un fondo gris suave.
-   - En las tablas, toda la fila se puede tocar y el botón "Ver" se ve siempre, también en el celular.
-   - Los botones secundarios tienen borde verde, para que se note que son botones.
-   ===================================================================== */
 .side{background:var(--brand-soft);border-right-color:color-mix(in srgb,var(--brand) 18%,var(--line))}
 .nav a{color:var(--fg)}
 .nav a:hover{background:color-mix(in srgb,var(--brand) 10%,var(--surface))}
@@ -48,3 +35,4 @@ a.kpi:hover{background:var(--surface-2)}
 .t th{color:var(--fg)}
 @media (max-width:860px){.t td.go{display:flex!important;justify-content:flex-end;padding-top:8px}}
 .lk,.kv dd a,.note a{text-decoration:underline;text-underline-offset:2px}
+.todo:has(li) + [data-vacio-todo]{display:none}

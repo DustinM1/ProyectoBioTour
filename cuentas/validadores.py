@@ -1,11 +1,3 @@
-"""Validación del RUT chileno.
-
-El último carácter (dígito verificador) se calcula con el "módulo 11":
-  1. Se toman los números del RUT de derecha a izquierda.
-  2. Se multiplican por 2, 3, 4, 5, 6, 7, y se vuelve a empezar en 2.
-  3. Se suman los resultados.
-  4. Dígito = 11 - (suma % 11). Si da 11 es "0", si da 10 es "K".
-"""
 from django.core.exceptions import ValidationError
 
 
@@ -24,10 +16,6 @@ def calcular_digito_verificador(numero):
 
 
 def normalizar_rut(rut):
-    """Deja el RUT como 12345678-5: sin puntos, con guion y K mayúscula.
-
-    Lanza ValidationError si el RUT no es válido.
-    """
     limpio = rut.replace(".", "").replace("-", "").replace(" ", "").upper()
     if len(limpio) < 2:
         raise ValidationError("Escribe el RUT completo, con su dígito verificador.")
@@ -40,5 +28,4 @@ def normalizar_rut(rut):
 
 
 def validar_rut(rut):
-    """Para usar en validators=[validar_rut] de un campo."""
     normalizar_rut(rut)

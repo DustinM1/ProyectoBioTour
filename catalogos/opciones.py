@@ -1,10 +1,3 @@
-"""
-Listas de opciones (Enum del modelo 9.5).
-
-En la base de datos se guardan como texto (varchar). Para agregar una opción
-basta con sumarla aquí y crear una migración; no hay que tocar MySQL a mano.
-El primer valor de cada línea es lo que se guarda; el segundo es lo que ve la persona.
-"""
 from django.db import models
 
 
@@ -114,10 +107,10 @@ class TipoCobroServicio(models.TextChoices):
 class EstadoReserva(models.TextChoices):
     ESPERANDO_PAGO = 'esperando_pago', 'Esperando pago'
     PENDIENTE_CONFIRMACION = 'pendiente_confirmacion', 'Pendiente de confirmación'
-    PAGO_OBSERVADO = 'pago_observado', 'Pago observado'      # v11: la pyme pidió otro comprobante
-    PAGO_RECHAZADO = 'pago_rechazado', 'Pago rechazado'      # v11: la pyme no recibió el pago; las fechas se liberan
+    PAGO_OBSERVADO = 'pago_observado', 'Pago observado'
+    PAGO_RECHAZADO = 'pago_rechazado', 'Pago rechazado'
     ACEPTADA = 'aceptada', 'Aceptada'
-    EXPIRADA = 'expirada', 'Expirada'                        # v11: no pagó dentro del plazo; las fechas se liberan
+    EXPIRADA = 'expirada', 'Expirada'
     CANCELADA = 'cancelada', 'Cancelada'
     NO_SE_PRESENTO = 'no_se_presento', 'No se presentó'
 
@@ -162,7 +155,6 @@ class TipoDescuento(models.TextChoices):
 
 
 class ParticipacionCampana(models.TextChoices):
-    """Equipo B: un lugar entra a una campaña solo si la pyme acepta, porque el descuento sale de lo que ella recibe."""
     INVITADA = 'invitada', 'Invitada (falta que la pyme acepte)'
     ACEPTADA = 'aceptada', 'Aceptada por la pyme'
 

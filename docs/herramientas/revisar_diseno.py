@@ -1,21 +1,3 @@
-"""Revisión automática del diseño con Playwright (docs/DESIGN.md, sección 6).
-
-Toma capturas de cada página en computador y celular, en tema claro y oscuro,
-y avisa de problemas que se ven a simple vista:
-  - la página es más ancha que la pantalla (aparece barra horizontal),
-  - texto en MAYÚSCULAS por estilo (señal de "hecho con IA"),
-  - contraste de texto bajo 4,5 (bajo 3 en textos grandes),
-  - botones o enlaces sueltos de menos de 44 px de alto,
-  - imágenes que no cargan y errores de JavaScript.
-
-Uso (con el servidor corriendo y los datos de cargar_datos_ejemplo y cargar_demo):
-    pip install playwright
-    playwright install chromium
-    python docs/herramientas/revisar_diseno.py            # todo
-    python docs/herramientas/revisar_diseno.py --rapido   # solo computador y tema claro
-
-Las capturas quedan en la carpeta capturas_diseno/ (no se sube a GitHub).
-"""
 import argparse
 import json
 import pathlib
@@ -27,7 +9,6 @@ from playwright.sync_api import sync_playwright
 BASE = "http://127.0.0.1:8000"
 SALIDA = pathlib.Path("capturas_diseno")
 
-# (cuenta, clave, páginas). Cuenta None = sin sesión.
 RECORRIDO = [
     (None, None, ["/", "/buscar/", "/buscar/?que=zzz", "/lugar/1/", "/postula-tu-pyme/", "/cuentas/ingresar/",
                   "/cuentas/registro/", "/terminos/viajeros/"]),

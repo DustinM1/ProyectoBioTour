@@ -1,4 +1,3 @@
-{% comment %}Menú de la cuenta (cabecera del computador y cajón del celular). Cada rol ve lo suyo.{% endcomment %}
 {% if user.es_viajero %}
 <a href="{% url 'reservas:mis_reservas' %}">{% if iconos %}<span data-i="cal"></span>{% endif %}Mis reservas</a>
 <a href="{% url 'reservas:mis_favoritos' %}">{% if iconos %}<span data-i="heart"></span>{% endif %}Mis favoritos</a>

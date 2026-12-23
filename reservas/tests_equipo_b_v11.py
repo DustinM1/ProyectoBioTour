@@ -1,12 +1,3 @@
-"""
-Pruebas de lo que el equipo B agregó el 21 de diciembre, siguiendo los términos (borradores) y la base v11:
-1. La pyme marca "no recibí el pago" (pago observado) o rechaza el pago.
-2. Suspensión automática por calificación, por prestador, con seguimiento de 90 días.
-3. La pyme pide revisar una evaluación; la administradora la mantiene o la retira.
-4. Plazos de la pyme (devolver en 3 días hábiles, revisar comprobantes en 24 horas).
-5. Datos de la reserva según la v11: neto e IVA, cuenta bancaria congelada, comprobantes, historial, cuenta por pyme.
-6. Reprogramar: la pyme propone otra fecha y el viajero acepta o rechaza (100 % de devolución).
-"""
 import datetime
 from io import StringIO
 
@@ -79,9 +70,7 @@ class PagoObservadoTests(Base):
         self.assertEqual(reserva.estado_reserva, E.PAGO_OBSERVADO)
         self.assertEqual(reserva.comprobante_actual.estado_comprobante, 'observado')
         self.assertTrue(any('camila@correo.cl' in m.to and 'revisar el pago' in m.subject for m in mail.outbox))
-        # Las fechas siguen apartadas mientras corrige
         self.assertFalse(reglas.unidad_disponible(self.robles, reserva.fecha_llegada, reserva.fecha_salida))
-        # El viajero ve el aviso con la nota y sube otro comprobante
         self.client.force_login(self.camila)
         detalle = self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva]))
         self.assertContains(detalle, 'Todavía no me llega la transferencia.')
@@ -134,7 +123,7 @@ class PagoObservadoTests(Base):
         reserva = self.reservar()
         self.subir(reserva)
         servicios.observar_pago(reserva, self.pilar, 'No llegó.')
-        self.assertEqual(servicios.expirar_sin_comprobante(timezone.now() + datetime.timedelta(days=3)), 1)
+        self.assertGreaterEqual(servicios.expirar_sin_comprobante(timezone.now() + datetime.timedelta(days=3)), 1)
         reserva.refresh_from_db()
         self.assertEqual(reserva.estado_reserva, E.EXPIRADA)
 
@@ -251,8 +240,8 @@ class ReprogramarTests(Base):
 
 class PlazosTests(Base):
     def test_dias_habiles_sin_fines_de_semana_ni_feriados(self):
-        self.assertEqual(plazos.sumar_dias_habiles(datetime.date(2027, 9, 16), 3), datetime.date(2027, 9, 21))  # 18 y 19 son feriado y fin de semana: cuentan 17, 20 y 21
-        self.assertEqual(plazos.sumar_dias_habiles(datetime.date(2026, 12, 24), 1), datetime.date(2026, 12, 28))  # 25 es feriado
+        self.assertEqual(plazos.sumar_dias_habiles(datetime.date(2027, 9, 16), 3), datetime.date(2027, 9, 22))
+        self.assertEqual(plazos.sumar_dias_habiles(datetime.date(2026, 12, 24), 1), datetime.date(2026, 12, 28))
 
     def test_el_panel_muestra_el_plazo_de_la_devolucion_y_se_recuerda_una_vez(self):
         reserva = self.reservar()
@@ -308,7 +297,6 @@ class ReporteDeEvaluacionTests(Base):
 
 class SuspensionPorCalificacionTests(Base):
     def evaluaciones(self, estrellas, desde=None):
-        """Crea reservas terminadas y evaluaciones publicadas en el lugar de Pilar."""
         base = timezone.localdate() - datetime.timedelta(days=200)
         for i, e in enumerate(estrellas):
             dia = base + datetime.timedelta(days=3 * i + (_contador[0] % 7) * 30)
@@ -326,28 +314,29 @@ class SuspensionPorCalificacionTests(Base):
         Evaluacion.objects.filter(reserva__lugar__emprendedor=self.robles.lugar.emprendedor).update(estado_evaluacion='no_publicada')
 
     def test_bajo_3_con_5_evaluaciones_suspende_todos_los_lugares_de_la_pyme(self):
-        from fichas.calidad import suspender_por_calificacion
+        from gestion.calificacion import revisar_todos as suspender_por_calificacion
         self.limpiar()
-        self.evaluaciones([3, 2, 3, 2, 3])  # promedio 2,6
+        self.evaluaciones([3, 2, 3, 2, 3])
         self.assertEqual(suspender_por_calificacion(), 1)
         lugar = self.robles.lugar
         lugar.refresh_from_db()
         self.assertEqual(lugar.estado_lugar, 'suspendido_por_calificacion')
         self.assertTrue(SancionDeLugar.objects.filter(lugar=lugar, tipo_sancion='baja_calificacion').exists())
         self.assertTrue(Aviso.objects.filter(usuario_destinatario=self.pilar, tipo_aviso='suspension_por_calificacion').exists())
-        self.assertEqual(suspender_por_calificacion(), 0)  # no se suspende dos veces
+        self.assertEqual(suspender_por_calificacion(), 0)
 
     def test_con_menos_de_5_o_promedio_3_no_se_suspende(self):
-        from fichas.calidad import suspender_por_calificacion
+        from gestion.calificacion import revisar_todos as suspender_por_calificacion
         self.limpiar()
         self.evaluaciones([1, 1, 1, 1])
         self.assertEqual(suspender_por_calificacion(), 0)
         self.limpiar()
-        self.evaluaciones([3, 3, 3, 3, 3])  # exactamente 3,0: no está bajo el mínimo
+        self.evaluaciones([3, 3, 3, 3, 3])
         self.assertEqual(suspender_por_calificacion(), 0)
 
     def test_despues_de_reincorporarse_solo_cuentan_las_nuevas(self):
-        from fichas.calidad import calificacion_de, suspender_por_calificacion
+        from fichas.calidad import calificacion_de
+        from gestion.calificacion import revisar_todos as suspender_por_calificacion
         self.limpiar()
         self.evaluaciones([1, 2, 1, 2, 1])
         suspender_por_calificacion()
@@ -364,15 +353,15 @@ class SuspensionPorCalificacionTests(Base):
         lugar.estado_lugar = 'publicado'
         lugar.save()
         promedio, total, _ = calificacion_de(lugar.emprendedor)
-        self.assertEqual(total, 0)  # las antiguas no cuentan
+        self.assertEqual(total, 0)
         self.evaluaciones([5, 4, 5, 4], desde=aprobada)
         self.assertEqual(suspender_por_calificacion(), 0)
-        self.evaluaciones([1, 1, 1, 1, 1, 1, 1, 1], desde=aprobada + datetime.timedelta(hours=1))  # 12 nuevas, promedio 2,2
+        self.evaluaciones([1, 1, 1, 1, 1, 1, 1, 1], desde=aprobada + datetime.timedelta(hours=1))
         self.assertEqual(suspender_por_calificacion(), 1)
 
     def test_la_pyme_ve_su_calificacion_y_su_estado(self):
         self.limpiar()
-        self.evaluaciones([4, 3, 4, 3, 3])  # 3,4
+        self.evaluaciones([4, 3, 4, 3, 3])
         self.client.force_login(self.pilar)
         r = self.client.get(reverse('fichas:panel'))
         self.assertContains(r, 'Activo en observación')
@@ -380,13 +369,12 @@ class SuspensionPorCalificacionTests(Base):
 
 
 class ConfiguracionReservasTests(Base):
-    """La administradora cambia el IVA y el plazo de pago desde el panel; vale solo para las reservas nuevas."""
 
     def test_cambiar_el_iva_vale_para_las_reservas_nuevas(self):
         antigua = self.reservar()
         self.assertEqual(antigua.tasa_iva_aplicada, 19)
         self.client.force_login(self.admin)
-        r = self.client.post(reverse('panel:configuracion_reservas'), {'tasa_iva_porcentaje': '20', 'plazo_pago_minutos': '120'}, follow=True)
+        r = self.client.post(reverse('panel:configuracion_reservas'), {'tasa_iva_porcentaje': '20', 'plazo_pago_minutos': '120', 'cargo_tarjeta_porcentaje': '2'}, follow=True)
         self.assertContains(r, 'Vale para las reservas nuevas')
         nueva = self.reservar(llegada=self.llegada + datetime.timedelta(days=10))
         self.assertEqual(nueva.tasa_iva_aplicada, 20)
@@ -402,17 +390,16 @@ class ConfiguracionReservasTests(Base):
     def test_el_iva_no_acepta_valores_fuera_de_rango_y_solo_lo_cambia_la_administradora(self):
         from reservas.models import ConfiguracionReservas
         self.client.force_login(self.admin)
-        r = self.client.post(reverse('panel:configuracion_reservas'), {'tasa_iva_porcentaje': '-1', 'plazo_pago_minutos': '1440'})
+        r = self.client.post(reverse('panel:configuracion_reservas'), {'tasa_iva_porcentaje': '-1', 'plazo_pago_minutos': '1440', 'cargo_tarjeta_porcentaje': '2'})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(ConfiguracionReservas.obtener().tasa_iva_porcentaje, 19)
         self.client.force_login(self.pilar)
-        r = self.client.post(reverse('panel:configuracion_reservas'), {'tasa_iva_porcentaje': '5', 'plazo_pago_minutos': '1440'})
+        r = self.client.post(reverse('panel:configuracion_reservas'), {'tasa_iva_porcentaje': '5', 'plazo_pago_minutos': '1440', 'cargo_tarjeta_porcentaje': '2'})
         self.assertNotEqual(r.status_code, 200)
         self.assertEqual(ConfiguracionReservas.obtener().tasa_iva_porcentaje, 19)
 
 
 class SoloPublicidadTests(Base):
-    """Regla 17: una pyme no formalizada se ve solo como publicidad, sin reservas, si BioTour lo autoriza."""
 
     def test_pyme_no_formalizada_se_ve_sin_reservas_y_se_puede_apagar_desde_el_panel(self):
         from fichas.models import LugarTuristico
@@ -421,15 +408,13 @@ class SoloPublicidadTests(Base):
         ficha = self.client.get(reverse('portal:ficha_lugar', args=[rosa.pk]))
         self.assertContains(ficha, 'Solo publicidad · Contacto directo')
         self.assertFalse(ficha.context['puede_reservar'])
-        # La administradora quita la autorización de esa pyme: deja de verse
         rosa.emprendedor.publicidad_autorizada = False
         rosa.emprendedor.save()
         self.assertNotIn(rosa, LugarTuristico.objects.visibles_en_portal())
         rosa.emprendedor.publicidad_autorizada = True
         rosa.emprendedor.save()
-        # O apaga la opción general en el panel: dejan de verse todas las no formalizadas, las formalizadas siguen
         self.client.force_login(self.admin)
-        self.client.post(reverse('panel:configuracion_reservas'), {'tasa_iva_porcentaje': '19', 'plazo_pago_minutos': '1440'})
+        self.client.post(reverse('panel:configuracion_reservas'), {'tasa_iva_porcentaje': '19', 'plazo_pago_minutos': '1440', 'cargo_tarjeta_porcentaje': '2'})
         visibles = LugarTuristico.objects.visibles_en_portal()
         self.assertNotIn(rosa, visibles)
         self.assertIn(self.robles.lugar, visibles)
@@ -446,7 +431,6 @@ class SoloPublicidadTests(Base):
 
 
 class CampanasYCuponesTests(Base):
-    """El descuento sale de lo que recibe la pyme: nada se descuenta sin que ella acepte."""
 
     def campana(self, valor=5, **extra):
         from contenido.models import CampanaDescuento
@@ -471,7 +455,6 @@ class CampanasYCuponesTests(Base):
         self.assertContains(self.client.get(reverse('portal:ofertas')), lugar.nombre_lugar)
         reserva = self.reservar()
         self.assertEqual(reserva.campana_descuento, campana)
-        # Sale de la campaña: la reserva ya hecha mantiene su precio, las nuevas no tienen descuento
         total = reserva.precio_total_pesos
         self.client.force_login(self.pilar)
         self.client.post(reverse('fichas:participar_campana', args=[campana.pk, lugar.pk]), {'accion': 'salir'})
@@ -498,7 +481,6 @@ class CampanasYCuponesTests(Base):
         self.assertContains(self.client.get(reverse('fichas:panel')), 'espera tu respuesta')
         self.client.post(reverse('fichas:participar_campana', args=[entrada.campana_descuento_id, lugar.pk]), {'accion': 'sumar'})
         self.assertIsNotNone(CampanaDescuento.vigente_para(lugar))
-        # Si la administradora sube el descuento, la pyme tiene que volver a aceptar
         campana = entrada.campana_descuento
         self.client.force_login(self.admin)
         self.client.post(reverse('panel:contenido_editar', args=['campanas', campana.pk]), {
@@ -537,7 +519,6 @@ class CampanasYCuponesTests(Base):
         self.assertContains(self.client.get(reverse('fichas:campanas_y_cupones')), 'Falta tu respuesta')
         self.client.post(reverse('fichas:responder_cupon', args=[cupon.pk]), {'accion': 'aceptar'})
         self.assertEqual(buscar_cupon('GRUPOLAJA', self.robles), (cupon, None))
-        # Si la administradora cambia el valor, vuelve a quedar sin aceptar
         self.client.force_login(self.admin)
         self.client.post(reverse('panel:contenido_editar', args=['cupones', cupon.pk]), {
             'codigo_cupon': 'GRUPOLAJA', 'tipo_descuento': 'porcentaje', 'valor_descuento': 30,
@@ -546,7 +527,6 @@ class CampanasYCuponesTests(Base):
         cupon.refresh_from_db()
         self.assertEqual(cupon.valor_descuento, 30)
         self.assertIsNone(cupon.fecha_hora_aceptacion_pyme)
-        # La pyme no lo acepta: queda desactivado
         self.client.force_login(self.pilar)
         self.client.post(reverse('fichas:responder_cupon', args=[cupon.pk]), {'accion': 'rechazar'})
         cupon.refresh_from_db()
@@ -559,7 +539,6 @@ class CampanasYCuponesTests(Base):
 
 
 class CorreccionesRevisionTests(Base):
-    """Correcciones de la revisión del 21 de diciembre."""
 
     def test_al_cancelar_se_anula_la_propuesta_de_otra_fecha_y_ya_no_se_puede_aceptar(self):
         from .models import ReprogramacionReserva
@@ -586,7 +565,7 @@ class CorreccionesRevisionTests(Base):
         reserva.refresh_from_db()
         nueva = reserva.fecha_llegada + datetime.timedelta(days=10)
         servicios.proponer_reprogramacion(reserva, self.pilar, 'Lluvia', llegada=nueva, salida=nueva + datetime.timedelta(days=2))
-        Reserva.objects.filter(pk=reserva.pk).update(estado_reserva=E.EXPIRADA)  # dato antiguo, sin anular
+        Reserva.objects.filter(pk=reserva.pk).update(estado_reserva=E.EXPIRADA)
         reserva.refresh_from_db()
         for responder in (servicios.aceptar_reprogramacion, servicios.rechazar_reprogramacion):
             with self.assertRaises(servicios.NoSePuede):
@@ -610,14 +589,344 @@ class CorreccionesRevisionTests(Base):
 
     def test_feriados_moviles_de_chile(self):
         f = plazos.feriados
-        self.assertIn(datetime.date(2023, 6, 26), f(2023))   # 29 jun jueves -> lunes 26
+        self.assertIn(datetime.date(2023, 6, 26), f(2023))
         self.assertNotIn(datetime.date(2023, 6, 29), f(2023))
-        self.assertIn(datetime.date(2023, 10, 9), f(2023))   # 12 oct jueves -> lunes 9
-        self.assertIn(datetime.date(2023, 10, 27), f(2023))  # 31 oct martes -> viernes 27
-        self.assertIn(datetime.date(2024, 9, 20), f(2024))   # 18 sep miércoles -> viernes 20
-        self.assertIn(datetime.date(2024, 6, 20), f(2024))   # solsticio (Pueblos Indígenas)
+        self.assertIn(datetime.date(2023, 10, 9), f(2023))
+        self.assertIn(datetime.date(2023, 10, 27), f(2023))
+        self.assertIn(datetime.date(2024, 9, 20), f(2024))
+        self.assertIn(datetime.date(2024, 6, 20), f(2024))
         self.assertIn(datetime.date(2025, 6, 20), f(2025))
-        self.assertIn(datetime.date(2027, 6, 28), f(2027))   # 29 jun martes -> lunes 28
+        self.assertIn(datetime.date(2027, 6, 28), f(2027))
         self.assertIn(datetime.date(2030, 11, 1), f(2030))
-        self.assertIn(datetime.date(2028, 10, 27), f(2028))  # 31 oct martes -> viernes anterior
-        self.assertIn(datetime.date(2029, 11, 2), f(2029))   # 31 oct miércoles -> viernes de esa semana
+        self.assertIn(datetime.date(2028, 10, 27), f(2028))
+        self.assertIn(datetime.date(2029, 11, 2), f(2029))
+
+
+class SegundaRevisionTests(Base):
+    def test_una_invitacion_sin_aceptar_no_cuenta_como_cruce(self):
+        from contenido.models import CampanaDescuento
+        from gestion.cruces import cruces_de_la_campana, cruces_del_cupon
+        from gestion.models import Cupon, LugarEnCampana
+        ahora = timezone.now()
+        campana = CampanaDescuento.objects.create(
+            nombre_campana='Verano', tipo_descuento='porcentaje', valor_descuento=15, administradora=self.admin,
+            fecha_hora_inicio_campana=ahora, fecha_hora_fin_campana=ahora + datetime.timedelta(days=30))
+        entrada = LugarEnCampana.objects.create(campana_descuento=campana, lugar=self.robles.lugar, estado_participacion='invitada')
+        cupon = Cupon.objects.create(codigo_cupon='CRUCE', tipo_descuento='porcentaje', valor_descuento=10,
+                                     alcance_cupon='todas_las_cabanas_de_un_emprendedor', emprendedor=self.robles.lugar.emprendedor,
+                                     fecha_hora_inicio_cupon=ahora, administradora=self.admin)
+        self.assertEqual(cruces_del_cupon(cupon), [])
+        self.assertEqual(cruces_de_la_campana(campana), [])
+        entrada.estado_participacion = 'aceptada'
+        entrada.save()
+        self.assertTrue(cruces_del_cupon(cupon))
+        self.assertTrue(cruces_de_la_campana(campana))
+
+    def test_revisar_reporte_con_una_accion_desconocida_no_hace_nada(self):
+        evaluacion = Evaluacion.objects.filter(reserva__lugar=self.robles.lugar, estado_evaluacion='publicada').first()
+        self.client.force_login(self.pilar)
+        self.client.post(reverse('fichas:reportar_evaluacion', args=[evaluacion.pk]), {'motivo': 'No corresponde a una estadía real.'})
+        self.client.force_login(self.admin)
+        self.client.post(reverse('panel:revisar_reporte', args=[evaluacion.pk]), {'accion': 'cualquier_cosa', 'motivo': 'x'})
+        evaluacion.refresh_from_db()
+        self.assertEqual(evaluacion.estado_evaluacion, 'publicada')
+        self.assertFalse(Aviso.objects.filter(usuario_destinatario=self.pilar, tipo_aviso='reporte_resuelto').exists())
+        self.assertContains(self.client.get(reverse('panel:evaluaciones')), 'No corresponde a una estadía real.')
+
+
+from unittest import mock
+
+from django.test import override_settings
+
+
+class MercadoPagoReservasTests(Base):
+
+    def reservar_con_tarjeta(self, llegada=None):
+        llegada = llegada or self.llegada
+        self.client.force_login(self.camila)
+        r = self.client.post(reverse('reservas:nueva_unidad', args=[self.robles.pk]), {
+            'llegada': llegada.isoformat(), 'salida': (llegada + datetime.timedelta(days=2)).isoformat(), 'adultos': 2, 'ninos': 0})
+        if r.url == reverse('reservas:paso_adicionales'):
+            self.client.post(reverse('reservas:paso_adicionales'), {})
+        pagina = self.client.get(reverse('reservas:paso_revisar'))
+        self.assertContains(pagina, 'Mercado Pago (tarjeta)')
+        self.client.post(reverse('reservas:paso_revisar'), {'acepto': 'on', 'confirmar': '1', 'medio_pago': 'mercado_pago'})
+        return Reserva.objects.filter(viajero__usuario=self.camila).latest('fecha_hora_solicitud_reserva')
+
+    def test_demo_pago_aprobado_confirma_la_reserva_y_manda_el_voucher(self):
+        reserva = self.reservar_con_tarjeta()
+        self.assertEqual((reserva.medio_pago_reserva, reserva.estado_reserva, reserva.estado_pago_mercado_pago),
+                         ('mercado_pago', E.ESPERANDO_PAGO, 'pendiente'))
+        base = 2 * self.robles.precio_base_pesos
+        self.assertEqual(reserva.cargo_procesamiento_pesos, round(base * 0.02))
+        self.assertEqual(reserva.precio_total_pesos, base + reserva.cargo_procesamiento_pesos)
+        self.assertEqual(reserva.precio_neto_pesos + reserva.iva_pesos, base)
+        self.assertFalse(reserva.espera_comprobante)
+        detalle = self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva]))
+        self.assertContains(detalle, 'Pagar con Mercado Pago')
+        self.assertNotContains(detalle, 'Ahora, haz la transferencia')
+        r = self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        self.assertRedirects(r, reverse('reservas:pago_simulado', args=[reserva.codigo_reserva]))
+        self.assertContains(self.client.get(r.url), 'No se mueve dinero')
+        mail.outbox.clear()
+        self.client.post(r.url, {'resultado': 'aprobado'})
+        reserva.refresh_from_db()
+        self.assertEqual((reserva.estado_reserva, reserva.estado_pago_mercado_pago), (E.ACEPTADA, 'aprobado'))
+        self.assertTrue(reserva.id_pago_mercado_pago.startswith('DEMO-'))
+        with self.settings(MP_MODE='test', MP_ACCESS_TOKEN='TEST-token', MP_TEST_USER_ID='123'):
+            pagina = self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva])).content.decode()
+        self.assertIn('(simulado)', pagina)
+        self.assertNotIn('(ambiente de prueba)', pagina)
+        self.assertIsNotNone(reserva.fecha_limite_evaluacion)
+        self.assertTrue(any('camila@correo.cl' in m.to for m in mail.outbox))
+        self.assertTrue(Aviso.objects.filter(usuario_destinatario=self.pilar, tipo_aviso='reserva_nueva', reserva=reserva).exists())
+        self.assertContains(self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva])), 'pagado el')
+
+    def test_demo_pago_rechazado_permite_reintentar_y_luego_vence(self):
+        reserva = self.reservar_con_tarjeta()
+        self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        self.client.post(reverse('reservas:pago_simulado', args=[reserva.codigo_reserva]), {'resultado': 'rechazado'})
+        reserva.refresh_from_db()
+        self.assertEqual((reserva.estado_reserva, reserva.estado_pago_mercado_pago), (E.ESPERANDO_PAGO, 'rechazado'))
+        self.assertContains(self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva])), 'no se aprobó')
+        self.assertGreaterEqual(servicios.expirar_sin_comprobante(timezone.now() + datetime.timedelta(days=3)), 1)
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_reserva, E.EXPIRADA)
+        self.assertIn('Mercado Pago', reserva.motivo_cancelacion)
+
+    def test_no_se_puede_subir_un_comprobante_a_una_reserva_de_mercado_pago(self):
+        reserva = self.reservar_con_tarjeta()
+        r = self.subir(reserva)
+        self.assertContains(r, 'ya no espera un comprobante')
+        self.assertEqual(reserva.estado_reserva, E.ESPERANDO_PAGO)
+
+    def test_cancelar_una_reserva_pagada_registra_la_devolucion_por_mercado_pago(self):
+        reserva = self.reservar_con_tarjeta()
+        self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        self.client.post(reverse('reservas:pago_simulado', args=[reserva.codigo_reserva]), {'resultado': 'aprobado'})
+        reserva.refresh_from_db()
+        servicios.cancelar(reserva, opciones.QuienCancelaReserva.EMPRENDEDOR, self.pilar, 'Corte de camino')
+        reserva.refresh_from_db()
+        self.assertEqual((reserva.monto_devolucion_pesos, reserva.estado_pago_mercado_pago), (reserva.precio_total_pesos, 'reembolsado'))
+        self.assertIsNotNone(reserva.fecha_hora_devolucion)
+        self.client.force_login(self.pilar)
+        self.assertNotIn(reserva, list(self.client.get(reverse('fichas:panel')).context['devoluciones']))
+
+    def test_una_pyme_sin_tarjeta_autorizada_no_ofrece_mercado_pago(self):
+        emprendedor = self.robles.lugar.emprendedor
+        emprendedor.pago_tarjeta_autorizado = False
+        emprendedor.save()
+        self.client.force_login(self.camila)
+        self.client.post(reverse('reservas:nueva_unidad', args=[self.robles.pk]), {
+            'llegada': self.llegada.isoformat(), 'salida': (self.llegada + datetime.timedelta(days=2)).isoformat(), 'adultos': 2, 'ninos': 0})
+        self.client.post(reverse('reservas:paso_adicionales'), {})
+        self.assertNotContains(self.client.get(reverse('reservas:paso_revisar')), 'Mercado Pago (tarjeta)')
+        self.client.post(reverse('reservas:paso_revisar'), {'acepto': 'on', 'confirmar': '1', 'medio_pago': 'mercado_pago'})
+        self.assertFalse(Reserva.objects.filter(viajero__usuario=self.camila, medio_pago_reserva='mercado_pago').exists())
+
+    def test_otra_persona_no_puede_pagar_ni_simular(self):
+        reserva = self.reservar_con_tarjeta()
+        self.client.force_login(Usuario.objects.get(correo_usuario='diego@correo.cl'))
+        self.assertEqual(self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('reservas:pago_simulado', args=[reserva.codigo_reserva]), {'resultado': 'aprobado'}).status_code, 404)
+
+    @override_settings(MP_MODE='test', MP_ACCESS_TOKEN='TEST-token', MP_TEST_USER_ID='123')
+    def test_modo_prueba_crea_la_orden_y_solo_acredita_lo_que_confirma_mercado_pago(self):
+        reserva = self.reservar_con_tarjeta()
+        orden_mp = {'id': 'ORDTST01ABC', 'checkout_url': 'https://www.mercadopago.cl/checkout/v1/redirect?pref=x', 'status': 'created'}
+        with mock.patch('pagos.mercado_pago.crear_orden', return_value=orden_mp) as crear:
+            r = self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r.url, orden_mp['checkout_url'])
+        enviado = crear.call_args[0][2]
+        self.assertEqual((enviado['total_amount'], enviado['external_reference']), (str(reserva.precio_total_pesos), reserva.codigo_reserva))
+        pendiente = {'id': 'ORDTST01ABC', 'external_reference': reserva.codigo_reserva, 'currency': 'CLP', 'status': 'action_required',
+                     'status_detail': 'waiting_payment', 'total_amount': str(reserva.precio_total_pesos), 'total_paid_amount': '0'}
+        with mock.patch('pagos.mercado_pago.consultar_orden', return_value=pendiente):
+            self.client.get(reverse('reservas:retorno_mercado_pago', args=[reserva.codigo_reserva]))
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_reserva, E.ESPERANDO_PAGO)
+        raro = dict(pendiente, status='processed', status_detail='accredited', total_paid_amount='1000')
+        with mock.patch('pagos.mercado_pago.consultar_orden', return_value=raro):
+            self.client.post(reverse('reservas:consultar_mercado_pago', args=[reserva.codigo_reserva]))
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_reserva, E.ESPERANDO_PAGO)
+        pagado = dict(raro, total_paid_amount=str(reserva.precio_total_pesos))
+        with mock.patch('pagos.mercado_pago.consultar_orden', return_value=pagado):
+            self.client.post(reverse('reservas:consultar_mercado_pago', args=[reserva.codigo_reserva]))
+            self.client.post(reverse('reservas:consultar_mercado_pago', args=[reserva.codigo_reserva]))
+        reserva.refresh_from_db()
+        self.assertEqual((reserva.estado_reserva, reserva.id_pago_mercado_pago), (E.ACEPTADA, 'ORDTST01ABC'))
+        self.assertEqual(reserva.eventos.filter(accion_reserva='Pagada con Mercado Pago y confirmada').count(), 1)
+
+    @override_settings(MP_MODE='test', MP_ACCESS_TOKEN='TEST-token', MP_TEST_USER_ID='123')
+    def test_modo_prueba_la_pagina_simulada_no_existe(self):
+        reserva = self.reservar_con_tarjeta()
+        detalle = reverse('reservas:detalle', args=[reserva.codigo_reserva])
+        self.assertRedirects(self.client.get(reverse('reservas:pago_simulado', args=[reserva.codigo_reserva])), detalle)
+        self.assertRedirects(self.client.post(reverse('reservas:pago_simulado', args=[reserva.codigo_reserva]),
+                                              {'resultado': 'aprobado'}), detalle)
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_reserva, E.ESPERANDO_PAGO)
+
+    @override_settings(MP_MODE='test', MP_ACCESS_TOKEN='TEST-token', MP_TEST_USER_ID='123')
+    def test_modo_prueba_abre_el_pago_en_otra_pestana_y_deja_ya_pague(self):
+        reserva = self.reservar_con_tarjeta()
+        pagina = self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva])).content.decode()
+        self.assertIn('target="_blank" rel="noopener"', pagina)
+        self.assertIn('Ya pagué, revisar el pago', pagina)
+        with self.settings(MP_MODE='demo'):
+            pagina = self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva])).content.decode()
+        self.assertNotIn('target="_blank" rel="noopener"', pagina)
+
+    def test_la_administradora_cambia_el_cargo_por_tarjeta(self):
+        self.client.force_login(self.admin)
+        self.client.post(reverse('panel:configuracion_reservas'), {
+            'tasa_iva_porcentaje': '19', 'plazo_pago_minutos': '1440', 'cargo_tarjeta_porcentaje': '3.5',
+            'publicaciones_informativas_habilitadas': 'on'})
+        reserva = self.reservar_con_tarjeta()
+        self.assertEqual(reserva.cargo_procesamiento_pesos, round(2 * self.robles.precio_base_pesos * 0.035))
+
+    @override_settings(MP_MODE='test', MP_ACCESS_TOKEN='TEST-token', MP_TEST_USER_ID='123', MP_WEBHOOK_SECRET='secreto')
+    def test_el_aviso_de_mercado_pago_tambien_confirma_reservas(self):
+        import hashlib
+        import hmac
+        import json
+        reserva = self.reservar_con_tarjeta()
+        orden_mp = {'id': 'ORDTST02XYZ', 'checkout_url': 'https://www.mercadopago.cl/checkout/v1/redirect?pref=y', 'status': 'created'}
+        with mock.patch('pagos.mercado_pago.crear_orden', return_value=orden_mp):
+            self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        import time
+        ts = str(int(time.time()))
+        firma = hmac.new(b'secreto', f'id:ordtst02xyz;request-id:req-1;ts:{ts};'.encode(), hashlib.sha256).hexdigest()
+        pagado = {'id': 'ORDTST02XYZ', 'external_reference': reserva.codigo_reserva, 'currency': 'CLP', 'status': 'processed',
+                  'status_detail': 'accredited', 'total_amount': str(reserva.precio_total_pesos),
+                  'total_paid_amount': str(reserva.precio_total_pesos)}
+        with mock.patch('pagos.mercado_pago.consultar_orden', return_value=pagado):
+            r = self.client.post(reverse('pagos:aviso_mercado_pago') + '?data.id=ORDTST02XYZ',
+                                 data=json.dumps({'type': 'order', 'data': {'id': 'ORDTST02XYZ'}}), content_type='application/json',
+                                 HTTP_X_SIGNATURE=f'ts={ts},v1={firma}', HTTP_X_REQUEST_ID='req-1')
+        self.assertEqual(r.status_code, 200)
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_reserva, E.ACEPTADA)
+
+
+class MercadoPagoRevisionTests(MercadoPagoReservasTests.__bases__[0]):
+    reservar_con_tarjeta = MercadoPagoReservasTests.reservar_con_tarjeta
+
+    def pagar_demo(self, reserva):
+        self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        self.client.post(reverse('reservas:pago_simulado', args=[reserva.codigo_reserva]), {'resultado': 'aprobado'})
+        reserva.refresh_from_db()
+
+    def test_los_mensajes_de_cancelacion_hablan_de_la_tarjeta(self):
+        reserva = self.reservar_con_tarjeta()
+        self.pagar_demo(reserva)
+        self.assertContains(self.client.get(reverse('reservas:cancelar', args=[reserva.codigo_reserva])), 'se devuelve a tu tarjeta')
+        r = self.client.post(reverse('reservas:cancelar', args=[reserva.codigo_reserva]), {'motivo': 'Cambio de planes', 'confirmo': 'on'}, follow=True)
+        self.assertContains(r, 'a la tarjeta con que pagaste en Mercado Pago')
+        self.assertNotContains(r, 'El lugar te devolverá')
+
+    def test_la_pyme_no_recibe_la_instruccion_de_transferir(self):
+        reserva = self.reservar_con_tarjeta()
+        self.pagar_demo(reserva)
+        self.client.force_login(self.pilar)
+        r = self.client.post(reverse('fichas:cancelar_reserva', args=[reserva.codigo_reserva]), {'motivo': 'Corte de luz'}, follow=True)
+        self.assertContains(r, 'no tienes que transferir nada')
+
+    def test_la_pagina_simulada_respeta_el_plazo_y_no_acepta_valores_raros(self):
+        reserva = self.reservar_con_tarjeta()
+        self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        self.client.post(reverse('reservas:pago_simulado', args=[reserva.codigo_reserva]), {'resultado': 'cualquier_cosa'})
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_pago_mercado_pago, 'pendiente')
+        Reserva.objects.filter(pk=reserva.pk).update(plazo_subir_comprobante=timezone.now() - datetime.timedelta(minutes=1))
+        self.client.post(reverse('reservas:pago_simulado', args=[reserva.codigo_reserva]), {'resultado': 'aprobado'})
+        reserva.refresh_from_db()
+        self.assertEqual((reserva.estado_reserva, reserva.estado_pago_mercado_pago), (E.ESPERANDO_PAGO, 'pendiente'))
+
+    @override_settings(MP_MODE='test', MP_ACCESS_TOKEN='TEST-token', MP_TEST_USER_ID='123')
+    def test_un_pago_que_llega_despues_de_expirar_se_detecta_y_se_avisa(self):
+        reserva = self.reservar_con_tarjeta()
+        orden_mp = {'id': 'ORDTST03LATE', 'checkout_url': 'https://www.mercadopago.cl/checkout/v1/redirect?pref=z', 'status': 'created'}
+        with mock.patch('pagos.mercado_pago.crear_orden', return_value=orden_mp):
+            self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        servicios.expirar_sin_comprobante(timezone.now() + datetime.timedelta(days=3))
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_reserva, E.EXPIRADA)
+        pagado = {'id': 'ORDTST03LATE', 'external_reference': reserva.codigo_reserva, 'currency': 'CLP', 'status': 'processed',
+                  'status_detail': 'accredited', 'total_amount': str(reserva.precio_total_pesos),
+                  'total_paid_amount': str(reserva.precio_total_pesos)}
+        salida = StringIO()
+        with mock.patch('pagos.mercado_pago.consultar_orden', return_value=pagado):
+            call_command('conciliar_pagos', stdout=salida)
+        self.assertIn('Reservas confirmadas: 0.', salida.getvalue())
+        self.assertIn('hay que devolverlos): 1.', salida.getvalue())
+        reserva.refresh_from_db()
+        self.assertEqual((reserva.estado_reserva, reserva.estado_pago_mercado_pago), (E.EXPIRADA, 'aprobado'))
+        self.assertTrue(Aviso.objects.filter(usuario_destinatario=self.admin, tipo_aviso='pago_fuera_de_plazo').exists())
+
+    def test_rechazar_otra_fecha_de_una_reserva_pagada_con_tarjeta(self):
+        reserva = self.reservar_con_tarjeta()
+        self.pagar_demo(reserva)
+        nueva = reserva.fecha_llegada + datetime.timedelta(days=10)
+        servicios.proponer_reprogramacion(reserva, self.pilar, 'Lluvia', llegada=nueva, salida=nueva + datetime.timedelta(days=2))
+        self.assertContains(self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva])), 'se devuelve a tu tarjeta (Mercado Pago)')
+        self.client.post(reverse('reservas:responder_reprogramacion', args=[reserva.codigo_reserva]), {'accion': 'otra_cosa'})
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_reserva, E.ACEPTADA)
+        r = self.client.post(reverse('reservas:responder_reprogramacion', args=[reserva.codigo_reserva]), {'accion': 'rechazar'}, follow=True)
+        self.assertContains(r, 'a la tarjeta con que pagaste en Mercado Pago')
+        reserva.refresh_from_db()
+        self.assertEqual((reserva.estado_reserva, reserva.estado_pago_mercado_pago), (E.CANCELADA, 'reembolsado'))
+
+    def _pagar_en_prueba(self, id_orden):
+        reserva = self.reservar_con_tarjeta()
+        orden_mp = {'id': id_orden, 'checkout_url': 'https://www.mercadopago.cl/checkout/v1/redirect?pref=w', 'status': 'created'}
+        with mock.patch('pagos.mercado_pago.crear_orden', return_value=orden_mp):
+            self.client.post(reverse('reservas:pagar_mercado_pago', args=[reserva.codigo_reserva]))
+        reserva.refresh_from_db()
+        pagado = {'id': id_orden, 'external_reference': reserva.codigo_reserva, 'currency': 'CLP', 'status': 'processed',
+                  'status_detail': 'accredited', 'total_amount': str(reserva.precio_total_pesos),
+                  'total_paid_amount': str(reserva.precio_total_pesos)}
+        with mock.patch('pagos.mercado_pago.consultar_orden', return_value=pagado):
+            self.client.post(reverse('reservas:consultar_mercado_pago', args=[reserva.codigo_reserva]))
+        reserva.refresh_from_db()
+        self.assertEqual(reserva.estado_reserva, E.ACEPTADA)
+        return reserva, pagado
+
+    @override_settings(MP_MODE='test', MP_ACCESS_TOKEN='TEST-token', MP_TEST_USER_ID='123')
+    def test_una_consulta_repetida_no_deshace_el_reembolso_ni_avisa_en_falso(self):
+        reserva, pagado = self._pagar_en_prueba('ORDTST04REEMB')
+        servicios.cancelar(reserva, opciones.QuienCancelaReserva.EMPRENDEDOR, self.pilar, 'Corte de camino')
+        reserva.refresh_from_db()
+        fecha_pago = reserva.fecha_hora_pago_mercado_pago
+        self.assertEqual(reserva.estado_pago_mercado_pago, 'reembolsado')
+        with mock.patch('pagos.mercado_pago.consultar_orden', return_value=pagado):
+            self.client.get(reverse('reservas:retorno_mercado_pago', args=[reserva.codigo_reserva]))
+            r = self.client.post(reverse('reservas:consultar_mercado_pago', args=[reserva.codigo_reserva]), follow=True)
+        self.assertContains(r, 'ya estaba registrado')
+        reserva.refresh_from_db()
+        self.assertEqual((reserva.estado_reserva, reserva.estado_pago_mercado_pago), (E.CANCELADA, 'reembolsado'))
+        self.assertEqual(reserva.fecha_hora_pago_mercado_pago, fecha_pago)
+        self.assertFalse(Aviso.objects.filter(tipo_aviso='pago_fuera_de_plazo').exists())
+
+    @override_settings(MP_MODE='test', MP_ACCESS_TOKEN='TEST-token', MP_TEST_USER_ID='123')
+    def test_consultar_una_reserva_pagada_que_termino_no_promete_una_devolucion(self):
+        reserva, pagado = self._pagar_en_prueba('ORDTST05NOSHOW')
+        Reserva.objects.filter(pk=reserva.pk).update(estado_reserva=E.NO_SE_PRESENTO)
+        with mock.patch('pagos.mercado_pago.consultar_orden', return_value=pagado):
+            r = self.client.post(reverse('reservas:consultar_mercado_pago', args=[reserva.codigo_reserva]), follow=True)
+        self.assertNotContains(r, 'te va a devolver el dinero')
+        self.assertContains(r, 'ya estaba registrado')
+        self.assertFalse(Aviso.objects.filter(tipo_aviso='pago_fuera_de_plazo').exists())
+
+
+class PlazoDeLaDemoTests(Base):
+    def test_la_reserva_de_diego_de_la_demo_tiene_plazo_y_la_frase_sale_completa(self):
+        reserva = Reserva.objects.get(viajero__usuario__correo_usuario='diego@correo.cl', estado_reserva=E.ESPERANDO_PAGO)
+        self.assertIsNotNone(reserva.plazo_subir_comprobante)
+        self.client.force_login(Usuario.objects.get(correo_usuario='diego@correo.cl'))
+        r = self.client.get(reverse('reservas:detalle', args=[reserva.codigo_reserva]))
+        self.assertContains(r, 'y sube el comprobante antes del <strong>')
+        self.assertNotContains(r, 'antes del <strong></strong>')

@@ -23,7 +23,6 @@ class PruebasPaginas(TestCase):
         respuesta = self.client.post(
             reverse("cuentas:ingresar"), {"username": "ANA@ejemplo.cl", "password": "Clave.segura1"}
         )
-        # UNIÓN: después de ingresar, cada rol va a su pantalla (vista del equipo B)
         self.assertRedirects(respuesta, reverse("cuentas:despues_de_ingresar"), fetch_redirect_response=False)
 
 
@@ -31,7 +30,7 @@ class PruebasDatosDeEjemplo(TestCase):
     def test_el_comando_carga_datos_y_no_duplica_si_se_corre_dos_veces(self):
         call_command("cargar_datos_ejemplo", stdout=StringIO())
         call_command("cargar_datos_ejemplo", stdout=StringIO())
-        self.assertEqual(Categoria.objects.filter(categoria_activa=True).count(), 6)  # Las 6 de datos_iniciales
+        self.assertEqual(Categoria.objects.filter(categoria_activa=True).count(), 6)
         self.assertEqual(Emprendedor.objects.count(), 3)
         self.assertEqual(TramoPoliticaCancelacion.objects.count(), 8)
         self.assertTrue(

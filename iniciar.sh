@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# ==================================================================
-#  BioTour - iniciar en Mac o Linux (sin MySQL, sin GitHub)
-#  En la terminal, dentro de esta carpeta:  bash iniciar.sh
-#  Para detener la página: Ctrl + C
-# ==================================================================
 set -e
 cd "$(dirname "$0")"
 echo; echo " === BioTour ==="; echo

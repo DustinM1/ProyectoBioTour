@@ -1,14 +1,6 @@
-"""Contenido que publica BioTour (base de datos v6).
-
-banners_portada, campanas_descuento, anuncios_carrusel,
-versiones_terminos y aceptaciones_terminos.
-
-lugares_en_campana y cupones quedan para después, porque apuntan a tablas
-del equipo aliado (lugares_turisticos y unidades_reservables).
-"""
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator, MinValueValidator
+from django.core.validators import FileExtensionValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -17,7 +9,6 @@ from .opciones import PublicoDeTerminos, TipoDescuento
 
 
 def revisar_inicio_y_fin(inicio, fin, campo_fin):
-    """Regla general 3 de la v6: el fin no puede ser anterior al inicio."""
     if inicio and fin and fin < inicio:
         raise ValidationError({campo_fin: "El fin no puede ser anterior al inicio."})
 
@@ -27,7 +18,6 @@ class Banner(models.Model):
     imagen_banner = models.ImageField("imagen", upload_to="banners/", max_length=255)
     titulo_banner = models.CharField("título", max_length=120, blank=True)
     texto_banner = models.CharField("texto", max_length=255, blank=True)
-    # Vacío = desde ya / sin fin
     fecha_hora_inicio_banner = models.DateTimeField("desde", null=True, blank=True)
     fecha_hora_fin_banner = models.DateTimeField("hasta", null=True, blank=True)
     orden_en_carrusel = models.PositiveSmallIntegerField("orden en el carrusel", default=0)
@@ -36,7 +26,7 @@ class Banner(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         db_column="id_administradora",
-        related_name="+",  # "+" = sin relación de vuelta desde el usuario
+        related_name="+",
     )
 
     class Meta:
@@ -59,7 +49,6 @@ class Banner(models.Model):
 
     @classmethod
     def vigentes(cls):
-        """Los que se ven ahora en el portal (regla general 5)."""
         ahora = timezone.now()
         return cls.objects.filter(
             Q(fecha_hora_inicio_banner__isnull=True) | Q(fecha_hora_inicio_banner__lte=ahora),
@@ -97,16 +86,17 @@ class CampanaDescuento(models.Model):
             raise ValidationError({"valor_descuento": "Un porcentaje no puede ser mayor que 100."})
 
     @classmethod
-    def vigente_para(cls, lugar):
-        """La campaña vigente de un lugar (la de mayor descuento si hay varias), o None."""
+    def vigente_para(cls, lugar, monto=None):
         ahora = timezone.now()
         campanas = list(cls.objects.filter(
-            campana_activa=True, fecha_hora_inicio_campana__lte=ahora, fecha_hora_fin_campana__gte=ahora,
+            campana_activa=True, fecha_hora_inicio_campana__lte=ahora, fecha_hora_fin_campana__gt=ahora,
             lugares_en_campana__lugar=lugar,
-            lugares_en_campana__estado_participacion="aceptada",  # equipo B: solo si la pyme aceptó
+            lugares_en_campana__estado_participacion="aceptada",
         ))
         if not campanas:
             return None
+        if monto is not None:
+            return max(campanas, key=lambda c: c.descuento_sobre(monto))
         return max(campanas, key=lambda c: (c.tipo_descuento == TipoDescuento.PORCENTAJE, c.valor_descuento))
 
     def descuento_sobre(self, monto):
@@ -205,7 +195,6 @@ class VersionTerminos(models.Model):
 
     @classmethod
     def vigente(cls, publico):
-        """La versión que rige hoy para ese público (la última que ya empezó)."""
         return (
             cls.objects.filter(publico_de_terminos=publico, fecha_hora_vigencia_terminos__lte=timezone.now())
             .order_by("-fecha_hora_vigencia_terminos")
@@ -214,10 +203,6 @@ class VersionTerminos(models.Model):
 
 
 class AceptacionTerminos(models.Model):
-    """Quién aceptó qué versión y cuándo.
-
-    Igual que las otras tablas de pareja, lleva una columna id propia (docs/DECISIONES.md, punto 1).
-    """
 
     id_aceptacion_terminos = models.AutoField(primary_key=True)
     usuario = models.ForeignKey(
@@ -238,3 +223,41 @@ class AceptacionTerminos(models.Model):
 
     def __str__(self):
         return f"{self.usuario} · {self.version_terminos}"
+
+
+class DatosBioTour(models.Model):
+
+    id_datos_biotour = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    telefono_biotour = models.CharField("teléfono", max_length=30, blank=True, help_text="Como se debe ver. Ej.: +56 9 1234 5678")
+    whatsapp_biotour = models.CharField(
+        "WhatsApp", max_length=20, blank=True,
+        help_text="Solo números, con el 56 adelante y sin el +. Ej.: 56912345678",
+        validators=[RegexValidator(r"^\d{8,15}$", "Escribe solo números, con el 56 adelante. Ej.: 56912345678")],
+    )
+    correo_biotour = models.EmailField("correo", blank=True)
+    sitio_web_biotour = models.URLField("página web", blank=True, help_text="La dirección completa. Ej.: https://www.biotour.cl")
+    instagram_biotour = models.URLField("Instagram", blank=True, help_text="El enlace al perfil. Ej.: https://www.instagram.com/biotour")
+    facebook_biotour = models.URLField("Facebook", blank=True)
+    tiktok_biotour = models.URLField("TikTok", blank=True)
+    youtube_biotour = models.URLField("YouTube", blank=True)
+    fecha_hora_actualizacion_datos = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "datos_biotour"
+        verbose_name = "datos de BioTour"
+        verbose_name_plural = "datos de BioTour"
+
+    def __str__(self):
+        return "Datos de BioTour"
+
+    @classmethod
+    def obtener(cls):
+        datos, _ = cls.objects.get_or_create(pk=1)
+        return datos
+
+    @property
+    def redes(self):
+        return [(nombre, url) for nombre, url in (
+            ("Página web", self.sitio_web_biotour), ("Instagram", self.instagram_biotour), ("Facebook", self.facebook_biotour),
+            ("TikTok", self.tiktok_biotour), ("YouTube", self.youtube_biotour),
+        ) if url]

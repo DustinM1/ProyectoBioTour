@@ -1,8 +1,3 @@
-"""Listas fijas que define BioTour (grupo listas_de_biotour de la base de datos v6).
-
-La administradora las mantiene. En vez de borrar una fila, se desactiva,
-así no se rompe nada de lo que ya la usaba.
-"""
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -76,7 +71,6 @@ class Categoria(models.Model):
 
 
 class CodigoPlan(models.TextChoices):
-    """Código fijo de cada plan. El código del programa usa estos valores, no los nombres."""
 
     DIGITAL = "digital", "Presencia Digital"
     IMPULSO = "impulso", "Impulso BioTour"
@@ -84,14 +78,12 @@ class CodigoPlan(models.TextChoices):
 
 
 class PlanSuscripcion(models.Model):
-    """Los tres planes de BioTour (imagen de planes del profesor)."""
 
     id_plan_suscripcion = models.AutoField(primary_key=True)
     codigo_plan = models.CharField("código", max_length=12, unique=True, choices=CodigoPlan.choices)
     nombre_plan = models.CharField("plan", max_length=50, unique=True, help_text="Plan 1, Plan 2, Plan 3")
     nombre_comercial_plan = models.CharField("nombre comercial", max_length=80)
     descripcion_plan = models.CharField("descripción", max_length=255, blank=True)
-    # Vacío significa precio a medida: se cotiza con cada pyme
     precio_mensual_pesos = models.PositiveIntegerField("precio mensual ($)", null=True, blank=True)
     beneficios_plan = models.TextField("beneficios", blank=True, help_text="Uno por línea.")
     videos_mensuales_incluidos = models.PositiveSmallIntegerField(
@@ -134,16 +126,9 @@ class PoliticaCancelacion(models.Model):
         return self.nombre_politica
 
     def porcentaje_para(self, horas_de_anticipacion):
-        """Nombre que usa el código del equipo B (reservas/reglas.py)."""
         return self.porcentaje_devolucion_para(horas_de_anticipacion)
 
     def porcentaje_devolucion_para(self, horas_de_anticipacion):
-        """Cuánto se devuelve si se cancela con esas horas de anticipación.
-
-        Se usa el tramo con más horas que la cancelación alcance a cumplir.
-        Ejemplo (Moderada): 120 h = 100 %, 24 h = 50 %, 0 h = 0 %.
-        Si se cancela 30 horas antes, cumple el tramo de 24 h, devuelve 50.
-        """
         tramo = (
             self.tramos.filter(horas_minimas_anticipacion__lte=horas_de_anticipacion)
             .order_by("-horas_minimas_anticipacion")
@@ -154,7 +139,6 @@ class PoliticaCancelacion(models.Model):
 
 class TramoPoliticaCancelacion(models.Model):
     id_tramo = models.AutoField(primary_key=True)
-    # El campo se llama "politica_cancelacion" en Python, y su columna "id_politica_cancelacion"
     politica_cancelacion = models.ForeignKey(
         PoliticaCancelacion,
         on_delete=models.CASCADE,

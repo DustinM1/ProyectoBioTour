@@ -1,10 +1,3 @@
-"""Comando: python manage.py actualizar_suscripciones
-
-Regla 7. Para cada pyme aprobada:
-  - si su ciclo venció, crea la mensualidad siguiente;
-  - si su plan vence pronto, le envía el aviso de renovación (una vez por ciclo).
-Se puede correr a mano o programarlo una vez al día.
-"""
 from django.core.management.base import BaseCommand
 
 from cuentas.models import Emprendedor

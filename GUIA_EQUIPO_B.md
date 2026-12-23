@@ -15,8 +15,8 @@ el modelo 9.5 (ya creado), la plantilla `base.html` y el CSS accesible.
 > | 4 · Recibidas y evaluaciones | `fichas/views.py` (reservas recibidas, cerrar fechas, calendario, evaluaciones), `reservas/views.py` (evaluar), `panel/views_evaluaciones.py` | `reservas/tests_flujo.py`, `fichas/tests_panel.py` |
 >
 > Además: "Mis favoritos" (lo promete el registro) y la página "Ofertas".
-> Por confirmar con Catalina: las horas para subir el comprobante (24) y los días para evaluar (30), en el `.env`.
-> Pendiente: la regla 6 (suspender un lugar bajo 3,0), porque falta confirmar si el promedio es por lugar o por emprendedor.
+> Las 24 horas para subir el comprobante y la tasa de IVA se cambian en Panel › Pymes › Reservas y publicidad. Los días para evaluar (30) vienen de los términos para viajeros y están en el `.env`.
+> Regla 6 hecha (21 dic): el promedio es por emprendedor. Bajo 3,0 con 5 o más evaluaciones se suspende solo; cerca de 3,0 se avisa a Catalina (`gestion/calificacion.py`).
 
 ## Qué ya está hecho (punto de partida)
 

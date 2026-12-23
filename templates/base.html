@@ -1,10 +1,4 @@
 {% load static %}<!DOCTYPE html>
-{% comment %}
-Plantilla base del portal con el diseño del equipo (biotour_claro.html / biotour_oscuro.html, 4 dic).
-Los atributos data-* de <html> son la combinación que eligió el equipo en el prototipo: no se cambian.
-El CSS del prototipo está en static/css/diseno.css y las correcciones mínimas en static/css/ajustes.css.
-El panel de la administradora usa panel/base_panel.html (diseño del panel del equipo).
-{% endcomment %}
 <html lang="es-CL" data-combo="claro" data-look="biotour" data-font="montserrat" data-img="ilu" data-tit="centro" data-deco="nada" data-sep="recto" data-nav="i" data-hero="b" data-srch="a" data-cat="d" data-car="g" data-card="e" data-dorg="tabs" data-cal="a" data-ses="{% if user.is_authenticated %}con{% else %}sin{% endif %}" data-bfx="eleva" data-rev="suave" data-ayuda="top" data-chov="eleva" data-foot="verde" data-motion="siempre" data-tema="light" data-accent="biotour" data-theme="light" data-rcur="{% block ruta %}otra{% endblock %}">
 <head>
 <meta charset="utf-8">
@@ -13,7 +7,6 @@ El panel de la administradora usa panel/base_panel.html (diseño del panel del e
 <meta name="description" content="Alojamientos y actividades de la Provincia del Biobío, verificados en persona por BioTour.">
 <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
 <script>
-/* Antes de dibujar: tema y letra elegidos (el tema claro es el de partida). */
 (function(){var r=document.documentElement,t=null,g=null;try{t=localStorage.getItem('biotour_tema');g=localStorage.getItem('biotour_letra_grande')}catch(e){}
 if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','dark');r.setAttribute('data-combo','oscuro')}if(g==='si')r.classList.add('letra-grande')})();
 </script>
@@ -29,7 +22,6 @@ if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','d
 <a class="saltar" href="#main">Ir al contenido principal</a>
 {% with nombre_url=request.resolver_match.url_name %}
 <header class="hdr" id="hdr">
-  {% comment %}Cabecera en una sola línea (pedido del equipo, 20 dic): logo, menú y, a la derecha, letra, modo oscuro y la cuenta. Fondo verde sólido.{% endcomment %}
   <div class="navv"><div class="barra">
     <a class="logo" href="{% url 'portal:inicio' %}" aria-label="BioTour, ir al inicio"><span class="m" data-i="mount"></span>BioTour</a>
     <nav class="barra-links" aria-label="Menú principal">
@@ -96,9 +88,14 @@ if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','d
       <div class="sf-col cto">
         <h4>Contacto</h4>
         <span class="it"><span data-i="pin"></span><span>Provincia del Biobío<small>Atención en línea, sin oficina física</small></span></span>
-        <span class="it"><span data-i="inbox"></span><span>Teléfono de ayuda<small><a href="tel:{{ telefono_ayuda }}" style="color:inherit">{{ telefono_ayuda }}</a></small></span></span>
-        <span class="it"><span data-i="share"></span><span>WhatsApp<small><a href="https://wa.me/{{ whatsapp_ayuda }}" target="_blank" rel="noopener" style="color:inherit">Escríbenos</a></small></span></span>
+        {% if telefono_ayuda %}<span class="it"><span data-i="inbox"></span><span>Teléfono de ayuda<small><a href="tel:{{ telefono_ayuda|cut:' ' }}" style="color:inherit">{{ telefono_ayuda }}</a></small></span></span>{% endif %}
+        {% if whatsapp_ayuda %}<span class="it"><span data-i="share"></span><span>WhatsApp<small><a href="https://wa.me/{{ whatsapp_ayuda }}" target="_blank" rel="noopener" style="color:inherit">Escríbenos</a></small></span></span>{% endif %}
+        {% if datos_biotour.correo_biotour %}<span class="it"><span data-i="inbox"></span><span>Correo<small><a href="mailto:{{ datos_biotour.correo_biotour }}" style="color:inherit">{{ datos_biotour.correo_biotour }}</a></small></span></span>{% endif %}
       </div>
+      {% if datos_biotour.redes %}<nav class="sf-col" aria-label="BioTour en internet">
+        <h4>Síguenos</h4>
+        {% for nombre, url in datos_biotour.redes %}<a href="{{ url }}" target="_blank" rel="noopener">{{ nombre }}</a>{% endfor %}
+      </nav>{% endif %}
     </div>
     <div class="sf-bot"><span>© 2026 BioTour</span><span><a href="{% url 'portal:terminos' 'viajeros' %}" style="color:inherit">Términos para viajeros</a> · <a href="{% url 'portal:terminos' 'prestadores' %}" style="color:inherit">Términos para prestadores</a></span><a class="sf-up" href="#main">Volver arriba <span data-i="arrow"></span></a></div>
   </div>

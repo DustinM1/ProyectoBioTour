@@ -1,11 +1,3 @@
-"""
-python manage.py recordar_plazos   (una vez al día, por ejemplo a las 9:00)
-
-Recuerda a las pymes los plazos de los términos para prestadores (punto 12), con un aviso y un correo:
-- Devoluciones pendientes cuyo plazo de 3 días hábiles vence hoy o mañana (o ya venció).
-- Comprobantes que llevan más de 24 horas sin revisar.
-No repite el mismo recordatorio el mismo día.
-"""
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
@@ -31,7 +23,9 @@ class Command(BaseCommand):
 
         devoluciones = Reserva.objects.filter(estado_reserva=E.CANCELADA, monto_devolucion_pesos__gt=0,
                                               fecha_hora_devolucion__isnull=True).select_related('lugar__emprendedor__usuario')
-        for r in devoluciones:
+        for r in plazos.precargar_confirmaciones(devoluciones):
+            if not r.devolucion_pendiente:
+                continue
             texto, urgencia = plazos.texto_plazo_devolucion(r, hoy)
             if urgencia == 'normal' or ya_avisado(r, 'plazo_devolucion'):
                 continue

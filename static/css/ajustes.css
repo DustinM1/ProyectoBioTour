@@ -1,48 +1,31 @@
-/* =====================================================================
-   BioTour · ajustes sobre el diseño del equipo (se carga después de diseno.css)
-   1. Correcciones mínimas para que no parezca "hecho con IA" (docs/DESIGN.md, sección 5).
-      Solo cambian mayúsculas forzadas. Colores, letras, formas y espacios quedan iguales.
-   2. Piezas que el prototipo no tenía y Django necesita: mensajes, errores de formularios,
-      tablas de datos, botones de tema y letra. Usan las mismas variables de color del diseño.
-   ===================================================================== */
 
-/* ---------- 1. Correcciones mínimas ---------- */
-/* Títulos de sección en tipo oración (antes, todo en mayúsculas) */
 [data-tit="centro"] .shead h2{text-transform:none;letter-spacing:-.01em}
-/* Etiqueta sobre los títulos de la portada y de las ofertas: sin mayúsculas espaciadas */
 .hz-k{font-family:var(--f-body);text-transform:none;letter-spacing:0;font-size:15px;font-weight:600}
-/* Botones "Más información": sin mayúsculas forzadas */
 .b-caps{text-transform:none;letter-spacing:0;font-size:1em}
-/* Estado de las comunas y etiquetas chicas: texto normal */
 .comuna small,.tag{text-transform:none;letter-spacing:0;font-family:var(--f-body)}
 
-/* ---------- 2. Lo que necesita Django ---------- */
 .saltar{position:absolute;left:-9999px;top:0;z-index:200;background:var(--surface);color:var(--fg);padding:10px 16px;border-radius:10px}
 .saltar:focus{left:12px;top:12px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
 html.letra-grande body{zoom:1.15}
 
-/* Botones de letra y tema en la barra superior y en el menú del celular */
 .ni-btn{background:none;border:0;padding:0;color:#fff;opacity:.88;cursor:pointer;font-family:"Lora",Georgia,"Times New Roman",serif;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:34px}
 .ni-btn:hover{opacity:1;color:var(--sun)}
 .ni-ut form{margin:0;display:flex;align-items:center}
 .dr-btn{background:none;border:0;padding:12px 10px;border-radius:10px;color:var(--fg);font:inherit;font-weight:500;text-align:left;cursor:pointer}
 .dr-btn:hover{background:var(--surface-2)}
 
-/* Mensajes de Django, con las clases .msg del diseño */
 .mensajes{display:grid;gap:10px;padding-top:20px}
 .mensajes .msg{font-size:15px;display:flex;gap:10px;align-items:flex-start}
 .msg a{color:inherit;font-weight:700}
 
-/* Páginas internas (no portada): título y bajada */
 .pag{padding-top:28px}
 .pag h1{font-size:clamp(26px,4vw,34px);margin:0}
 .pag .bajada{margin:6px 0 0;color:var(--muted)}
 .pag-g{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:20px}
 @media (max-width:860px){.pag-g{grid-template-columns:1fr}}
 
-/* Formularios de Django dentro de .box */
 .field .ayuda{font-size:13px;color:var(--muted)}
 .field .obl{color:var(--muted);font-weight:400}
 .field.err input,.field.err select,.field.err textarea{border-color:var(--bad)}
@@ -59,7 +42,6 @@ html.letra-grande body{zoom:1.15}
 .b-peligro{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
 .b-peligro:hover{background:var(--bad-soft)}
 
-/* Tablas de datos: las del diseño (table.t) con su contenedor */
 .tw{overflow-x:auto}
 @media (max-width:720px){
   table.t.resp thead{display:none}
@@ -68,71 +50,49 @@ html.letra-grande body{zoom:1.15}
   table.t.resp td{border:0;padding:4px 14px}
   table.t.resp td[data-l]::before{content:attr(data-l) ": ";font-weight:600;color:var(--muted);font-size:13px}
 }
-/* Estado con punto de color y texto */
 .est{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px;white-space:nowrap}
 .est::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .est.ok::before{background:var(--ok)}.est.warn::before{background:var(--warn)}.est.bad::before{background:var(--bad)}
 
-/* Listas de datos (Mi plan, cuota) */
 .kv{display:grid;grid-template-columns:minmax(140px,220px) 1fr;margin:0;gap:0}
 .kv dt,.kv dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
 .kv dt{color:var(--muted);font-size:14px;font-weight:600;padding-right:12px}
 @media (max-width:640px){.kv{grid-template-columns:1fr}.kv dt{border-bottom:0;padding-bottom:0}}
 
-/* Tarjetas de lugar como enlace (el prototipo las abría con JavaScript) */
 a.c-dk,a.rc{color:inherit;text-decoration:none;display:block}
 .c-dk .vm i{font-style:normal}
 
-/* Ficha: modalidad como enlace a reservar */
 #calBox .btn{text-decoration:none;justify-content:center}
 .mod .ok-i{pointer-events:none}
 
-/* Sin resultados */
 .vacio{display:grid;justify-items:center;gap:8px;text-align:center;padding:36px 16px;color:var(--muted)}
 .vacio b{color:var(--fg);font-size:17px}
 
-/* Nota de lo que construye el equipo B (tareas pendientes) */
 .pend{border:1.5px dashed var(--line);border-radius:var(--r-md);padding:14px 16px;color:var(--muted);font-size:14px}
 .pend p{margin:0 0 6px}.pend p:last-child,.pend ul:last-child{margin-bottom:0}
-/* "Ver más" de las tarjetas: sin mayúsculas forzadas (corrección mínima) */
 .c-dk .vm{text-transform:none;letter-spacing:0;font-size:14px}
-/* Título de la portada y de las ofertas en tipo oración; botones de la portada sin mayúsculas */
 .hz-t h1,.hz-t h2,.hz-t h3{text-transform:none}
 .ni-p{text-transform:none;letter-spacing:0}
-/* Categorías como enlace (en el prototipo eran botones) */
 a.cph{text-decoration:none;color:inherit}
 
-/* Categorías de la búsqueda como enlaces (en el prototipo eran botones): mismas reglas */
 .bcats a{flex:none;display:grid;justify-items:center;gap:6px;padding:8px 14px 10px;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s}
 .bcats a svg{width:24px;height:24px}
 .bcats a:hover{color:var(--fg);border-bottom-color:var(--line)}
-.bcats a[aria-pressed="true"]{color:var(--fg);border-bottom-color:var(--fg)}
+.bcats a[aria-pressed="true"],.bcats a[aria-current="page"]{color:var(--fg);border-bottom-color:var(--fg)}
 .bcats a{text-decoration:none}
-/* Foto real dentro de la miniatura de cada opción de la ficha */
 .mph{position:relative;overflow:hidden}
 
-/* Pestañas de términos como enlaces: mismas reglas que los botones del prototipo */
 .ter-tabs a{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer;color:var(--fg)}
 .ter-tabs a[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .ter-tabs a{display:inline-flex;align-items:center;text-decoration:none}
 
-/* Pie de página: títulos de columna sin mayúsculas forzadas ni letra de máquina de escribir (corrección mínima). */
 .sf-col h4{font-family:inherit;font-size:15px;letter-spacing:0;text-transform:none;font-weight:600;opacity:.9}
-/* Ícono de "Mi cuenta" en la barra del celular: mismo color que el botón del menú, no el azul de enlace. */
 .mtop a.ibtn{color:inherit}
-/* "Volver al inicio" y "Volver a los resultados": el naranjo sobre fondo claro se leía poco (contraste 2.4). En tema claro van en verde; la flecha sigue naranja. */
 :root:not([data-theme="dark"]) .crumb{color:var(--tacc)}
 :root:not([data-theme="dark"]) .crumb svg{color:var(--accent)}
-/* Pestañas de "Destinos": sin mayúsculas forzadas, igual que los demás títulos (corrección mínima). */
 .dtabs button{text-transform:none;letter-spacing:0;font-size:15px}
-/* Botón "Ver todos" (b-ghost): en tema claro el texto va en verde para que se lea bien. */
 :root:not([data-theme="dark"]) .btn.b-ghost{color:var(--tacc)}
 
-/* =====================================================================
-   Cabecera en una sola línea (pedido del equipo, 20 dic).
-   Antes eran dos filas transparentes sobre la foto y no se distinguían. Ahora es una barra verde sólida:
-   logo · menú · (letra, modo oscuro, cuenta). En el celular se sigue usando la barra .mtop del prototipo.
-   ===================================================================== */
 .barra{display:flex;align-items:center;gap:20px;min-height:68px;padding:0 max(20px,calc((100% - 1280px)/2));background:var(--deep);color:#fff}
 .barra .logo{--logo-h:30px;color:#fff;flex:none}
 .barra-links{display:flex;gap:4px;min-width:0}
@@ -156,20 +116,15 @@ a.cph{text-decoration:none;color:inherit}
 :root[data-theme="dark"] .barra{background:var(--deep);border-bottom:1px solid var(--line)}
 @media (max-width:1240px){.barra{gap:10px}.barra-links a{padding:10px 7px;font-size:15px}.barra-btn{font-size:13.5px;padding:7px 9px}.barra .logo{--logo-h:24px}}
 @media (max-width:1040px){.barra-postula{display:none}}
-/* La portada empieza justo bajo la cabecera (sin franja crema). */
 main:has(>.heroes:first-child){padding-top:0}
 .sdrawer .pane form{margin:0}
 .sdrawer .pane form button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;font:inherit;color:var(--fg);padding:12px 14px;border-radius:10px;cursor:pointer;font-weight:500;text-align:left}
 
-/* Mensajes (bienvenida, guardado…) siempre debajo de la cabecera, nunca encima. */
 main>.mensajes{position:relative;z-index:1}
 
-/* Campos de formulario: cada uno toma su propio alto. Antes, si el campo del lado tenía una ayuda
-   debajo, la caja se estiraba (apellido materno, repetir contraseña). */
 .field{align-content:start}
 .form2,.f2{align-items:start}
 
-/* Página de ofertas */
 .ofertas-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px;margin-top:20px}
 .oferta{padding:0;overflow:hidden;display:grid}
 .oferta-img{position:relative;aspect-ratio:16/9;background:var(--surface-2)}
@@ -183,7 +138,6 @@ main>.mensajes{position:relative;z-index:1}
 .vacio-grande h2{margin:0}
 .vacio-grande p{margin:0;color:var(--muted);max-width:46ch}
 
-/* Mis avisos */
 .avisos{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:12px}
 .aviso{display:flex;gap:14px;align-items:flex-start;padding:18px 20px}
 .aviso.nuevo{border-left:4px solid var(--accent)}
@@ -194,7 +148,6 @@ main>.mensajes{position:relative;z-index:1}
 .kv2 div{display:grid;gap:2px}.kv2 dt{font-size:13px;color:var(--muted)}.kv2 dd{margin:0;font-weight:600}
 .lnk{color:var(--tacc);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 
-/* ---------- Reservas (equipo B) ---------- */
 .pasos{margin:6px 0 4px;font-size:14px}
 .pasos span.on{color:var(--fg);font-weight:600}.pasos span.on b{background:var(--accent);color:var(--on-accent)}
 .pasos span.ok b{background:var(--tacc);color:#fff}
@@ -245,7 +198,6 @@ main>.mensajes{position:relative;z-index:1}
 .btn.fav.on{background:var(--accent-soft);border-color:var(--accent)}
 .btn.fav.on svg{fill:var(--accent);color:var(--accent)}
 
-/* ---------- Panel del emprendedor (equipo B) ---------- */
 .emp-menu{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 .emp-menu a{display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:10px;color:var(--fg);text-decoration:none;font-weight:600;font-size:15px}
 .emp-menu a svg{width:18px;height:18px;color:var(--tacc)}
@@ -301,7 +253,6 @@ table.cal-mes td.hoy{outline:2px solid var(--accent);outline-offset:-2px}
 .cd.reservado{background:var(--accent-soft);border-color:var(--accent)!important}
 .cd.cerrado{background:var(--surface-2);color:var(--muted);background-image:repeating-linear-gradient(45deg,transparent 0 8px,rgba(0,0,0,.05) 8px 10px)}
 
-/* Postula tu pyme: tipos de servicio en grupos que se abren */
 .tipos{display:grid;gap:8px}
 .tgrupo{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .tgrupo summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;font-weight:600;font-size:16px}
@@ -313,13 +264,11 @@ table.cal-mes td.hoy{outline:2px solid var(--accent);outline-offset:-2px}
 .tgrupo .tchips{padding:0 16px 16px}
 .tgrupo:has(input:checked){border-color:var(--accent)}
 
-/* --- Equipo B: calendario por semana y cierre por horas (mismos colores del calendario mensual) --- */
 .cal-vistas{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
 table.cal-semana{min-width:880px}
 table.cal-semana th[scope=row]{font-size:14px;color:var(--fg);font-weight:600;vertical-align:top;padding:8px 4px}
 table.cal-semana thead th:first-child{width:200px}
 
-/* --- Equipo B: mapa para marcar el lugar (paso 1 de la ficha) --- */
 .mapa-ubicacion{display:grid;gap:12px}
 .mapa-herramientas{display:flex;flex-direction:column;gap:12px;margin:10px 0 12px}
 .mapa-busqueda-fila{display:flex;gap:10px;flex-wrap:wrap}
@@ -332,3 +281,10 @@ table.cal-semana thead th:first-child{width:200px}
 .mapa-estado.marcado{color:var(--ok);font-weight:600}
 .mapa-coordenadas summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 @media (max-width:600px){.mapa{height:300px}}
+
+.medios-pago{border:0;padding:0;margin:0;display:grid;gap:12px}
+.medios-pago legend{padding:0;margin-bottom:4px}
+.medios-pago .medio{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
+.medios-pago .medio:has(input:checked){border-color:var(--acc, currentColor);box-shadow:0 0 0 1px var(--acc, currentColor)}
+.medios-pago .medio input{margin-top:4px;accent-color:var(--acc, currentColor)}
+.medios-pago small{color:var(--muted)}

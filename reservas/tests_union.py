@@ -1,8 +1,3 @@
-"""Pruebas de la corrección hecha al unir los proyectos (docs/UNION.md, punto 4).
-
-Antes, /reservas/nueva/... abría el formulario aunque el lugar estuviera en borrador
-o la pyme no pudiera recibir reservas. Ahora responde 404 en esos casos.
-"""
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
@@ -15,7 +10,7 @@ from fichas.models import ServicioRecreativo, UnidadReservable
 class PruebasReservaSoloEnLugaresVisibles(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("cargar_datos_ejemplo", verbosity=0)  # términos vigentes
+        call_command("cargar_datos_ejemplo", verbosity=0)
         call_command("cargar_demo", verbosity=0)
         cls.robles = UnidadReservable.objects.get(nombre_unidad__startswith="Cabaña Los Robles")
         cls.trekking = ServicioRecreativo.objects.get(nombre_servicio_recreativo__startswith="Trekking")
@@ -36,7 +31,7 @@ class PruebasReservaSoloEnLugaresVisibles(TestCase):
 
     def test_pyme_sin_plan_vigente_no_recibe_reservas(self):
         emprendedor = self.robles.lugar.emprendedor
-        emprendedor.dias_prueba_asignados = 0  # se le terminó la prueba y no ha pagado
+        emprendedor.dias_prueba_asignados = 0
         emprendedor.save(update_fields=["dias_prueba_asignados"])
         self.assertEqual(self.client.get(reverse("reservas:nueva_unidad", args=[self.robles.pk])).status_code, 404)
 

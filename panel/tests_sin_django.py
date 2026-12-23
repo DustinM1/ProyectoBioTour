@@ -1,4 +1,3 @@
-"""Pruebas de lo que Catalina ahora hace en su panel, sin entrar al administrador de Django (20 dic)."""
 import datetime
 
 from django.core.management import call_command
@@ -56,7 +55,6 @@ class PruebasPanelSinDjango(TestCase):
     def test_crear_cupon(self):
         self.client.post(reverse('panel:contenido_crear', args=['cupones']), {
             'codigo_cupon': 'verano27', 'tipo_descuento': 'porcentaje', 'valor_descuento': 10,
-            # Equipo B: ya no existe "todas las cabañas de BioTour"; un cupón es de una pyme, que lo acepta en su panel
             'alcance_cupon': 'todas_las_cabanas_de_un_emprendedor', 'emprendedor': Emprendedor.objects.filter(estado_postulacion='aprobada').first().pk,
             'fecha_hora_inicio_cupon': '2026-12-01T00:00', 'cupon_activo': 'on',
         })
@@ -80,7 +78,6 @@ class PruebasPanelSinDjango(TestCase):
         })
         campana = CampanaDescuento.objects.get(nombre_campana='Verano en el Biobío')
         self.assertTrue(campana.lugares_en_campana.filter(lugar=self.lugar).exists())
-        # Equipo B: marcarlo en el panel es una invitación; el lugar aparece cuando la pyme acepta (el descuento lo asume ella)
         self.assertNotContains(self.client.get(reverse('portal:ofertas')), self.lugar.nombre_lugar)
         campana.lugares_en_campana.filter(lugar=self.lugar).update(estado_participacion='aceptada')
         respuesta = self.client.get(reverse('portal:ofertas'))
@@ -99,13 +96,11 @@ class PruebasPanelSinDjango(TestCase):
         self.lugar.refresh_from_db()
         self.assertEqual(self.lugar.estado_lugar, opciones.EstadoLugar.BAJADO_POR_PENALIZACION)
         self.assertNotContains(self.client.get(reverse('portal:buscar')), self.lugar.nombre_lugar)
-        # La pyme pide volver antes de 30 días: solo se puede si marca que fue un error
         self.client.force_login(self.pilar)
         self.client.post(reverse('fichas:pedir_volver', args=[self.lugar.pk]), {'antecedentes': 'Cambiamos la atención'})
         self.assertFalse(SolicitudReincorporacion.objects.exists())
         self.client.post(reverse('fichas:pedir_volver', args=[self.lugar.pk]), {'antecedentes': 'Fue otro lugar', 'es_error': 'on'})
         solicitud = SolicitudReincorporacion.objects.get()
-        # Catalina aprueba
         self.client.force_login(self.admin)
         self.client.post(reverse('panel:responder_solicitud', args=[solicitud.pk]), {'accion': 'aprobar', 'motivo': 'Revisado'})
         self.lugar.refresh_from_db()
@@ -125,7 +120,7 @@ class PruebasPanelSinDjango(TestCase):
         self.assertEqual(list(politica.tramos.values_list('horas_minimas_anticipacion', flat=True)), [168, 48, 0])
 
     def test_politica_usada_no_cambia_sus_tramos(self):
-        politica = self.lugar.politica_cancelacion  # la usan las reservas de la demostración
+        politica = self.lugar.politica_cancelacion
         antes = list(politica.tramos.values_list('horas_minimas_anticipacion', 'porcentaje_devolucion'))
         self.client.post(reverse('panel:politica_editar', args=[politica.pk]), {
             'nombre_politica': 'Otra', 'tramo-TOTAL_FORMS': '1', 'tramo-INITIAL_FORMS': '0',

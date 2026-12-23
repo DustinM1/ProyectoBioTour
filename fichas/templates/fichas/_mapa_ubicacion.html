@@ -1,11 +1,6 @@
-{% load static %}{% comment %}
-Mapa para marcar dónde está el lugar (paso 1 de la ficha). Aporte del equipo B, con las clases del diseño del equipo A.
-Usa Leaflet con los mapas gratuitos de OpenStreetMap (static/js/mapa_lugar.js). Tocar el mapa, arrastrar la marca,
-buscar un sector o usar la ubicación del celular llena latitud_lugar y longitud_lugar.
-Sin JavaScript o sin internet para el mapa, las coordenadas se escriben a mano (quedan siempre disponibles abajo).
-{% endcomment %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" defer></script>
+{% load static %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet-1.9.4/leaflet.css' %}">
+<script src="{% static 'vendor/leaflet-1.9.4/leaflet.js' %}" defer></script>
 <script src="{% static 'js/mapa_lugar.js' %}" defer></script>
 <fieldset class="criterios mapa-ubicacion" data-mapa-lugar aria-describedby="mapa-ayuda">
   <legend>¿Dónde está tu lugar? (opcional, pero ayuda mucho a los viajeros)</legend>

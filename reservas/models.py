@@ -1,15 +1,6 @@
-"""
-RESERVAS Y EVALUACIONES (modelo 9.5).
-
-Tablas: reservas, servicios_complementarios_de_la_reserva, evaluaciones, calificaciones_por_criterio.
-
-Recordatorio de reglas (versión 7 en adelante):
-- Una reserva es de UNA unidad o de UNA actividad, nunca de las dos.
-- Reserva de unidad: fecha_llegada, fecha_salida, hora_ingreso_reserva y hora_salida_reserva.
-- Reserva de actividad: fecha_actividad, hora_inicio_actividad y hora_fin_actividad.
-"""
 import datetime
 import secrets
+import uuid
 from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -18,18 +9,19 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from catalogos import opciones
+from config.archivos_privados import almacen_privado
 
-# Sin 0, O, 1 ni I, para que nadie los confunda al dictar el código (regla 28).
 _LETRAS_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 
-TASA_IVA = 19  # %: solo el valor inicial. La tasa vigente la cambia la administradora en el panel (ConfiguracionReservas).
+def _nuevo_uuid():
+    return str(uuid.uuid4())
+
+
+TASA_IVA = 19
 
 
 class ConfiguracionReservas(models.Model):
-    """Reglas generales de las reservas (tabla configuracion_reservas de la v11). Hay una sola fila (id 1).
-    La administradora cambia la tasa de IVA y el plazo para pagar en Panel > Pymes > Reservas y publicidad.
-    Un cambio vale solo para las reservas nuevas: cada reserva guarda la tasa, el neto y el IVA con que se hizo."""
     id_configuracion_reservas = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     tasa_iva_porcentaje = models.DecimalField(
         'IVA (%)', max_digits=5, decimal_places=2, default=TASA_IVA,
@@ -59,7 +51,6 @@ class ConfiguracionReservas(models.Model):
 
     @property
     def texto_plazo_pago(self):
-        """Ej.: 1440 -> '24 horas'; 90 -> '1 hora y 30 minutos'; 30 -> '30 minutos'."""
         horas, minutos = divmod(self.plazo_pago_minutos, 60)
         partes = []
         if horas:
@@ -74,7 +65,6 @@ def tasa_iva_vigente():
 
 
 def separar_iva(total_con_iva, tasa=TASA_IVA):
-    """Regla 39 (v11): separa un precio que ya incluye el IVA en (neto, IVA). Ej.: 119.000 -> (100.000, 19.000)."""
     neto = int(round(Decimal(total_con_iva) * 100 / (100 + Decimal(tasa))))
     return neto, total_con_iva - neto
 
@@ -98,7 +88,6 @@ class Reserva(models.Model):
     viajero = models.ForeignKey('cuentas.Viajero', on_delete=models.PROTECT, db_column='id_viajero', related_name='reservas')
     lugar = models.ForeignKey('fichas.LugarTuristico', on_delete=models.PROTECT, db_column='id_lugar', related_name='reservas')
 
-    # Pago
     medio_pago_reserva = models.CharField(max_length=20, choices=opciones.MedioPagoReserva.choices)
     id_pago_mercado_pago = models.CharField(max_length=120, unique=True, blank=True, null=True)
     estado_pago_mercado_pago = models.CharField(max_length=20, choices=opciones.EstadoPagoMercadoPago.choices, blank=True, null=True)
@@ -108,25 +97,22 @@ class Reserva(models.Model):
         'catalogos.PoliticaCancelacion', on_delete=models.PROTECT, db_column='id_politica_cancelacion_al_reservar', related_name='+',
     )
 
-    # Reserva de unidad
     fecha_llegada = models.DateField(blank=True, null=True)
     fecha_salida = models.DateField(blank=True, null=True)
     hora_ingreso_reserva = models.TimeField(blank=True, null=True)
     hora_salida_reserva = models.TimeField(blank=True, null=True)
 
-    # Reserva de actividad
     fecha_actividad = models.DateField(blank=True, null=True)
     hora_inicio_actividad = models.TimeField(blank=True, null=True)
     hora_fin_actividad = models.TimeField(blank=True, null=True)
 
     cantidad_adultos = models.IntegerField()
     cantidad_ninos = models.IntegerField(default=0)
-    # v11 (regla 39): el precio publicado ya incluye el IVA. Se separa en neto + IVA al reservar, sin cambiar el total.
     precio_neto_pesos = models.IntegerField(default=0)
     iva_pesos = models.IntegerField(default=0)
     tasa_iva_aplicada = models.DecimalField(max_digits=5, decimal_places=2, default=TASA_IVA,
                                             help_text='La tasa de IVA vigente al reservar. No cambia si después cambia la tasa.')
-    cargo_procesamiento_pesos = models.IntegerField(default=0, help_text='Solo con tarjeta (todavía no se usa)')
+    cargo_procesamiento_pesos = models.IntegerField(default=0, help_text='Solo con Mercado Pago: configuracion_reservas.cargo_tarjeta_porcentaje')
     precio_total_pesos = models.IntegerField()
     cupon = models.ForeignKey('gestion.Cupon', on_delete=models.PROTECT, db_column='id_cupon', related_name='reservas', blank=True, null=True)
     campana_descuento = models.ForeignKey(
@@ -135,14 +121,10 @@ class Reserva(models.Model):
     descuento_aplicado_pesos = models.IntegerField(default=0)
     estado_reserva = models.CharField(max_length=30, choices=opciones.EstadoReserva.choices, default=opciones.EstadoReserva.ESPERANDO_PAGO)
 
-    # Transferencia
-    archivo_comprobante_transferencia = models.FileField(upload_to='comprobantes/%Y/%m/', max_length=255, blank=True, null=True)
-    # v11: fecha_hora_limite_pago. Se mantiene el nombre en el código para no cambiar lo que ya lo usa.
+    archivo_comprobante_transferencia = models.FileField(upload_to='comprobantes/%Y/%m/', storage=almacen_privado, max_length=255, blank=True, null=True)
     plazo_subir_comprobante = models.DateTimeField(blank=True, null=True, db_column='fecha_hora_limite_pago')
-    # v11: copia de la cuenta bancaria de la pyme al reservar. Si la pyme cambia su cuenta, el viajero no transfiere a la antigua.
     datos_cuenta_bancaria_al_reservar = models.JSONField(blank=True, null=True)
 
-    # Cancelación y devolución
     cancelada_por = models.CharField(max_length=20, choices=opciones.QuienCancelaReserva.choices, blank=True, null=True)
     motivo_cancelacion = models.TextField(blank=True, null=True)
     fecha_hora_solicitud_cancelacion = models.DateTimeField(blank=True, null=True)
@@ -150,11 +132,10 @@ class Reserva(models.Model):
     porcentaje_devolucion_aplicado = models.IntegerField(blank=True, null=True)
     monto_devolucion_pesos = models.IntegerField(blank=True, null=True)
     fecha_hora_devolucion = models.DateTimeField(blank=True, null=True)
-    archivo_comprobante_devolucion = models.FileField(upload_to='devoluciones/%Y/%m/', max_length=255, blank=True, null=True)
+    archivo_comprobante_devolucion = models.FileField(upload_to='devoluciones/%Y/%m/', storage=almacen_privado, max_length=255, blank=True, null=True)
 
     id_evento_google_calendar = models.CharField(max_length=255, blank=True, null=True)
 
-    # Aviso para evaluar
     estado_aviso_evaluacion = models.CharField(
         max_length=20, choices=opciones.EstadoAvisoEvaluacion.choices, default=opciones.EstadoAvisoEvaluacion.PENDIENTE,
     )
@@ -177,9 +158,10 @@ class Reserva(models.Model):
             models.Index(fields=['unidad_reservable', 'fecha_llegada', 'fecha_salida', 'estado_reserva'], name='reservas_unidad_fechas_idx'),
             models.Index(fields=['servicio_recreativo', 'fecha_actividad', 'hora_inicio_actividad', 'estado_reserva'], name='reservas_actividad_fecha_idx'),
             models.Index(fields=['viajero', 'estado_aviso_evaluacion', 'fecha_limite_evaluacion'], name='reservas_aviso_eval_idx'),
+            models.Index(fields=['estado_reserva', 'plazo_subir_comprobante'], name='reservas_estado_plazo_idx'),
+            models.Index(fields=['lugar', 'estado_reserva'], name='reservas_lugar_estado_idx'),
         ]
         constraints = [
-            # Reglas 8 y 12: o es de unidad (con sus fechas y horas) o es de actividad (con su día y horario).
             models.CheckConstraint(
                 condition=(
                     Q(
@@ -207,17 +189,42 @@ class Reserva(models.Model):
                 | (Q(porcentaje_devolucion_aplicado__gte=0) & Q(porcentaje_devolucion_aplicado__lte=100)),
                 name='reserva_porcentaje_devolucion_valido',
             ),
+            models.CheckConstraint(condition=Q(cupon__isnull=True) | Q(campana_descuento__isnull=True), name='reserva_un_solo_descuento'),
+            models.CheckConstraint(
+                condition=Q(hora_inicio_actividad__isnull=True) | Q(hora_fin_actividad__gt=F('hora_inicio_actividad')),
+                name='reserva_actividad_termina_despues',
+            ),
         ]
 
     def __str__(self):
         return f'{self.codigo_reserva} · {self.modalidad}'
 
     def save(self, *args, **kwargs):
+        if not self.codigo_reserva and self.pk is None:
+            from django.db import IntegrityError, transaction
+            for intento in range(5):
+                self.codigo_reserva = generar_codigo_reserva()
+                if Reserva.objects.filter(codigo_reserva=self.codigo_reserva).exists():
+                    continue
+                try:
+                    with transaction.atomic():
+                        return self._guardar(*args, **kwargs)
+                except IntegrityError as error:
+                    if 'codigo_reserva' not in str(error) or intento == 4:
+                        raise
+            self.codigo_reserva = None
+        return self._guardar(*args, **kwargs)
+
+    def _guardar(self, *args, **kwargs):
         if not self.codigo_reserva:
             codigo = generar_codigo_reserva()
             while Reserva.objects.filter(codigo_reserva=codigo).exists():
                 codigo = generar_codigo_reserva()
             self.codigo_reserva = codigo
+        if self.estado_reserva in (opciones.EstadoReserva.ESPERANDO_PAGO, opciones.EstadoReserva.PAGO_OBSERVADO) \
+                and not self.plazo_subir_comprobante:
+            desde = self.fecha_hora_solicitud_reserva or timezone.now()
+            self.plazo_subir_comprobante = desde + datetime.timedelta(minutes=ConfiguracionReservas.obtener().plazo_pago_minutos)
         if self.precio_total_pesos and not self.precio_neto_pesos:
             if self._state.adding:
                 self.tasa_iva_aplicada = tasa_iva_vigente()
@@ -242,13 +249,38 @@ class Reserva(models.Model):
         return self.cantidad_adultos + self.cantidad_ninos
 
     @property
+    def es_mercado_pago(self):
+        return self.medio_pago_reserva == opciones.MedioPagoReserva.MERCADO_PAGO
+
+    @property
     def espera_comprobante(self):
-        """El viajero tiene que subir (o volver a subir) el comprobante."""
-        return self.estado_reserva in (opciones.EstadoReserva.ESPERANDO_PAGO, opciones.EstadoReserva.PAGO_OBSERVADO)
+        return not self.es_mercado_pago and self.estado_reserva in (
+            opciones.EstadoReserva.ESPERANDO_PAGO, opciones.EstadoReserva.PAGO_OBSERVADO)
+
+    @property
+    def espera_pago_mercado_pago(self):
+        return self.es_mercado_pago and self.estado_reserva == opciones.EstadoReserva.ESPERANDO_PAGO
 
     @property
     def comprobante_actual(self):
+        cache = getattr(self, '_prefetched_objects_cache', {}).get('comprobantes')
+        if cache is not None:
+            return max(cache, key=lambda c: c.fecha_hora_subida_comprobante, default=None)
         return self.comprobantes.order_by('-fecha_hora_subida_comprobante').first()
+
+    @property
+    def devolucion_por_confirmar(self):
+        if self.estado_reserva != opciones.EstadoReserva.CANCELADA or self.es_mercado_pago \
+                or not self.monto_devolucion_pesos or self.fecha_hora_devolucion:
+            return False
+        comprobante = self.comprobante_actual
+        return comprobante is not None and comprobante.estado_comprobante in (
+            opciones.EstadoComprobante.PENDIENTE, opciones.EstadoComprobante.OBSERVADO)
+
+    @property
+    def devolucion_pendiente(self):
+        return (self.estado_reserva == opciones.EstadoReserva.CANCELADA and bool(self.monto_devolucion_pesos)
+                and not self.fecha_hora_devolucion and not self.es_mercado_pago and not self.devolucion_por_confirmar)
 
     @property
     def reprogramacion_pendiente(self):
@@ -256,7 +288,6 @@ class Reserva(models.Model):
 
 
 class ServicioComplementarioDeLaReserva(models.Model):
-    """Adicionales pagados que el viajero sumó a su reserva (precio congelado al reservar)."""
     id_servicio_de_la_reserva = models.AutoField(primary_key=True)
     reserva = models.ForeignKey(Reserva, on_delete=models.CASCADE, db_column='id_reserva', related_name='adicionales')
     servicio_complementario = models.ForeignKey(
@@ -293,7 +324,6 @@ class Evaluacion(models.Model):
     )
     fecha_hora_revision_evaluacion = models.DateTimeField(blank=True, null=True)
 
-    # Respuesta pública de la pyme (versión 8)
     respuesta_emprendedor = models.TextField(blank=True, null=True)
     estado_respuesta_emprendedor = models.CharField(max_length=20, choices=opciones.EstadoRespuestaEmprendedor.choices, blank=True, null=True)
     motivo_no_publicacion_respuesta = models.TextField(blank=True, null=True)
@@ -322,7 +352,6 @@ class Evaluacion(models.Model):
 
 
 class CalificacionPorCriterio(models.Model):
-    """Solo en evaluaciones viajero_a_lugar. Si el viajero deja un criterio en blanco, no hay fila."""
     id_calificacion_por_criterio = models.AutoField(primary_key=True)
     evaluacion = models.ForeignKey(Evaluacion, on_delete=models.CASCADE, db_column='id_evaluacion', related_name='calificaciones')
     criterio_evaluacion = models.ForeignKey(
@@ -340,16 +369,10 @@ class CalificacionPorCriterio(models.Model):
         ]
 
 
-# ---------------------------------------------------------------------------
-# v11: comprobantes de transferencia, historial de la reserva y reprogramaciones (equipo B)
-# ---------------------------------------------------------------------------
-
 class ComprobanteTransferencia(models.Model):
-    """Cada comprobante que sube el viajero (tabla comprobantes_transferencia de la v11).
-    Una reserva puede tener varios si la pyme observó el primero."""
     id_comprobante = models.AutoField(primary_key=True)
     reserva = models.ForeignKey(Reserva, on_delete=models.PROTECT, db_column='id_reserva', related_name='comprobantes')
-    archivo_comprobante = models.FileField(upload_to='comprobantes/%Y/%m/', max_length=255)
+    archivo_comprobante = models.FileField(upload_to='comprobantes/%Y/%m/', storage=almacen_privado, max_length=255)
     huella_archivo = models.CharField(max_length=64, unique=True, help_text='SHA-256 del archivo. Detecta un comprobante repetido (regla 40)')
     numero_operacion = models.CharField(max_length=80)
     titular_transferencia = models.CharField(max_length=150)
@@ -370,7 +393,6 @@ class ComprobanteTransferencia(models.Model):
 
 
 class EventoReserva(models.Model):
-    """Historial de cada reserva (tabla eventos_reserva de la v11). Lo ven el viajero y la pyme, no la administradora."""
     id_evento_reserva = models.AutoField(primary_key=True)
     reserva = models.ForeignKey(Reserva, on_delete=models.CASCADE, db_column='id_reserva', related_name='eventos')
     usuario_que_actuo = models.ForeignKey('cuentas.Usuario', on_delete=models.PROTECT, db_column='id_usuario_que_actuo', related_name='+', blank=True, null=True)
@@ -389,10 +411,6 @@ class EventoReserva(models.Model):
 
 
 class ReprogramacionReserva(models.Model):
-    """
-    La pyme propone otra fecha y el viajero la acepta o la rechaza (términos para viajeros, puntos 12 y 13).
-    Si la rechaza, la pyme cancela con devolución del 100 %. Tabla nueva, no está en la v11: hay que agregarla al DBML.
-    """
     id_reprogramacion = models.AutoField(primary_key=True)
     reserva = models.ForeignKey(Reserva, on_delete=models.CASCADE, db_column='id_reserva', related_name='reprogramaciones')
     propuesta_por = models.ForeignKey('cuentas.Usuario', on_delete=models.PROTECT, db_column='id_usuario_propone', related_name='+')
@@ -418,8 +436,33 @@ class ReprogramacionReserva(models.Model):
                                nueva_fecha_actividad__isnull=False, nueva_hora_inicio_actividad__isnull=False)),
                 name='reprogramacion_de_unidad_o_de_actividad',
             ),
+            models.CheckConstraint(
+                condition=Q(nueva_fecha_llegada__isnull=True) | Q(nueva_fecha_salida__gte=F('nueva_fecha_llegada')),
+                name='reprogramacion_salida_no_antes_de_llegada',
+            ),
         ]
 
     def __str__(self):
         return f'Reprogramación de {self.reserva.codigo_reserva}'
 
+
+class OrdenPagoReserva(models.Model):
+    id_orden_pago_reserva = models.AutoField(primary_key=True)
+    reserva = models.ForeignKey(Reserva, on_delete=models.PROTECT, db_column='id_reserva', related_name='ordenes_pago')
+    clave_idempotencia = models.CharField(max_length=36, unique=True, default=_nuevo_uuid, editable=False)
+    modo_pago_mercado_pago = models.CharField(max_length=8, choices=[('demo', 'Demo (simulado)'), ('test', 'Prueba de Mercado Pago')])
+    id_orden_mercado_pago = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    url_checkout = models.URLField(max_length=1000, blank=True)
+    estado_orden_mercado_pago = models.CharField(max_length=40, default='local')
+    monto_orden_pesos = models.IntegerField()
+    datos_solicitud_orden = models.JSONField(default=dict)
+    fecha_hora_creacion_orden = models.DateTimeField(auto_now_add=True)
+    fecha_hora_actualizacion_orden = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'ordenes_pago_reserva'
+        ordering = ['fecha_hora_creacion_orden']
+        constraints = [models.CheckConstraint(condition=models.Q(monto_orden_pesos__gt=0), name='orden_reserva_monto_mayor_que_cero')]
+
+    def __str__(self):
+        return f'{self.reserva.codigo_reserva} · {self.estado_orden_mercado_pago}'

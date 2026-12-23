@@ -1,10 +1,3 @@
-"""
-Decoradores para proteger pantallas según el rol.
-
-Uso:
-    @solo_viajeros
-    def mis_reservas(request): ...
-"""
 from functools import wraps
 
 from django.contrib import messages

@@ -14,11 +14,12 @@
       {% if e.calificaciones.all %}<p style="margin:0;font-size:14px;color:var(--muted)">{% for c in e.calificaciones.all %}{{ c.criterio_evaluacion }}: {{ c.estrellas_criterio }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
       <small style="color:var(--muted)">{{ e.fecha_hora_evaluacion|date:"j \d\e F \d\e Y" }}</small>
       {% if e.respuesta_emprendedor %}<div class="rv-resp"><b>Tu respuesta{% if e.estado_respuesta_emprendedor == 'por_revisar' %} (BioTour la está revisando){% elif e.estado_respuesta_emprendedor == 'no_publicada' %} (no se publicó{% if e.motivo_no_publicacion_respuesta %}: {{ e.motivo_no_publicacion_respuesta }}{% endif %}){% endif %}</b>{{ e.respuesta_emprendedor }}</div>{% endif %}
+      {% if not e.respuesta_emprendedor or e.estado_respuesta_emprendedor == 'no_publicada' %}
       <details><summary class="btn b-line b-pill" style="width:max-content">{% if e.respuesta_emprendedor %}Editar mi respuesta{% else %}Responder{% endif %}</summary>
         <form method="post" action="{% url 'fichas:responder_evaluacion' e.pk %}" style="display:grid;gap:12px;margin-top:12px" novalidate>{% csrf_token %}
           <div class="field"><label for="r{{ e.pk }}">Tu respuesta pública</label><textarea id="r{{ e.pk }}" name="respuesta" rows="3">{{ e.respuesta_emprendedor|default:"" }}</textarea><span class="ayuda">La verá cualquier persona en la ficha, después de que BioTour la revise.</span></div>
           <button type="submit" class="btn b-solid" style="width:max-content">Guardar mi respuesta</button>
-        </form></details>
+        </form></details>{% endif %}
       {% if e.reporte_pendiente %}
         <p style="margin:0;font-size:14px;color:var(--muted)">Pediste revisar esta evaluación el {{ e.fecha_hora_reporte_evaluacion|date:"j \d\e F" }}. BioTour te avisará cuando la revise.</p>
       {% else %}

@@ -1,4 +1,4 @@
-{% load biotour %}{% comment %}Campo de formulario con las clases del panel del equipo (.f).{% endcomment %}{% with tipo=campo|tipo_campo %}{% if tipo == "oculto" %}{{ campo }}{% else %}
+{% load biotour %}{% with tipo=campo|tipo_campo %}{% if tipo == "oculto" %}{{ campo }}{% else %}
 <div class="f{% if campo.errors %} err{% endif %}">
   {% if tipo == "casilla" %}<label class="chk" for="{{ campo.id_for_label }}">{{ campo }}<span>{{ campo.label }}</span></label>
   {% elif tipo == "radios" or tipo == "casillas" %}<span class="lb">{{ campo.label }}{% if campo.field.required %} <span class="obl">(obligatorio)</span>{% endif %}</span>

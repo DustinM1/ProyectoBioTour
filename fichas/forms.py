@@ -1,11 +1,3 @@
-"""
-Formularios del panel del emprendedor (equipo B).
-
-- Integrante 2: ficha del lugar en 5 pasos (lugar, unidades, actividades, adicionales, política y pago), fotos.
-- Integrante 4: bloqueos de fechas y acciones sobre las reservas recibidas.
-
-Son ModelForm de Django: cada formulario revisa sus datos y muestra errores en palabras simples.
-"""
 from django import forms
 from django.utils import timezone
 
@@ -20,10 +12,6 @@ from .models import (
 HORA = forms.TimeInput(attrs={'type': 'time'}, format='%H:%M')
 FECHA = forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')
 
-
-# ---------------------------------------------------------------------------
-# Paso 1: datos del lugar
-# ---------------------------------------------------------------------------
 
 class LugarForm(forms.ModelForm):
     categorias = forms.ModelMultipleChoiceField(
@@ -76,10 +64,6 @@ class LugarForm(forms.ModelForm):
         return valor
 
 
-# ---------------------------------------------------------------------------
-# Paso 2: unidades (cabañas, domos, espacios)
-# ---------------------------------------------------------------------------
-
 class UnidadForm(forms.ModelForm):
     class Meta:
         model = UnidadReservable
@@ -117,10 +101,6 @@ class UnidadForm(forms.ModelForm):
             raise forms.ValidationError('El precio tiene que ser mayor que 0.')
         return valor
 
-
-# ---------------------------------------------------------------------------
-# Paso 3: actividades
-# ---------------------------------------------------------------------------
 
 class ActividadForm(forms.ModelForm):
     class Meta:
@@ -177,10 +157,6 @@ class ActividadForm(forms.ModelForm):
         return datos
 
 
-# ---------------------------------------------------------------------------
-# Paso 4: servicios complementarios (incluidos o adicionales pagados) con su compatibilidad
-# ---------------------------------------------------------------------------
-
 class AdicionalForm(forms.ModelForm):
     unidades = forms.ModelMultipleChoiceField(
         label='Cabañas o espacios donde se ofrece', queryset=UnidadReservable.objects.none(),
@@ -234,7 +210,6 @@ class AdicionalForm(forms.ModelForm):
             if not datos.get('tipo_cobro_servicio') or datos['tipo_cobro_servicio'] == opciones.TipoCobroServicio.INCLUIDO:
                 self.add_error('tipo_cobro_servicio', 'Elige cómo se cobra: por reserva, por persona o por noche.')
         else:
-            # Regla 9: un servicio incluido va con precio 0 y cobro "incluido".
             datos['precio_servicio_pesos'] = 0
             datos['tipo_cobro_servicio'] = opciones.TipoCobroServicio.INCLUIDO
         comodidad = datos.get('comodidad')
@@ -245,15 +220,7 @@ class AdicionalForm(forms.ModelForm):
         return datos
 
 
-# ---------------------------------------------------------------------------
-# Paso 5: política de cancelación y datos para la transferencia
-# ---------------------------------------------------------------------------
-
 class PoliticaYPagoForm(forms.ModelForm):
-    """
-    Paso 5: la política de cancelación es del lugar; la cuenta para las transferencias es de la pyme
-    (v11: tabla cuentas_bancarias, una por pyme, la misma para todos sus lugares).
-    """
     CAMPOS_CUENTA = ['banco_cuenta', 'tipo_cuenta_bancaria', 'numero_cuenta_bancaria', 'titular_cuenta_bancaria', 'rut_titular_cuenta']
     banco_cuenta = forms.CharField(label='Banco', max_length=80, required=False)
     tipo_cuenta_bancaria = forms.CharField(label='Tipo de cuenta', max_length=40, required=False,
@@ -280,7 +247,7 @@ class PoliticaYPagoForm(forms.ModelForm):
 
     def clean_rut_titular_cuenta(self):
         rut = (self.cleaned_data.get('rut_titular_cuenta') or '').strip()
-        return normalizar_rut(rut) if rut else ''  # revisa el dígito verificador y lo deja como 12345678-5
+        return normalizar_rut(rut) if rut else ''
 
     def clean(self):
         datos = super().clean()
@@ -298,7 +265,6 @@ class PoliticaYPagoForm(forms.ModelForm):
             cuenta = CuentaBancaria.objects.filter(emprendedor_id=lugar.emprendedor_id).first()
             cambio = cuenta is None or any(getattr(cuenta, c) != v for c, v in datos.items())
             if cambio:
-                # Una cuenta nueva o modificada queda sin validar (v11). Las reservas ya hechas guardan su propia copia.
                 CuentaBancaria.objects.update_or_create(emprendedor_id=lugar.emprendedor_id, defaults={
                     **datos, 'cuenta_validada': False, 'fecha_hora_actualizacion_cuenta': timezone.now()})
         return lugar
@@ -309,12 +275,14 @@ class FotoForm(forms.ModelForm):
         model = FotoDelLugar
         fields = ['archivo_foto']
         labels = {'archivo_foto': 'Elige una foto'}
-        help_texts = {'archivo_foto': 'Desde tu celular o tu computador. JPG o PNG.'}
+        help_texts = {'archivo_foto': 'Desde tu celular o tu computador. JPG o PNG, hasta 8 MB.'}
 
+    def clean_archivo_foto(self):
+        foto = self.cleaned_data.get('archivo_foto')
+        if foto and getattr(foto, 'size', 0) > 8 * 1024 * 1024:
+            raise forms.ValidationError('La foto pesa más de 8 MB. Sácala con menos resolución.')
+        return foto
 
-# ---------------------------------------------------------------------------
-# Integrante 4: cerrar fechas
-# ---------------------------------------------------------------------------
 
 class BloqueoForm(forms.ModelForm):
     que = forms.ChoiceField(label='¿Qué quieres cerrar?')
@@ -350,7 +318,6 @@ class BloqueoForm(forms.ModelForm):
         inicio, fin = datos.get('fecha_inicio_bloqueo'), datos.get('fecha_fin_bloqueo')
         if inicio and fin and fin < inicio:
             self.add_error('fecha_fin_bloqueo', 'La fecha "Hasta" no puede ser anterior a "Desde".')
-        # Cierre por horas (equipo B): las dos horas, en una actividad, y el término después del inicio
         h_inicio, h_fin = datos.get('hora_inicio_bloqueo'), datos.get('hora_fin_bloqueo')
         if h_inicio or h_fin:
             if not (h_inicio and h_fin):
@@ -380,7 +347,6 @@ class ObservarPagoForm(forms.Form):
 
 
 class ReprogramarForm(forms.Form):
-    """La pyme propone otra fecha. Una cabaña se mueve con las mismas noches; una actividad, al mismo número de personas."""
     nueva_fecha_llegada = forms.DateField(label='Nueva llegada', required=False, widget=FECHA)
     nueva_fecha_salida = forms.DateField(label='Nueva salida', required=False, widget=FECHA)
     nueva_fecha_actividad = forms.DateField(label='Nuevo día', required=False, widget=FECHA)
@@ -414,11 +380,19 @@ class ReprogramarForm(forms.Form):
 class DevolucionForm(forms.Form):
     comprobante = forms.FileField(label='Comprobante de la devolución', help_text='Foto o PDF de la transferencia que hiciste.')
 
+    def clean_comprobante(self):
+        from config.archivos_privados import revisar_archivo
+        return revisar_archivo(self.cleaned_data['comprobante'])
+
 
 class SolicitudVolverForm(forms.Form):
-    """La pyme sancionada pide volver a publicarse (base v11, solicitudes_reincorporacion)."""
     antecedentes = forms.CharField(label='¿Qué cambiaste?', widget=forms.Textarea(attrs={'rows': 4}),
                                    help_text='Cuéntale a BioTour qué mejoraste desde la sanción.')
     es_error = forms.BooleanField(label='Creo que la sanción fue un error', required=False,
                                   help_text='Si la marcas, no necesitas esperar los 30 días.')
-    archivo = forms.FileField(label='Foto o documento que lo muestre (opcional)', required=False)
+    archivo = forms.FileField(label='Foto o documento que lo muestre (opcional)', required=False,
+                              help_text='Foto (JPG o PNG) o PDF, hasta 8 MB.')
+
+    def clean_archivo(self):
+        from config.archivos_privados import revisar_archivo
+        return revisar_archivo(self.cleaned_data.get('archivo'))

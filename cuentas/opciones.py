@@ -1,9 +1,3 @@
-"""Opciones fijas (los "Enum" de la base de datos v6) de la app cuentas.
-
-Cada opción tiene dos partes:
-  - el valor que se guarda en la base de datos (ej. "administradora")
-  - el texto que se muestra en pantalla (ej. "Administradora")
-"""
 from django.db import models
 
 

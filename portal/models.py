@@ -1,13 +1,7 @@
-"""Modelos de la app portal (base de datos v6).
-
-lugares_favoritos queda para después, porque apunta a lugares_turisticos,
-que es del equipo aliado.
-"""
 from django.db import models
 
 
 class CategoriaDelViajero(models.Model):
-    """Gustos del viajero, para mostrarle primero lo que calza con ellos."""
 
     id_categoria_del_viajero = models.AutoField(primary_key=True)
     viajero = models.ForeignKey(
