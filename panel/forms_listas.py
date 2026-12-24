@@ -6,7 +6,7 @@ from catalogos import opciones
 from catalogos.models import (
     Categoria, Comodidad, Comuna, CriterioEvaluacion, PlanSuscripcion, PoliticaCancelacion, TipoServicio,
 )
-from contenido.forms import CampoFechaHora, FormularioCampana
+from contenido.forms import CampoFechaHora, FechasSinPasado, FormularioCampana
 from cuentas.models import Emprendedor
 from fichas.models import LugarTuristico, UnidadReservable
 from gestion.models import Cupon, LugarEnCampana
@@ -26,7 +26,9 @@ class FormularioPlan(forms.ModelForm):
         widgets = {"beneficios_plan": forms.Textarea(attrs={"rows": 6})}
 
 
-class FormularioCupon(forms.ModelForm):
+class FormularioCupon(FechasSinPasado, forms.ModelForm):
+    campo_inicio, campo_fin = "fecha_hora_inicio_cupon", "fecha_hora_fin_cupon"
+
     class Meta:
         model = Cupon
         fields = [
@@ -156,8 +158,25 @@ class FormularioComuna(forms.ModelForm):
 class FormularioCategoria(forms.ModelForm):
     class Meta:
         model = Categoria
-        fields = ["nombre_categoria", "categoria_activa"]
-        help_texts = {"categoria_activa": "Solo las activas aparecen en la portada (¿Qué te gustaría hacer?)."}
+        fields = ["nombre_categoria", "icono_categoria", "categoria_activa"]
+        widgets = {"icono_categoria": forms.RadioSelect}
+        help_texts = {
+            "icono_categoria": "Toca el dibujo que mejor represente la categoría. Se ve en la portada y en la búsqueda.",
+            "categoria_activa": "Solo las activas aparecen en la portada (¿Qué te gustaría hacer?).",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["icono_categoria"].required = False
+        self.fields["icono_categoria"].choices = [c for c in self.fields["icono_categoria"].choices if c[0]]
+
+    def clean_icono_categoria(self):
+        # Si no se elige, se mantiene el que tenía o se deduce del nombre.
+        from portal.templatetags.biotour import icono_categoria
+        elegido = self.cleaned_data.get("icono_categoria")
+        if elegido:
+            return elegido
+        return self.instance.icono_categoria or icono_categoria(self.data.get("nombre_categoria", ""))
 
 
 class FormularioTipoServicio(forms.ModelForm):
@@ -229,5 +248,5 @@ class FormularioDatosBioTour(forms.ModelForm):
     class Meta:
         from contenido.models import DatosBioTour
         model = DatosBioTour
-        fields = ["telefono_biotour", "whatsapp_biotour", "correo_biotour", "sitio_web_biotour",
+        fields = ["telefono_biotour", "whatsapp_biotour", "correo_biotour",
                   "instagram_biotour", "facebook_biotour", "tiktok_biotour", "youtube_biotour"]

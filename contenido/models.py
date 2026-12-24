@@ -235,7 +235,6 @@ class DatosBioTour(models.Model):
         validators=[RegexValidator(r"^\d{8,15}$", "Escribe solo números, con el 56 adelante. Ej.: 56912345678")],
     )
     correo_biotour = models.EmailField("correo", blank=True)
-    sitio_web_biotour = models.URLField("página web", blank=True, help_text="La dirección completa. Ej.: https://www.biotour.cl")
     instagram_biotour = models.URLField("Instagram", blank=True, help_text="El enlace al perfil. Ej.: https://www.instagram.com/biotour")
     facebook_biotour = models.URLField("Facebook", blank=True)
     tiktok_biotour = models.URLField("TikTok", blank=True)
@@ -258,6 +257,6 @@ class DatosBioTour(models.Model):
     @property
     def redes(self):
         return [(nombre, url) for nombre, url in (
-            ("Página web", self.sitio_web_biotour), ("Instagram", self.instagram_biotour), ("Facebook", self.facebook_biotour),
+            ("Instagram", self.instagram_biotour), ("Facebook", self.facebook_biotour),
             ("TikTok", self.tiktok_biotour), ("YouTube", self.youtube_biotour),
         ) if url]

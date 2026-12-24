@@ -8,14 +8,14 @@ from cuentas.opciones import EstadoRevisionTributaria, RecordatorioVisita, TipoM
 class FormularioAgendarVisita(forms.Form):
     fecha_hora_visita = forms.DateTimeField(
         label="Día y hora de la visita",
-        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "data-no-pasado": ""}),
     )
     recordatorio_visita = forms.ChoiceField(label="Recordatorio", choices=RecordatorioVisita.choices)
 
 
 class FormularioVisitaRealizada(forms.Form):
     fecha_visita_realizada = forms.DateField(
-        label="Día de la visita", widget=forms.DateInput(attrs={"type": "date"})
+        label="Día de la visita", widget=forms.DateInput(attrs={"type": "date", "data-no-futuro": ""})
     )
 
 
@@ -51,7 +51,7 @@ class FormularioSuspension(forms.Form):
     fecha_hora_fin = forms.DateTimeField(
         label="Hasta",
         required=False,
-        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "data-no-pasado": ""}),
         help_text="Vacío = hasta que la reactives. Una desvinculación definitiva no lleva fecha.",
     )
 
@@ -61,6 +61,11 @@ class FormularioReactivacion(forms.Form):
 
 
 class FormularioDatosComerciales(forms.ModelForm):
+    """Datos que Catalina completa después de revisar a la pyme.
+
+    Solo se muestran los campos que aplican: una pyme no formalizada no tiene categoría
+    tributaria ni IVA, y la cotización solo existe en el plan BioTour a tu Medida.
+    """
 
     class Meta:
         model = Emprendedor
@@ -72,6 +77,37 @@ class FormularioDatosComerciales(forms.ModelForm):
             "pago_tarjeta_autorizado",
             "precio_plan_acordado_pesos",
         ]
+        labels = {
+            "categoria_tributaria": "¿En qué categoría tributa en el SII?",
+            "tratamiento_iva": "¿Cobra IVA?",
+            "estado_permisos": "Permisos del lugar (sanitarios, municipales u otros)",
+            "publicidad_autorizada": "Mostrarla en el portal solo como publicidad",
+            "pago_tarjeta_autorizado": "Permitir que sus viajeros paguen con tarjeta (Mercado Pago)",
+            "precio_plan_acordado_pesos": "Precio mensual acordado para BioTour a tu Medida ($)",
+        }
+        help_texts = {
+            "categoria_tributaria": "Se ve en la carpeta tributaria o en el inicio de actividades. Para recibir reservas debe ser Primera categoría o Primera y segunda.",
+            "tratamiento_iva": "Para recibir reservas debe estar Afecto a IVA, porque BioTour muestra los precios con IVA incluido.",
+            "estado_permisos": "Valídalo en la visita. Si el lugar no necesita permisos especiales, marca No requerido.",
+            "publicidad_autorizada": "La pyme no está formalizada, así que no puede recibir reservas. Si marcas esta casilla, su lugar aparece en el portal con el aviso Solo publicidad y el viajero la contacta directo.",
+            "pago_tarjeta_autorizado": "Si no lo marcas, sus viajeros solo pueden pagar por transferencia.",
+            "precio_plan_acordado_pesos": "Lo que se cobrará cada mes. Escríbelo sin puntos, por ejemplo 30000.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        pyme = self.instance
+        if pyme.esta_formalizado:
+            self.fields.pop("publicidad_autorizada")
+        else:
+            for campo in ("categoria_tributaria", "tratamiento_iva", "pago_tarjeta_autorizado"):
+                self.fields.pop(campo)
+        plan_a_medida = pyme.solicita_cotizacion_plan or any(
+            getattr(plan, "codigo_plan", None) == "medida"
+            for plan in (pyme.plan_suscripcion_postulacion, getattr(pyme, "plan_suscripcion_vigente", None))
+        )
+        if not plan_a_medida and not pyme.precio_plan_acordado_pesos:
+            self.fields.pop("precio_plan_acordado_pesos")
 
 
 class FormularioConfiguracionPlanes(forms.ModelForm):
@@ -99,7 +135,7 @@ class FormularioVideo(forms.ModelForm):
         ]
         widgets = {
             "fecha_mes_video": forms.DateInput(attrs={"type": "date"}),
-            "fecha_hora_publicacion_video": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "fecha_hora_publicacion_video": forms.DateTimeInput(attrs={"type": "datetime-local", "data-no-futuro": ""}),
         }
 
     def __init__(self, *args, **kwargs):

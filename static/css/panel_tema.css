@@ -1,0 +1,146 @@
+/* =====================================================================
+   Panel de la administradora · Tema "Bosque del Biobío"
+   Misma paleta y fuentes que el portal, pensado para leer con calma:
+   letra más grande, colores con significado y listas con su propia
+   barra para bajar.
+   ===================================================================== */
+@font-face{font-family:"DM Sans";src:url("../fonts/dmsans.woff") format("woff");font-weight:300 800;font-display:swap}
+@font-face{font-family:"Source Sans 3";src:url("../fonts/sourcesans3.woff") format("woff");font-weight:300 800;font-display:swap}
+@font-face{font-family:"Fraunces";src:url("../fonts/fraunces-600.woff2") format("woff2");font-weight:500 700;font-display:swap}
+
+:root:not([data-theme="dark"]){
+  --bg:#F5F1E8; --surface:#FFFFFF; --surface-2:#F3EEE3; --fg:#1B261F; --muted:#4F5C51; --line:#DED6C6;
+  --brand:#1D3A2B; --brand-soft:#E5EEE1; --accent:#2F6B3F; --accent-h:#255733; --on-accent:#FFFFFF; --accent-soft:#E5EEE1;
+  --cobre:#B4631F; --focus:#B4631F;
+  --ok:#256A36; --ok-bg:#E1F0DF; --warn:#8A5208; --warn-bg:#FCEBCF; --bad:#A3271F; --bad-bg:#FBE3E0;
+  --info:#235F78; --info-bg:#DFEEF4; --neutral:#55615A; --neutral-bg:#ECEAE3;
+  --side:#1D3A2B; --side-fg:#F3EFE5; --side-muted:#B9C9B8; --side-hover:rgba(255,255,255,.08);
+  --shadow:0 1px 2px rgba(29,58,43,.06),0 6px 18px rgba(29,58,43,.06);
+}
+:root[data-theme="dark"]{
+  --bg:#0C1410; --surface:#142019; --surface-2:#1C2B22; --fg:#F4F1E8; --muted:#C3CCBF; --line:#35493C;
+  --brand:#9AD3A8; --brand-soft:#1C3326; --accent:#7CC891; --accent-h:#94D6A6; --on-accent:#0A1A10; --accent-soft:#1C3326;
+  --cobre:#F0A35A; --focus:#F0A35A;
+  --side:#08110C; --side-fg:#F4F1E8; --side-muted:#AFC2B2; --side-hover:rgba(255,255,255,.06);
+}
+
+body{font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;font-size:16.5px;line-height:1.55}
+h1,h2,h3,.btn,.nav a,.nav-g,.t th,label,.f label,.f .lb,.chip-f,.st,.tag,.crumb,.count{font-family:"DM Sans","Segoe UI",system-ui,sans-serif}
+h1{font-family:"Fraunces",Georgia,serif;font-size:30px;font-weight:600;letter-spacing:-.005em}
+h2{font-size:18px;font-weight:700}
+.ph p{font-size:16.5px}
+:root[data-letra="1"] body{zoom:1.1}
+:root[data-letra="2"] body{zoom:1.22}
+
+/* Menú lateral verde bosque */
+.side{background:var(--side)!important;color:var(--side-fg);border-right:0!important}
+.brand{color:var(--side-fg)!important}
+.brand small{color:var(--side-muted)!important;font-size:13.5px}
+.nav a{color:var(--side-fg)!important;font-size:16px;min-height:44px;border-radius:10px}
+.nav a .ico{color:var(--side-muted)}
+.nav a:hover{background:var(--side-hover)!important}
+.nav a[aria-current="page"]{background:var(--cobre)!important;color:#fff!important;font-weight:700}
+.nav a[aria-current="page"] .ico{color:#fff!important}
+.nav a[aria-current="page"]::before{display:none}
+.nav a .cnt{background:#E2A647!important;color:#2A1A05!important;border:0!important;font-weight:700}
+.nav-g{color:var(--side-muted)!important;border-top-color:rgba(255,255,255,.12)!important;font-size:13.5px;letter-spacing:.04em;text-transform:uppercase}
+.nav-g .ico{color:var(--side-muted)}
+.nav-g .cnt{background:#E2A647;color:#2A1A05;border-radius:999px;padding:0 7px;font-size:12px;font-weight:700}
+.side-foot{border-top-color:rgba(255,255,255,.14)!important}
+.side-foot a,.side-foot button{color:var(--side-fg)!important;font-size:15.5px;min-height:42px}
+.side-foot a:hover,.side-foot button:hover{background:var(--side-hover)!important}
+.me b{color:var(--side-fg)}.me small{color:var(--side-muted)}
+.me .av{background:#E2A647;color:#2A1A05;border:0}
+
+/* Barra superior y tarjetas */
+.top{background:var(--surface);box-shadow:0 1px 0 var(--line)}
+.crumb{font-size:15px}
+.card{border-radius:14px;box-shadow:var(--shadow)}
+.card .hd{background:var(--brand-soft)!important;border-bottom-color:var(--line)!important;border-radius:14px 14px 0 0!important}
+.card .hd h2{color:var(--brand)}
+.btn{min-height:42px;font-size:15px;border-radius:10px}
+.btn.sm{min-height:36px;font-size:14.5px}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.sec{background:var(--surface);border:1.5px solid var(--accent)!important;color:var(--accent)!important}
+.kpi b{font-family:"DM Sans",system-ui,sans-serif}
+.note{font-size:15.5px}
+.explica{margin:0;font-size:16px;color:var(--fg);background:var(--surface-2);border-left:4px solid var(--accent);padding:12px 14px;border-radius:8px}
+
+/* Estados con color de fondo, se leen de un vistazo */
+.st{padding:4px 12px;border-radius:999px;background:var(--neutral-bg);font-size:14.5px;font-weight:600}
+.st.ok{background:var(--ok-bg);color:var(--ok)}
+.st.warn{background:var(--warn-bg);color:var(--warn)}
+.st.bad{background:var(--bad-bg);color:var(--bad)}
+.st.info{background:var(--info-bg);color:var(--info)}
+
+/* Filtros arriba de las listas */
+.filtros{display:grid;gap:12px}
+.chips-f{display:flex;flex-wrap:wrap;gap:8px}
+.chip-f{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);text-decoration:none;font-size:15px;font-weight:600;transition:border-color .2s,background .2s}
+.chip-f b{min-width:26px;height:24px;padding:0 7px;border-radius:999px;background:var(--surface-2);display:inline-grid;place-items:center;font-size:13.5px}
+.chip-f:hover{border-color:var(--accent)}
+.chip-f.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chip-f.on b{background:rgba(255,255,255,.22);color:inherit}
+.busca-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.busca-f .search{flex:1 1 320px;min-height:44px;border-radius:10px;font-size:16px}
+.count{font-size:15px}
+
+/* Listas: su propia barra para bajar y encabezado fijo */
+.tw{max-height:max(340px,calc(100vh - 300px));overflow:auto;border-radius:14px;scrollbar-width:auto;scrollbar-color:#7FA36B var(--surface-2);position:relative}
+.tw::-webkit-scrollbar{width:14px;height:14px}
+.tw::-webkit-scrollbar-track{background:var(--surface-2);border-radius:0 14px 14px 0}
+.tw::-webkit-scrollbar-thumb{background:#7FA36B;border-radius:999px;border:3px solid var(--surface-2)}
+.tw::-webkit-scrollbar-thumb:hover{background:#3F6B47}
+.card .tw{max-height:420px}
+table.t{font-size:15.5px}
+.t th{background:var(--brand)!important;color:#fff!important;font-size:14px;font-weight:600;padding:12px 14px;z-index:2}
+:root[data-theme="dark"] .t th{background:#23382B!important}
+.t td{padding:12px 14px}
+.t tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.t tbody tr.row:hover td{background:var(--accent-soft)!important}
+.t td .sub{font-size:14px}
+.ico-cat{width:28px;height:28px;color:var(--accent)}
+.lista-ayuda{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14.5px;color:var(--muted);margin-top:-6px}
+.lista-ayuda .bajar{display:inline-flex;gap:6px}
+.lista-ayuda button{min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-family:"DM Sans",system-ui,sans-serif;font-size:14px;color:var(--fg)}
+.lista-ayuda button:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:860px){.tw{max-height:none}}
+
+/* Formularios */
+.f label,.f .lb{font-size:15.5px}
+.f .hint{font-size:14.5px;line-height:1.45}
+.f input:not([type=checkbox]):not([type=radio]),.f select,.f textarea{min-height:44px;font-size:16px;border-radius:10px}
+.requisitos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.requisitos li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bad-bg);color:var(--bad);font-weight:600;font-size:15px}
+.requisitos li::before{content:"✕";width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--bad);color:#fff;font-size:13px;flex:none}
+.requisitos li.ok{background:var(--ok-bg);color:var(--ok)}
+.requisitos li.ok::before{content:"✓";background:var(--ok)}
+
+/* Selector de símbolo de las categorías */
+.iconos-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.icono-op{position:relative;display:grid;justify-items:center;gap:6px;padding:12px 6px;border:2px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;text-align:center;font-size:13.5px;line-height:1.2;transition:border-color .2s,background .2s}
+.icono-op input{position:absolute;opacity:0;pointer-events:none}
+.icono-op svg{width:30px;height:30px;color:var(--accent)}
+.icono-op:hover{border-color:var(--accent)}
+.icono-op:has(input:checked){border-color:var(--cobre);background:color-mix(in srgb,var(--cobre) 10%,var(--surface));font-weight:700}
+.icono-op:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+
+/* Ventana "¿Estás seguro?" */
+.confirma{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px;background:rgba(12,20,16,.55);animation:confFondo .2s ease}
+.confirma[hidden]{display:none!important}
+.confirma-caja{width:min(460px,100%);background:var(--surface,#fff);color:var(--fg,#1B261F);border-radius:20px;padding:28px 26px 22px;display:grid;gap:10px;justify-items:center;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:confCaja .25s cubic-bezier(.2,.8,.2,1)}
+.confirma-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#FBEBD2;color:#94560F;font:700 28px/1 "Fraunces",Georgia,serif}
+.confirma-caja h2{margin:4px 0 0;font-family:"Fraunces",Georgia,serif;font-size:26px;font-weight:600}
+.confirma-caja p{margin:0;font-size:17px;line-height:1.5;color:var(--muted,#52604F)}
+.confirma-bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px;width:100%}
+.confirma-bt button{flex:1 1 150px;min-height:50px;border-radius:12px;font:600 16.5px "DM Sans",system-ui,sans-serif;cursor:pointer}
+.confirma-no{background:transparent;border:1.5px solid var(--line,#DDD4C3);color:var(--fg,#1B261F)}
+.confirma-no:hover{border-color:var(--fg,#1B261F)}
+.confirma-si{background:#2F6B3F;border:1.5px solid #2F6B3F;color:#fff}
+.confirma-si:hover{background:#255733}
+body.con-confirma{overflow:hidden}
+@keyframes confFondo{from{opacity:0}to{opacity:1}}
+@keyframes confCaja{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.aviso-fecha{display:block;margin-top:4px;color:#A6332B;font-weight:600;font-size:14.5px}
+:root[data-theme="dark"] .aviso-fecha{color:#F59A92}
+:root[data-theme="dark"] .confirma-ic{background:#3A2A12;color:#F2C071}

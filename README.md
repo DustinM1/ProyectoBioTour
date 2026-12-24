@@ -1,40 +1,38 @@
 # BioTour
 
-Portal turístico de la Provincia del Biobío y panel de la administradora.
+Portal turístico de la Provincia del Biobío, con el panel de la administradora y las reservas de viajeros y emprendedores.
+Proyecto Django 5.2 (Python 3.12 o 3.13).
 
-**¿Solo quieres verla funcionar?** Lee `COMO_EJECUTAR.md`: doble clic en `iniciar.bat` (Windows) o `bash iniciar.sh` (Mac y Linux), sin MySQL ni GitHub.
+## Instalar y abrir (sin MySQL)
 
-**¿Quieres entender cómo funciona?** Lee `MANUAL_DE_ESTUDIO.md`: cada función de la página, sus reglas y dónde está en el código.
+1. Instalar Python 3.12 o 3.13 desde python.org, marcando "Add python.exe to PATH".
+2. Doble clic en `iniciar.bat` (en Mac o Linux, `bash iniciar.sh`).
+   Crea el entorno, instala lo necesario, prepara una base SQLite con datos de ejemplo y abre http://127.0.0.1:8000/.
+3. Opcional, más datos de prueba (80 viajeros, 30 pymes, cerca de 250 reservas): doble clic en `cargar_muchos_datos.bat`.
 
-Este repositorio es la **versión de referencia** de nuestra parte del proyecto, el portal público y el panel de la administradora. Es privado y solo para nuestro grupo.
+Cuentas de ejemplo (datos inventados):
 
-## Qué hay aquí
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administradora | administradora@ejemplo.cl | Ejemplo.2026 |
+| Viajera | camila@correo.cl | BioTour.Demo2026 |
+| Emprendedora | pilar@nativo.cl | BioTour.Demo2026 |
 
-| Carpeta | Para qué |
+## Usar MySQL (XAMPP)
+
+1. Encender MySQL en XAMPP y crear la base `biotour` (utf8mb4).
+2. Copiar `.env.ejemplo` como `.env` y completar `DB_NOMBRE`, `DB_USUARIO` y `DB_CONTRASENA`. No poner `DB_MOTOR=sqlite`.
+3. `pip install -r requirements.txt`, luego `python manage.py migrate`, `python manage.py cargar_datos_ejemplo` y `python manage.py cargar_demo`.
+4. `python manage.py runserver`.
+
+## Comandos útiles
+
+| Comando | Para qué |
 |---|---|
-| `config/` | Configuración general del proyecto Django |
-| `cuentas/` | Usuarios, viajeros y emprendedores |
-| `catalogos/` | Listas fijas de BioTour (comunas, tipos de servicio, comodidades, categorías, planes, políticas de cancelación, criterios) |
-| `postulaciones/` | Lo que la pyme marca y adjunta al postular |
-| `portal/` | Páginas públicas y gustos del viajero |
-| `panel/` | Panel de la administradora e historial de acciones |
-| `contenido/` | Banners, campañas, anuncios y términos y condiciones |
-| `pagos/` | Planes, cuotas, pago con Mercado Pago, cambios de plan y videos |
-| `fichas/` | Lugares, cabañas, actividades, adicionales y panel "Mi emprendimiento" (equipo B) |
-| `reservas/` | Reservas y evaluaciones (equipo B) |
-| `gestion/` | Sanciones, reincorporación, cupones y avisos (equipo B) |
-| `static/` | CSS (temas claro y oscuro), JS, logo y foto de portada |
-| `templates/` | Plantilla base (cabecera, pie, menú del celular). El diseño del equipo está en `static/css/diseno.css` y `static/css/panel.css`, explicado en `docs/DESIGN.md` |
-| `docs/` | Base de datos (v11 es la vigente), decisiones técnicas, **UNION.md** (cómo se juntaron los dos proyectos) y **DESIGN.md** (el diseño) |
+| `python manage.py test` | Corre todas las pruebas automáticas |
+| `python manage.py respaldar` | Respalda datos y archivos en `respaldos/` (borra los de más de 30 días) |
+| `python manage.py actualizar_programados` | Tareas programadas (cada 5 minutos en un servidor) |
+| `python manage.py conciliar_pagos` | Revisa pagos de Mercado Pago pendientes |
+| `python manage.py recordar_plazos` y `recordar_evaluaciones` | Recordatorios diarios por correo |
 
-## Cómo ejecutarlo
-
-Ver **GUIA_EJECUCION.md**.
-
-## Tecnologías
-
-Python 3.13, Django 5.2 LTS, MySQL 8.4, mysqlclient, python-dotenv, Pillow (imágenes) y requests (Mercado Pago).
-
-## Equipo
-
-Victor, Fernando y Benjamín.
+El archivo `.env` nunca se sube a GitHub. `MP_MODE=demo` simula Mercado Pago sin credenciales.

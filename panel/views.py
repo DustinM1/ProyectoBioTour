@@ -34,7 +34,14 @@ def inicio(request):
     from reservas.models import Evaluacion
     from gestion.calificacion import pymes_cerca_del_minimo
     from .views_suscripciones import _pymes_con_videos_pendientes
+    hoy = tz.localdate()
+    visitas_proximas = Emprendedor.objects.filter(
+        estado_postulacion=EstadoPostulacion.VISITA_AGENDADA,
+        fecha_hora_visita__gte=tz.make_aware(datetime.combine(hoy, time.min)),
+        fecha_hora_visita__lt=tz.make_aware(datetime.combine(hoy + timedelta(days=2), time.min)),
+    ).order_by("fecha_hora_visita")
     return render(request, "panel/inicio.html", {
+        "visitas_proximas": visitas_proximas, "hoy": hoy,
         "cerca_del_minimo": pymes_cerca_del_minimo(),
         "conteo_por_estado": conteo_por_estado,
         "evaluaciones_por_revisar": Evaluacion.objects.filter(estado_evaluacion="por_revisar").count()
@@ -46,14 +53,26 @@ def inicio(request):
 
 @solo_administradora
 def lista_postulaciones(request):
-    postulaciones = Emprendedor.objects.select_related("plan_suscripcion_postulacion")
+    from django.db.models import Count, Q
+    todas = Emprendedor.objects.select_related("plan_suscripcion_postulacion")
+    conteo = dict(todas.values_list("estado_postulacion").annotate(n=Count("pk")).values_list("estado_postulacion", "n"))
     estado = request.GET.get("estado", "")
+    texto = request.GET.get("q", "").strip()
+    postulaciones = todas
     if estado:
         postulaciones = postulaciones.filter(estado_postulacion=estado)
+    if texto:
+        postulaciones = postulaciones.filter(
+            Q(nombre_emprendimiento__icontains=texto) | Q(nombre_contacto__icontains=texto)
+            | Q(apellido_paterno_contacto__icontains=texto) | Q(correo_postulacion__icontains=texto)
+        )
+    fases = [{"valor": "", "etiqueta": "Todas", "n": sum(conteo.values())}] + [
+        {"valor": valor, "etiqueta": etiqueta, "n": conteo.get(valor, 0)} for valor, etiqueta in EstadoPostulacion.choices
+    ]
     return render(
         request,
         "panel/postulaciones/lista.html",
-        {"postulaciones": postulaciones, "estado": estado, "estados": EstadoPostulacion.choices},
+        {"postulaciones": postulaciones, "estado": estado, "estados": EstadoPostulacion.choices, "fases": fases, "q": texto},
     )
 
 

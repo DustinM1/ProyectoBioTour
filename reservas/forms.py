@@ -29,8 +29,8 @@ class FechasUnidadForm(_Personas):
         super().__init__(*args, **kwargs)
         self.unidad = unidad
         hoy = timezone.localdate().isoformat()
-        self.fields['llegada'].widget.attrs.update({'min': hoy, 'data-llegada': 'id_salida'})
-        self.fields['salida'].widget.attrs['min'] = hoy
+        self.fields['llegada'].widget.attrs.update({'min': hoy, 'data-llegada': 'id_salida', 'data-no-pasado': ''})
+        self.fields['salida'].widget.attrs.update({'min': hoy, 'data-no-pasado': '', 'data-despues-de': 'id_llegada'})
 
     def clean(self):
         datos = super().clean()
@@ -57,7 +57,8 @@ class FechaActividadForm(_Personas):
     def __init__(self, *args, actividad, **kwargs):
         super().__init__(*args, **kwargs)
         self.actividad = actividad
-        self.fields['fecha'].widget.attrs['min'] = timezone.localdate().isoformat()
+        self.fields['fecha'].widget.attrs.update({'min': timezone.localdate().isoformat(), 'data-no-pasado': ''})
+        self.fields['hora'].widget.attrs['data-hora-de'] = 'id_fecha'
         horas = reglas.horas_de_inicio_validas(actividad)
         self.fields['hora'].choices = [(h.strftime('%H:%M'), f'{h:%H:%M} (termina {actividad.hora_termino(h):%H:%M})') for h in horas]
 

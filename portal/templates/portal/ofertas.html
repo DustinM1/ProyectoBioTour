@@ -15,7 +15,7 @@
       <div class="oferta-bd">
         {% if anuncio.campana_descuento %}<span class="tag">{{ anuncio.campana_descuento }}</span>{% endif %}
         <h2>{{ anuncio.titulo_anuncio }}</h2>
-        {% if anuncio.texto_anuncio %}<p>{{ anuncio.texto_anuncio }}</p>{% endif %}
+        {% if anuncio.texto_anuncio %}<div class="leer-mas"><p class="lm-tx">{{ anuncio.texto_anuncio|linebreaksbr }}</p><button type="button" class="lm-bt" aria-expanded="false" hidden><span class="t">Leer más</span><span data-i="down"></span></button></div>{% endif %}
         {% if anuncio.fecha_hora_fin_anuncio %}<small>Hasta el {{ anuncio.fecha_hora_fin_anuncio|date:"j \d\e F" }}</small>{% endif %}
         {% if anuncio.enlace_boton_anuncio %}<a class="btn b-solid b-pill" href="{{ anuncio.enlace_boton_anuncio }}" style="width:max-content">Ver más</a>{% endif %}
       </div>

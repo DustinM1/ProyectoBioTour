@@ -299,8 +299,10 @@ class BloqueoForm(forms.ModelForm):
             'hora_inicio_bloqueo': 'Solo para actividades. Déjalo vacío para cerrar el día completo. Ej.: 10:00',
             'hora_fin_bloqueo': 'Ej.: 12:00. El resto del día se puede seguir reservando.',
         }
-        widgets = {'fecha_inicio_bloqueo': FECHA, 'fecha_fin_bloqueo': FECHA,
-                   'hora_inicio_bloqueo': HORA, 'hora_fin_bloqueo': HORA}
+        widgets = {'fecha_inicio_bloqueo': forms.DateInput(attrs={'type': 'date', 'data-no-pasado': ''}, format='%Y-%m-%d'),
+                   'fecha_fin_bloqueo': forms.DateInput(attrs={'type': 'date', 'data-no-pasado': '', 'data-despues-de': 'id_fecha_inicio_bloqueo'}, format='%Y-%m-%d'),
+                   'hora_inicio_bloqueo': forms.TimeInput(attrs={'type': 'time', 'data-hora-de': 'id_fecha_inicio_bloqueo'}, format='%H:%M'),
+                   'hora_fin_bloqueo': forms.TimeInput(attrs={'type': 'time', 'data-hora-de': 'id_fecha_inicio_bloqueo'}, format='%H:%M')}
 
     def __init__(self, *args, emprendedor=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -316,6 +318,11 @@ class BloqueoForm(forms.ModelForm):
     def clean(self):
         datos = super().clean()
         inicio, fin = datos.get('fecha_inicio_bloqueo'), datos.get('fecha_fin_bloqueo')
+        hoy = timezone.localdate()
+        if inicio and inicio < hoy:
+            self.add_error('fecha_inicio_bloqueo', 'No se puede cerrar un día que ya pasó.')
+        if inicio == hoy and datos.get('hora_inicio_bloqueo') and datos['hora_inicio_bloqueo'] < timezone.localtime().time().replace(second=0, microsecond=0):
+            self.add_error('hora_inicio_bloqueo', 'Esa hora de hoy ya pasó.')
         if inicio and fin and fin < inicio:
             self.add_error('fecha_fin_bloqueo', 'La fecha "Hasta" no puede ser anterior a "Desde".')
         h_inicio, h_fin = datos.get('hora_inicio_bloqueo'), datos.get('hora_fin_bloqueo')
@@ -347,9 +354,9 @@ class ObservarPagoForm(forms.Form):
 
 
 class ReprogramarForm(forms.Form):
-    nueva_fecha_llegada = forms.DateField(label='Nueva llegada', required=False, widget=FECHA)
-    nueva_fecha_salida = forms.DateField(label='Nueva salida', required=False, widget=FECHA)
-    nueva_fecha_actividad = forms.DateField(label='Nuevo día', required=False, widget=FECHA)
+    nueva_fecha_llegada = forms.DateField(label='Nueva llegada', required=False, widget=forms.DateInput(attrs={'type': 'date', 'data-no-pasado': 'manana'}, format='%Y-%m-%d'))
+    nueva_fecha_salida = forms.DateField(label='Nueva salida', required=False, widget=forms.DateInput(attrs={'type': 'date', 'data-no-pasado': 'manana', 'data-despues-de': 'id_nueva_fecha_llegada'}, format='%Y-%m-%d'))
+    nueva_fecha_actividad = forms.DateField(label='Nuevo día', required=False, widget=forms.DateInput(attrs={'type': 'date', 'data-no-pasado': 'manana'}, format='%Y-%m-%d'))
     nueva_hora_inicio_actividad = forms.TypedChoiceField(label='Nueva hora', required=False, coerce=str, empty_value='')
     motivo = forms.CharField(label='¿Por qué propones otra fecha?', widget=forms.Textarea(attrs={'rows': 3}),
                              help_text='Ej.: "Se cortó el camino por la lluvia". El viajero lo va a ver.',

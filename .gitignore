@@ -19,3 +19,8 @@ credenciales*.json
 Thumbs.db
 .DS_Store
 capturas_diseno/
+respaldos/
+
+# Respaldos de la base: tienen correos y contraseñas cifradas, nunca subirlos
+*.sql
+respaldo*.json

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load biotour %}
+{% load biotour static %}
 {% block titulo %}Inicio{% endblock %}
 
 {% block contenido %}
@@ -9,13 +9,13 @@
       {% for banner in banners %}
       <div class="hz-s{% if forloop.first %} on{% endif %}"><div class="img con-foto" data-pal="bosque"><i class="foto" aria-hidden="true" style="background-image:url('{{ banner.imagen_banner.url }}')"></i></div>
         <div class="hz-t"><span class="hz-k">Provincia del Biobío</span>
-          {% if forloop.first %}<h1>Descubre el Biobío</h1>{% if banner.titulo_banner %}<p>{{ banner.titulo_banner }}</p>{% endif %}{% else %}<h2>{{ banner.titulo_banner|default:"Descubre el Biobío" }}</h2>{% endif %}
+          {% if forloop.first %}<h1>{{ banner.titulo_banner|default:"Descubre el Biobío" }}</h1>{% else %}<h2>{{ banner.titulo_banner|default:"Descubre el Biobío" }}</h2>{% endif %}
           {% if banner.texto_banner %}<p>{{ banner.texto_banner }}</p>{% endif %}
           <a class="btn b-line b-pill b-plus b-caps" href="#s-dest" style="width:max-content">Ver lugares destacados</a></div></div>
       {% empty %}
-      <div class="hz-s on"><div class="img" data-pal="bosque"></div>
+      <div class="hz-s on sin-banner"><div class="img" data-noscene aria-hidden="true"></div>
         <div class="hz-t"><span class="hz-k">Provincia del Biobío</span>
-          <h1>Descubre el Biobío</h1><p>Alojamientos y actividades verificados en persona por BioTour.</p>
+          <h1>Descubre el Biobío</h1><p>Alojamientos y actividades de emprendedores que visitamos en persona.</p>
           <a class="btn b-line b-pill b-plus b-caps" href="#s-dest" style="width:max-content">Ver lugares destacados</a></div></div>
       {% endfor %}
       <div class="hz-ctl"{% if banners|length < 2 %} hidden{% endif %}><span class="hz-line"><i></i></span><span class="hz-n"><b>1</b> · {{ banners|length|default:1 }}</span><button class="hp" type="button" aria-label="Anterior" data-i="left"></button><button class="hn" type="button" aria-label="Siguiente" data-i="right"></button></div>
@@ -25,8 +25,8 @@
         <form class="sbar sform" method="get" action="{% url 'portal:buscar' %}" role="search" autocomplete="off">
           <div class="sf"><label for="a-que">¿Qué te gustaría hacer?</label><input id="a-que" name="que" placeholder="Río, montaña, termas…"></div>
           <div class="sf"><label for="a-donde">¿Dónde?</label><select id="a-donde" name="comuna" class="val"><option value="">Todas las comunas</option>{% for c in comunas %}<option value="{{ c.id_comuna }}">{{ c.nombre_comuna }}</option>{% endfor %}</select></div>
-          <div class="sf"><label for="a-in">Llegada</label><input id="a-in" name="llegada" type="date" data-llegada="a-out"></div>
-          <div class="sf"><label for="a-out">Salida</label><input id="a-out" name="salida" type="date"></div>
+          <div class="sf"><label for="a-in">Llegada</label><input id="a-in" name="llegada" type="date" data-llegada="a-out" data-no-pasado></div>
+          <div class="sf"><label for="a-out">Salida</label><input id="a-out" name="salida" type="date" data-no-pasado data-despues-de="a-in"></div>
           <div class="sf guests" tabindex="0" role="button" aria-expanded="false"><label>¿Cuántos?</label><span class="val gtxt">2 adultos</span><input type="hidden" name="adultos" value="2"><input type="hidden" name="ninos" value="0"><div class="pop" hidden><div class="step"><div>Adultos<small>13 años o más</small></div><div class="ctl"><button type="button" data-g="a" data-d="-1" aria-label="Menos adultos">−</button><output class="ga">2</output><button type="button" data-g="a" data-d="1" aria-label="Más adultos">+</button></div></div><div class="step"><div>Niños<small>De 2 a 12 años</small></div><div class="ctl"><button type="button" data-g="n" data-d="-1" aria-label="Menos niños">−</button><output class="gn">0</output><button type="button" data-g="n" data-d="1" aria-label="Más niños">+</button></div></div></div></div>
           <button class="btn b-solid go pbtn" type="submit"><span data-i="search"></span>Buscar</button>
         </form>
@@ -40,7 +40,7 @@
 <section class="sec site-sec rv" id="s-cat">
   <div class="shead"><div class="sht"><span class="eb"></span><h2>¿Qué te gustaría hacer?</h2><p class="sub">Toca una categoría para ver todos sus lugares.</p></div></div>
   <div class="cats-ph">
-    {% for categoria in categorias %}<a class="cph" href="{% url 'portal:buscar' %}?categoria={{ categoria.id_categoria }}"><span class="cimg"></span><b>{{ categoria.nombre_categoria }}</b></a>{% endfor %}
+    {% for categoria in categorias %}<a class="cph" href="{% url 'portal:buscar' %}?categoria={{ categoria.id_categoria }}"><span class="cimg" data-noscene><span class="cico" data-i="{{ categoria|icono_categoria }}"></span></span><b>{{ categoria.nombre_categoria }}</b></a>{% endfor %}
   </div>
 </section>
 {% endif %}
@@ -60,13 +60,18 @@
 {% endif %}
 
 <section class="sec site-sec rv" id="s-dest" style="padding-top:8px">
-  <div class="shead"><div class="sht"><span class="eb"></span><h2>Destacados de la semana</h2><p class="sub">Toca una tarjeta para ver la ficha del lugar.</p></div><a class="btn b-ghost" href="{% url 'portal:buscar' %}">Ver todos <span class="arr" data-i="arrow"></span></a></div>
+  <div class="shead"><div class="sht"><span class="eb"></span><h2>Lugares destacados</h2><p class="sub" id="destSub">Lo más nuevo de BioTour: alojamientos, actividades y campings.</p></div><a class="btn b-ghost" id="destVerTodos" data-base="{% url 'portal:buscar' %}" href="{% url 'portal:buscar' %}">Ver todos <span class="arr" data-i="arrow"></span></a></div>
   {% if lugares %}
   <div class="dtabs" role="tablist" aria-label="Tipo"><button type="button" role="tab" aria-selected="true" data-ty="all">Todos</button><button type="button" role="tab" aria-selected="false" data-ty="aloj">Alojamientos</button><button type="button" role="tab" aria-selected="false" data-ty="act">Actividades</button><button type="button" role="tab" aria-selected="false" data-ty="camp">Campings</button><span class="dt-bar"></span></div>
-  <div class="cardsg dest-e" id="dest">
-    {% for lugar in lugares %}{% include "portal/_tarjeta_lugar.html" %}{% endfor %}
+  <div class="carrusel" id="destCar" data-ms="6000">
+    <button type="button" class="car-fl car-ant" aria-label="Ver destacados anteriores" data-i="left"></button>
+    <div class="cardsg dest-e" id="dest" tabindex="0" aria-label="Lugares destacados, usa las flechas para ver más">
+      {% for lugar in lugares %}{% include "portal/_tarjeta_lugar.html" %}{% endfor %}
+    </div>
+    <button type="button" class="car-fl car-sig" aria-label="Ver más destacados" data-i="right"></button>
   </div>
-  <div class="vacio" id="destVacio" hidden><b>Todavía no hay lugares de este tipo</b></div>
+  <div class="car-pie" aria-hidden="true"><span class="car-puntos" id="destPuntos"></span></div>
+  <div class="vacio" id="destVacio" hidden><span data-i="leaf"></span><b>Todavía no hay lugares de este tipo</b><span>Pronto se sumarán nuevos lugares.</span></div>
   {% else %}
   <div class="vacio"><span data-i="search"></span><b>Todavía no hay lugares publicados</b><span>Ejecuta <code>python manage.py cargar_demo</code> para ver datos de ejemplo.</span></div>
   {% endif %}

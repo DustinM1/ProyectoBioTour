@@ -83,10 +83,23 @@ def _con_plan_vigente(lugares):
     return vigentes
 
 
+DESTACADOS_POR_PESTANA = 12
+
+
 def inicio(request):
     visibles = _con_plan_vigente(_lugares_visibles().order_by("-fecha_hora_primera_publicacion"))
+    tarjetas = [_datos_tarjeta(lugar) for lugar in visibles]
+    # "Todos" muestra los 12 más nuevos; cada pestaña (alojamientos, actividades, campings) trae sus propios 12.
+    destacados, vistos = [], set()
+    for indice, lugar in enumerate(tarjetas):
+        lugar.en_todos = indice < DESTACADOS_POR_PESTANA
+    for tipo in (None, "aloj", "act", "camp"):
+        for lugar in [l for l in tarjetas if tipo is None or l.tipo_tarjeta == tipo][:DESTACADOS_POR_PESTANA]:
+            if lugar.pk not in vistos:
+                vistos.add(lugar.pk)
+                destacados.append(lugar)
     contexto = {
-        "lugares": [_datos_tarjeta(lugar) for lugar in visibles[:8]],
+        "lugares": destacados,
         "total_lugares": len(visibles),
         "todas_las_comunas": Comuna.objects.order_by("-comuna_activa", "nombre_comuna"),
         "comunas": Comuna.objects.filter(comuna_activa=True),

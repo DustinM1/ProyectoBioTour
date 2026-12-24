@@ -60,6 +60,13 @@ class Command(BaseCommand):
     def cargar_listas(self):
         cargar_listas_iniciales(lambda nombre: apps.get_model("catalogos", nombre))
         ConfiguracionPlanes.obtener()
+        from contenido.models import DatosBioTour
+        datos = DatosBioTour.obtener()
+        if not datos.instagram_biotour and not datos.facebook_biotour:
+            # Enlaces de ejemplo: la administradora los cambia en Panel, Datos de BioTour.
+            datos.instagram_biotour = "https://www.instagram.com/"
+            datos.facebook_biotour = "https://www.facebook.com/"
+            datos.save()
 
         administradora = self.crear_usuario("administradora@ejemplo.cl", RolUsuario.ADMINISTRADORA)
         for publico in (PublicoDeTerminos.VIAJEROS, PublicoDeTerminos.PRESTADORES):

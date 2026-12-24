@@ -470,7 +470,7 @@ class CampanasYCuponesTests(Base):
         self.client.force_login(self.admin)
         self.client.post(reverse('panel:contenido_crear', args=['campanas']), {
             'nombre_campana': 'Black Friday', 'tipo_descuento': 'porcentaje', 'valor_descuento': 5, 'campana_activa': 'on',
-            'fecha_hora_inicio_campana': (ahora - datetime.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M'),
+            'fecha_hora_inicio_campana': ahora.strftime('%Y-%m-%dT%H:%M'),
             'fecha_hora_fin_campana': (ahora + datetime.timedelta(days=4)).strftime('%Y-%m-%dT%H:%M'), 'lugares': [lugar.pk]})
         entrada = LugarEnCampana.objects.get(lugar=lugar)
         self.assertEqual(entrada.estado_participacion, 'invitada')

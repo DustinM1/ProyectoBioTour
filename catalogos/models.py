@@ -1,6 +1,8 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
+from catalogos.iconos import OPCIONES_ICONO
+
 
 class Comuna(models.Model):
     id_comuna = models.AutoField(primary_key=True)
@@ -58,6 +60,10 @@ class Comodidad(models.Model):
 class Categoria(models.Model):
     id_categoria = models.AutoField(primary_key=True)
     nombre_categoria = models.CharField("categoría", max_length=60, unique=True)
+    icono_categoria = models.CharField(
+        "símbolo", max_length=20, blank=True, choices=OPCIONES_ICONO,
+        help_text="El dibujo que se ve sobre el nombre en la portada y en la búsqueda.",
+    )
     categoria_activa = models.BooleanField("activa", default=True)
 
     class Meta:

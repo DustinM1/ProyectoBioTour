@@ -12,7 +12,16 @@ class PruebasDatosBioTour(TestCase):
         cls.admin = Usuario.objects.get(correo_usuario='administradora@ejemplo.cl')
         cls.viajero = Usuario.objects.get(correo_usuario='viajero@ejemplo.cl')
 
+    def test_datos_de_ejemplo_traen_instagram_y_facebook(self):
+        # Pedido del 22-12: el pie muestra redes de ejemplo que Catalina reemplaza en el panel.
+        respuesta = self.client.get(reverse('portal:inicio'))
+        self.assertContains(respuesta, 'Síguenos')
+        self.assertContains(respuesta, 'BioTour en Instagram')
+        self.assertContains(respuesta, 'BioTour en Facebook')
+
     def test_vacio_no_muestra_nada_inventado(self):
+        from contenido.models import DatosBioTour
+        DatosBioTour.objects.update(instagram_biotour='', facebook_biotour='')
         respuesta = self.client.get(reverse('portal:inicio'))
         self.assertNotContains(respuesta, 'Síguenos')
         self.assertNotContains(respuesta, 'wa.me/')
@@ -21,7 +30,7 @@ class PruebasDatosBioTour(TestCase):
         self.client.force_login(self.admin)
         respuesta = self.client.post(reverse('panel:datos_biotour'), {
             'telefono_biotour': '+56 9 1111 2222', 'whatsapp_biotour': '56911112222', 'correo_biotour': 'hola@ejemplo.cl',
-            'sitio_web_biotour': 'https://www.ejemplo.cl', 'instagram_biotour': 'https://www.instagram.com/ejemplo',
+            'instagram_biotour': 'https://www.instagram.com/ejemplo',
         }, follow=True)
         self.assertContains(respuesta, 'Ya se ve en el pie')
         pie = self.client.get(reverse('portal:inicio'))
