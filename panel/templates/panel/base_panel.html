@@ -5,11 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block titulo %}Panel{% endblock %} · Panel BioTour</title>
 <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
-<script>(function(){var r=document.documentElement,t=null,g=null;try{t=localStorage.getItem('biotour_tema');g=localStorage.getItem('biotour_letra_grande')}catch(e){}if(t==='dark')r.setAttribute('data-theme','dark');if(g==='si')r.classList.add('letra-grande')})();</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script>(function(){var r=document.documentElement,t=null,g=null;try{t=localStorage.getItem('biotour_tema');g=localStorage.getItem('biotour_letra_grande')}catch(e){}if(t==='dark')r.setAttribute('data-theme','dark');if(g==='si')g='1';if(g==='1'||g==='2')r.setAttribute('data-letra',g)})();</script>
 <link rel="stylesheet" href="{% static 'css/panel.css' %}">
 <link rel="stylesheet" href="{% static 'css/panel_ajustes.css' %}">
+<link rel="stylesheet" href="{% static 'css/panel_tema.css' %}">
 </head>
 <body>
 {% include "panel/_iconos.html" %}
@@ -75,6 +74,7 @@
   </div>
 </div>
 {% endwith %}
+<script src="{% static 'js/comun.js' %}"></script>
 <script src="{% static 'js/panel.js' %}"></script>
 </body>
 </html>

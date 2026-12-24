@@ -20,15 +20,30 @@ def lista_suscripciones(request):
         .prefetch_related("cuotas")
         .order_by("nombre_emprendimiento")
     )
-    filas = []
+    texto = request.GET.get("q", "").strip()
+    if texto:
+        pymes = pymes.filter(nombre_emprendimiento__icontains=texto)
+    todas = []
     for pyme in pymes:
         cuotas = pyme.cuotas.all()
-        filas.append({
+        todas.append({
             "pyme": pyme,
             "pendientes": sum(1 for c in cuotas if not c.fecha_hora_pago_cuota and not c.cuota_anulada),
             "en_revision": sum(1 for c in cuotas if c.en_revision),
         })
-    return render(request, "panel/suscripciones/lista.html", {"filas": filas})
+    criterios = {
+        "": ("Todas", lambda f: True),
+        "revision": ("Pagos por revisar", lambda f: f["en_revision"] > 0),
+        "pendientes": ("Con cuotas pendientes", lambda f: f["pendientes"] > 0),
+        "gracia": ("En gracia", lambda f: f["pyme"].en_gracia),
+        "cotizacion": ("Pidió cotizar", lambda f: f["pyme"].solicita_cotizacion_plan),
+    }
+    filtro = request.GET.get("filtro", "")
+    if filtro not in criterios:
+        filtro = ""
+    filtros = [{"valor": clave, "etiqueta": etiqueta, "n": sum(1 for f in todas if prueba(f))} for clave, (etiqueta, prueba) in criterios.items()]
+    filas = [f for f in todas if criterios[filtro][1](f)]
+    return render(request, "panel/suscripciones/lista.html", {"filas": filas, "filtros": filtros, "filtro": filtro, "q": texto})
 
 
 @solo_administradora

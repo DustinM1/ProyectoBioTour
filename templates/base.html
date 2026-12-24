@@ -4,17 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block titulo %}BioTour{% endblock %} · BioTour</title>
-<meta name="description" content="Alojamientos y actividades de la Provincia del Biobío, verificados en persona por BioTour.">
+<meta name="description" content="Alojamientos y actividades de la Provincia del Biobío, de emprendedores que BioTour visita en persona.">
 <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
 <script>
 (function(){var r=document.documentElement,t=null,g=null;try{t=localStorage.getItem('biotour_tema');g=localStorage.getItem('biotour_letra_grande')}catch(e){}
-if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','dark');r.setAttribute('data-combo','oscuro')}if(g==='si')r.classList.add('letra-grande')})();
+if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','dark');r.setAttribute('data-combo','oscuro')}if(g==='si')g='1';if(g==='1'||g==='2')r.setAttribute('data-letra',g)})();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Lora:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="{% static 'css/diseno.css' %}">
 <link rel="stylesheet" href="{% static 'css/ajustes.css' %}">
+<link rel="stylesheet" href="{% static 'css/tema.css' %}">
 {% block estilos %}{% endblock %}
 </head>
 <body>
@@ -32,8 +30,7 @@ if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','d
       <a href="{% url 'portal:inicio' %}#s-com">Comunas</a>
     </nav>
     <div class="barra-der">
-      <button type="button" class="barra-btn" data-letra-btn aria-pressed="false"><span class="t">Letra más grande</span></button>
-      <button type="button" class="barra-btn" data-tema-btn aria-pressed="false"><span class="t">Modo oscuro</span></button>
+      {% include "includes/controles_vista.html" %}
       {% if user.is_authenticated %}
       <details class="cuenta">
         <summary><span data-i="user"></span>{{ user.nombre_para_mostrar }}{% if avisos_sin_leer %} <span class="cnt" aria-label="{{ avisos_sin_leer }} avisos sin leer">{{ avisos_sin_leer }}</span>{% endif %}</summary>
@@ -42,15 +39,14 @@ if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','d
         </div>
       </details>
       {% else %}
-      <a class="barra-btn barra-postula" href="{% url 'portal:postula' %}">Postula tu pyme</a>
-      <a class="btn b-solid b-pill barra-ingresar" href="{% url 'cuentas:ingresar' %}">Iniciar sesión</a>
+      <a class="btn b-solid b-pill barra-ingresar" href="{% url 'cuentas:ingresar' %}"><span data-i="user"></span>Iniciar sesión</a>
       {% endif %}
     </div>
   </div></div>
   <div class="mtop">
     <button class="ibtn" type="button" id="openDrawer" aria-label="Abrir menú" data-i="menu"></button>
     <a class="logo" href="{% url 'portal:inicio' %}" aria-label="BioTour, ir al inicio"><span class="m" data-i="mount"></span>BioTour</a>
-    <a class="btn b-line b-pill deskonly" href="{% url 'portal:postula' %}" style="--h:38px">Postula tu pyme</a>
+    {% include "includes/controles_vista.html" %}
     <a class="ibtn" href="{% if user.is_authenticated %}{% url 'cuentas:despues_de_ingresar' %}{% else %}{% url 'cuentas:ingresar' %}{% endif %}" aria-label="{% if user.is_authenticated %}Mi cuenta{% else %}Iniciar sesión{% endif %}" data-i="user"></a>
   </div>
 </header>
@@ -63,8 +59,6 @@ if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','d
   <a href="{% url 'portal:postula' %}"><span data-i="users"></span>Postula tu pyme</a>
   {% if user.is_authenticated %}{% include "includes/menu_cuenta.html" with iconos=True %}
   {% else %}<a href="{% url 'cuentas:ingresar' %}"><span data-i="user"></span>Iniciar sesión</a>{% endif %}
-  <button type="button" class="dr-btn" data-letra-btn aria-pressed="false"><span class="t">Letra más grande</span></button>
-  <button type="button" class="dr-btn" data-tema-btn aria-pressed="false"><span class="t">Modo oscuro</span></button>
 </nav></div>
 {% endwith %}
 
@@ -79,7 +73,7 @@ if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','d
     <div class="sf-g">
       <div class="sf-brand sf-col">
         <a class="logo" href="{% url 'portal:inicio' %}" aria-label="BioTour"><span class="m" data-i="mount"></span>BioTour</a>
-        <p>Promovemos el turismo de la Provincia del Biobío. Cada lugar que publicamos lo visitamos y verificamos en persona.</p>
+        <p>Promovemos el turismo de la Provincia del Biobío. Antes de publicar a un emprendedor, lo visitamos en persona.</p>
       </div>
       <nav class="sf-col exp" aria-label="Explora">
         <h4>Explora</h4>
@@ -92,10 +86,14 @@ if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','d
         {% if whatsapp_ayuda %}<span class="it"><span data-i="share"></span><span>WhatsApp<small><a href="https://wa.me/{{ whatsapp_ayuda }}" target="_blank" rel="noopener" style="color:inherit">Escríbenos</a></small></span></span>{% endif %}
         {% if datos_biotour.correo_biotour %}<span class="it"><span data-i="inbox"></span><span>Correo<small><a href="mailto:{{ datos_biotour.correo_biotour }}" style="color:inherit">{{ datos_biotour.correo_biotour }}</a></small></span></span>{% endif %}
       </div>
-      {% if datos_biotour.redes %}<nav class="sf-col" aria-label="BioTour en internet">
+      {% if datos_biotour.redes %}
+      <div class="sf-col">
         <h4>Síguenos</h4>
-        {% for nombre, url in datos_biotour.redes %}<a href="{{ url }}" target="_blank" rel="noopener">{{ nombre }}</a>{% endfor %}
-      </nav>{% endif %}
+        <div class="sf-soc">
+          {% for nombre, url in datos_biotour.redes %}<a href="{{ url }}" rel="noopener" aria-label="BioTour en {{ nombre }}" title="{{ nombre }}"><span data-i="{% if nombre == 'Instagram' %}ig{% elif nombre == 'Facebook' %}fb{% elif nombre == 'TikTok' %}tt{% elif nombre == 'YouTube' %}yt{% else %}globe{% endif %}"></span></a>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
     </div>
     <div class="sf-bot"><span>© 2026 BioTour</span><span><a href="{% url 'portal:terminos' 'viajeros' %}" style="color:inherit">Términos para viajeros</a> · <a href="{% url 'portal:terminos' 'prestadores' %}" style="color:inherit">Términos para prestadores</a></span><a class="sf-up" href="#main">Volver arriba <span data-i="arrow"></span></a></div>
   </div>
@@ -110,6 +108,7 @@ if(t==='dark'){r.setAttribute('data-theme','dark');r.setAttribute('data-tema','d
 </nav>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 {% endblock %}
+<script src="{% static 'js/comun.js' %}"></script>
 <script src="{% static 'js/biotour.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>

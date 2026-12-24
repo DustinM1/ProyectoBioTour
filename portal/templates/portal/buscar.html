@@ -9,14 +9,14 @@
     {% if filtro.categoria %}<input type="hidden" name="categoria" value="{{ filtro.categoria }}">{% endif %}
     <label class="bq-f"><span>Qué buscas</span><input name="que" type="search" value="{{ filtro.que }}" placeholder="Cabaña, termas, kayak…"></label>
     <label class="bq-f"><span>Dónde</span><select name="comuna"><option value="">Todas las comunas</option>{% for c in comunas %}<option value="{{ c.id_comuna }}" {% if filtro.comuna == c.id_comuna|stringformat:"d" %}selected{% endif %}>{{ c.nombre_comuna }}</option>{% endfor %}</select></label>
-    <label class="bq-f"><span>Llegada</span><input id="bqIn" name="llegada" type="date" value="{{ request.GET.llegada }}" data-llegada="bqOut"></label>
-    <label class="bq-f"><span>Salida</span><input id="bqOut" name="salida" type="date" value="{{ request.GET.salida }}"></label>
+    <label class="bq-f"><span>Llegada</span><input id="bqIn" name="llegada" type="date" value="{{ request.GET.llegada }}" data-llegada="bqOut" data-no-pasado></label>
+    <label class="bq-f"><span>Salida</span><input id="bqOut" name="salida" type="date" value="{{ request.GET.salida }}" data-no-pasado data-despues-de="bqIn"></label>
     <label class="bq-f"><span>Personas</span><select name="personas"><option value="">Cualquiera</option>{% for n in "123456789"|make_list %}<option value="{{ n }}" {% if personas|stringformat:"d" == n %}selected{% endif %}>{{ n }}</option>{% endfor %}<option value="10" {% if personas >= 10 %}selected{% endif %}>10 o más</option></select></label>
     <button class="bq-go" type="submit" aria-label="Buscar"><span data-i="search"></span></button>
   </form>
   <div class="bcats" role="group" aria-label="Categorías">
     <a href="?{{ qs_sin_categoria }}"{% if not filtro.categoria %} aria-current="page"{% endif %}><span data-i="home"></span>Todo</a>
-    {% for c in categorias %}<a href="?categoria={{ c.id_categoria }}{% if qs_sin_categoria %}&{{ qs_sin_categoria }}{% endif %}" {% if filtro.categoria == c.id_categoria|stringformat:'d' %} aria-current="page"{% endif %}><span data-i="{{ c.nombre_categoria|icono_categoria }}"></span>{{ c.nombre_categoria }}</a>{% endfor %}
+    {% for c in categorias %}<a href="?categoria={{ c.id_categoria }}{% if qs_sin_categoria %}&{{ qs_sin_categoria }}{% endif %}" {% if filtro.categoria == c.id_categoria|stringformat:'d' %} aria-current="page"{% endif %}><span data-i="{{ c|icono_categoria }}"></span>{{ c.nombre_categoria }}</a>{% endfor %}
   </div>
   <div class="bhead">
     <div><h1>{% if filtro.tipo == 'alo' %}Alojamientos{% elif filtro.tipo == 'act' %}Actividades{% else %}Lugares{% endif %} en {% if comuna_elegida %}{{ comuna_elegida }}{% else %}toda la provincia{% endif %}</h1>

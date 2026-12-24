@@ -44,10 +44,21 @@
     <div><dt>Puede recibir reservas hoy (requisitos y plan vigente)</dt><dd>{{ emprendedor.puede_recibir_reservas|yesno:"Sí,No" }}</dd></div>
   </dl></div></section>
 
-  <section class="card"><div class="hd"><h2>Datos comerciales</h2></div><div class="bd">
+  <section class="card"><div class="hd"><h2>Datos comerciales</h2></div><div class="bd" style="display:grid;gap:14px">
+    {% if emprendedor.esta_formalizado %}
+    <p class="explica">Completa esto después de revisar a la pyme en el SII y en la visita. Con estos datos el sistema decide si la pyme <b>puede recibir reservas y pagos</b> por BioTour (regla 16).</p>
+    <ul class="requisitos" aria-label="Requisitos para recibir reservas">
+      <li class="{% if emprendedor.estado_revision_tributaria == 'aprobada' %}ok{% endif %}">Revisión en el SII aprobada</li>
+      <li class="{% if emprendedor.categoria_tributaria == 'primera' or emprendedor.categoria_tributaria == 'ambas' %}ok{% endif %}">Tributa en primera categoría</li>
+      <li class="{% if emprendedor.tratamiento_iva == 'afecto' %}ok{% endif %}">Afecta a IVA</li>
+      <li class="{% if emprendedor.estado_permisos == 'validado' or emprendedor.estado_permisos == 'no_requerido' %}ok{% endif %}">Permisos validados o no requeridos</li>
+    </ul>
+    {% else %}
+    <p class="explica">Esta pyme <b>no está formalizada</b> (no tiene inicio de actividades), por eso no puede recibir reservas ni pagos por BioTour. Aquí solo decides si su lugar se puede mostrar como publicidad y revisas sus permisos.</p>
+    {% endif %}
     <form method="post" action="{% url 'panel:datos_comerciales' emprendedor.pk %}" class="form">{% csrf_token %}
       {% include "includes/formulario_panel.html" with formulario=formulario_comercial %}
-      <div><button type="submit" class="btn sec">Guardar datos comerciales</button></div>
+      <div><button type="submit" class="btn pri">Guardar datos comerciales</button></div>
     </form>
   </div></section>
 

@@ -97,7 +97,12 @@ ICONOS_CATEGORIA = {
 
 
 @register.filter
-def icono_categoria(nombre):
+def icono_categoria(categoria):
+    """Acepta la categoría o su nombre. Usa el símbolo elegido en el panel y, si no hay, lo deduce del nombre."""
+    icono = getattr(categoria, "icono_categoria", "")
+    if icono:
+        return icono
+    nombre = getattr(categoria, "nombre_categoria", categoria)
     for palabra in str(nombre).lower().replace(',', ' ').split():
         if palabra in ICONOS_CATEGORIA:
             return ICONOS_CATEGORIA[palabra]
@@ -191,3 +196,15 @@ def evaluaciones_por_revisar():
 def solicitudes_pendientes():
     from gestion.models import SolicitudReincorporacion
     return SolicitudReincorporacion.objects.filter(estado_solicitud='pendiente').count()
+
+
+@register.filter
+def svg_icono(clave):
+    """Dibuja un símbolo de catalogos/iconos.py como SVG en línea."""
+    from django.utils.html import format_html
+    from django.utils.safestring import mark_safe
+    from catalogos.iconos import ICONOS
+    trazo = ICONOS.get(str(clave), ("", ""))[1]
+    return format_html(
+        '<svg class="ico-cat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{}</svg>', mark_safe(trazo))

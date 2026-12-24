@@ -56,7 +56,7 @@ class PruebasPanelSinDjango(TestCase):
         self.client.post(reverse('panel:contenido_crear', args=['cupones']), {
             'codigo_cupon': 'verano27', 'tipo_descuento': 'porcentaje', 'valor_descuento': 10,
             'alcance_cupon': 'todas_las_cabanas_de_un_emprendedor', 'emprendedor': Emprendedor.objects.filter(estado_postulacion='aprobada').first().pk,
-            'fecha_hora_inicio_cupon': '2026-12-01T00:00', 'cupon_activo': 'on',
+            'fecha_hora_inicio_cupon': timezone.localtime().strftime('%Y-%m-%dT%H:%M'), 'cupon_activo': 'on',
         })
         cupon = Cupon.objects.get(codigo_cupon='VERANO27')
         self.assertEqual(cupon.administradora, self.admin)
@@ -64,7 +64,7 @@ class PruebasPanelSinDjango(TestCase):
     def test_cupon_porcentaje_mayor_que_100(self):
         r = self.client.post(reverse('panel:contenido_crear', args=['cupones']), {
             'codigo_cupon': 'MAL', 'tipo_descuento': 'porcentaje', 'valor_descuento': 150,
-            'alcance_cupon': 'todas_las_cabanas_de_biotour', 'fecha_hora_inicio_cupon': '2026-12-01T00:00',
+            'alcance_cupon': 'todas_las_cabanas_de_biotour', 'fecha_hora_inicio_cupon': timezone.localtime().strftime('%Y-%m-%dT%H:%M'),
         })
         self.assertContains(r, 'Un porcentaje no puede ser mayor que 100')
 
@@ -72,7 +72,7 @@ class PruebasPanelSinDjango(TestCase):
         ahora = timezone.localtime()
         self.client.post(reverse('panel:contenido_crear', args=['campanas']), {
             'nombre_campana': 'Verano en el Biobío', 'tipo_descuento': 'porcentaje', 'valor_descuento': 15,
-            'fecha_hora_inicio_campana': (ahora - datetime.timedelta(days=1)).strftime('%Y-%m-%dT%H:%M'),
+            'fecha_hora_inicio_campana': ahora.strftime('%Y-%m-%dT%H:%M'),
             'fecha_hora_fin_campana': (ahora + datetime.timedelta(days=30)).strftime('%Y-%m-%dT%H:%M'),
             'campana_activa': 'on', 'lugares': [self.lugar.pk],
         })

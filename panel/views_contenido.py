@@ -20,6 +20,7 @@ SECCIONES = {
     "banners": {
         "titulo": "Banners de portada",
         "grupo": "Contenido del portal",
+        "descripcion": "Las fotos grandes del inicio del portal. Si no hay ninguno vigente, la portada se ve con un fondo verde liso, sin foto.",
         "modelo": Banner,
         "formulario": FormularioBanner,
         "columnas": [
@@ -90,7 +91,7 @@ SECCIONES = {
     "categorias": {
         "titulo": "Categorías", "grupo": "Listas de la página", "modelo": Categoria, "formulario": FormularioCategoria,
         "descripcion": "Las de \"¿Qué te gustaría hacer?\" en la portada.",
-        "columnas": [("Categoría", "nombre_categoria"), ("Activa", "categoria_activa")],
+        "columnas": [("Símbolo", "simbolo"), ("Categoría", "nombre_categoria"), ("Activa", "categoria_activa")],
     },
     "tipos": {
         "titulo": "Tipos de servicio", "grupo": "Listas de la página", "modelo": TipoServicio, "formulario": FormularioTipoServicio,
@@ -117,6 +118,9 @@ def _seccion(nombre):
 
 
 def _valor(objeto, atributo):
+    if atributo == "simbolo":
+        from portal.templatetags.biotour import icono_categoria, svg_icono
+        return svg_icono(icono_categoria(objeto))
     if atributo == "total_lugares":
         return objeto.lugares_en_campana.filter(estado_participacion="aceptada").count()
     valor = getattr(objeto, atributo)

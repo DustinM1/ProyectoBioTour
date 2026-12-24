@@ -39,34 +39,48 @@
             {% if lugar.latitud_lugar and lugar.longitud_lugar %}<a class="btn b-line" href="https://www.google.com/maps?q={{ lugar.latitud_lugar|stringformat:'s' }},{{ lugar.longitud_lugar|stringformat:'s' }}" target="_blank" rel="noopener" style="--h:40px"><span data-i="pin"></span>Ver en el mapa</a>{% endif %}
           </div>
         {% else %}
-          <div class="blur" aria-hidden="true">Dirección del lugar · Teléfono del emprendedor</div>
-          <small style="color:var(--muted)">La dirección, el teléfono y el mapa se ven al ingresar con tu cuenta. <a class="lnk" href="{% url 'cuentas:ingresar' %}?next={{ request.path|urlencode }}">Ingresar</a></small>
+          <div class="contacto-cerrado">
+            <span class="cc-ic" data-i="lock"></span>
+            <div><b>Para ver la dirección, el teléfono y el mapa, ingresa con tu cuenta.</b>
+              <span>Es gratis y así cuidamos los datos de cada emprendedor.</span></div>
+            <div class="fila-btn"><a class="btn b-solid b-pill" href="{% url 'cuentas:ingresar' %}?next={{ request.path|urlencode }}" style="--h:42px">Ingresar</a><a class="btn b-line b-pill" href="{% url 'cuentas:registro_viajero' %}" style="--h:42px">Crear cuenta</a></div>
+          </div>
         {% endif %}
       </div>
 
       <section class="f-sec" id="mods" aria-labelledby="modsT">
-        <h2 id="modsT">Elige qué reservar</h2>
+        <h2 id="modsT">{% if lugar.reservas_habilitadas %}Elige qué reservar{% else %}Lo que ofrece este lugar{% endif %}</h2>
         {% if lugar.reservas_habilitadas %}
-        <p class="sub">Cada opción tiene su precio y capacidad. Las administra el emprendedor desde su panel.</p>
-        <div class="mod-l" id="modL" role="radiogroup" aria-labelledby="modsT">
+        <p class="sub">Toca la opción que quieres. Abajo verás su precio y luego el botón Reservar.</p>
+        <div class="opc-l" id="modL" role="radiogroup" aria-labelledby="modsT">
           {% for unidad, servicios in unidades %}
-          <label class="mod"><input type="radio" name="mod" value="u{{ unidad.pk }}" {% if forloop.first %}checked{% endif %} data-precio="{{ unidad.precio_base_pesos|pesos }}" data-unidad="noche" data-nombre="{{ unidad.nombre_unidad }}" data-url="{% url 'reservas:nueva_unidad' unidad.pk %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}"><span class="ok-i" aria-hidden="true"></span>
-            {% with f=unidad.fotos.all|first %}<span class="mph{% if f %} con-foto{% endif %}" aria-hidden="true">{% if f %}<i class="foto" style="background-image:url('{{ f.archivo_foto.url }}')"></i>{% endif %}<span>{{ unidad.tipo_servicio }}</span></span>{% endwith %}
-            <b>{{ unidad.nombre_unidad }}</b><span class="pr">{{ unidad.precio_base_pesos|pesos }} <small>por noche</small></span>
-            <span class="car"><span>{{ unidad.tipo_servicio }}</span><span>Hasta {{ unidad.capacidad_personas }} personas</span><span>Llegada {{ unidad.hora_ingreso|time:"H:i" }}</span><span>Salida {{ unidad.hora_salida|time:"H:i" }}</span></span></label>
+          <label class="opc"><input type="radio" name="mod" value="u{{ unidad.pk }}" {% if forloop.first %}checked{% endif %} data-precio="{{ unidad.precio_base_pesos|pesos }}" data-unidad="por noche" data-nombre="{{ unidad.nombre_unidad }}" data-url="{% url 'reservas:nueva_unidad' unidad.pk %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}">
+            {% with f=unidad.fotos.all|first %}<span class="opc-foto{% if f %} con-foto{% endif %}" aria-hidden="true">{% if f %}<i class="foto" style="background-image:url('{{ f.archivo_foto.url }}')"></i>{% else %}<span data-i="bed"></span>{% endif %}</span>{% endwith %}
+            <span class="opc-bd">
+              <span class="opc-tipo">{{ unidad.tipo_servicio }}</span>
+              <b class="opc-nom">{{ unidad.nombre_unidad }}</b>
+              <span class="opc-datos"><span><span data-i="users"></span>Hasta {{ unidad.capacidad_personas }} personas</span><span><span data-i="cal"></span>Llegada {{ unidad.hora_ingreso|time:"H:i" }} · Salida {{ unidad.hora_salida|time:"H:i" }}</span></span>
+            </span>
+            <span class="opc-precio"><b>{{ unidad.precio_base_pesos|pesos }}</b><small>por noche</small><span class="opc-sel"><span class="no">Elegir</span><span class="si"><span data-i="check"></span>Elegida</span></span></span>
+          </label>
           {% endfor %}
           {% for actividad, servicios in actividades %}
-          <label class="mod"><input type="radio" name="mod" value="a{{ actividad.pk }}" {% if forloop.first and not unidades %}checked{% endif %} data-precio="{{ actividad.precio_base_pesos|pesos }}" data-unidad="{% if actividad.tipo_ocupacion == 'por_cupos' %}por persona{% else %}por grupo{% endif %}" data-nombre="{{ actividad.nombre_servicio_recreativo }}" data-url="{% url 'reservas:nueva_actividad' actividad.pk %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}"><span class="ok-i" aria-hidden="true"></span>
-            {% with f=actividad.fotos.all|first %}<span class="mph{% if f %} con-foto{% endif %}" aria-hidden="true">{% if f %}<i class="foto" style="background-image:url('{{ f.archivo_foto.url }}')"></i>{% endif %}<span>{{ actividad.tipo_servicio }}</span></span>{% endwith %}
-            <b>{{ actividad.nombre_servicio_recreativo }}</b><span class="pr">{{ actividad.precio_base_pesos|pesos }} <small>{% if actividad.tipo_ocupacion == 'por_cupos' %}por persona{% else %}por grupo{% endif %}</small></span>
-            <span class="car"><span>{{ actividad.tipo_servicio }}</span><span>Dura {{ actividad.duracion_minutos|horas_y_minutos }}</span><span>Hasta {{ actividad.capacidad_personas }} personas</span><span>De {{ actividad.hora_inicio_operacion|time:"H:i" }} a {{ actividad.hora_fin_operacion|time:"H:i" }}</span></span></label>
+          <label class="opc"><input type="radio" name="mod" value="a{{ actividad.pk }}" {% if forloop.first and not unidades %}checked{% endif %} data-precio="{{ actividad.precio_base_pesos|pesos }}" data-unidad="{% if actividad.tipo_ocupacion == 'por_cupos' %}por persona{% else %}por grupo{% endif %}" data-nombre="{{ actividad.nombre_servicio_recreativo }}" data-url="{% url 'reservas:nueva_actividad' actividad.pk %}{% if qs_reserva %}?{{ qs_reserva }}{% endif %}">
+            {% with f=actividad.fotos.all|first %}<span class="opc-foto{% if f %} con-foto{% endif %}" aria-hidden="true">{% if f %}<i class="foto" style="background-image:url('{{ f.archivo_foto.url }}')"></i>{% else %}<span data-i="hike"></span>{% endif %}</span>{% endwith %}
+            <span class="opc-bd">
+              <span class="opc-tipo">{{ actividad.tipo_servicio }}</span>
+              <b class="opc-nom">{{ actividad.nombre_servicio_recreativo }}</b>
+              <span class="opc-datos"><span><span data-i="users"></span>Hasta {{ actividad.capacidad_personas }} personas</span><span><span data-i="cal"></span>Dura {{ actividad.duracion_minutos|horas_y_minutos }} · De {{ actividad.hora_inicio_operacion|time:"H:i" }} a {{ actividad.hora_fin_operacion|time:"H:i" }}</span></span>
+            </span>
+            <span class="opc-precio"><b>{{ actividad.precio_base_pesos|pesos }}</b><small>{% if actividad.tipo_ocupacion == 'por_cupos' %}por persona{% else %}por grupo{% endif %}</small><span class="opc-sel"><span class="no">Elegir</span><span class="si"><span data-i="check"></span>Elegida</span></span></span>
+          </label>
           {% endfor %}
         </div>
         {% else %}
         <div class="msg warn">Solo publicidad · Contacto directo. Este lugar no recibe reservas por BioTour: contáctalo por teléfono o WhatsApp.</div>
-        <div class="mod-l">
-          {% for unidad, servicios in unidades %}<div class="mod"><b>{{ unidad.nombre_unidad }}</b><span class="pr">{{ unidad.precio_base_pesos|pesos }} <small>por noche</small></span><span class="car"><span>Hasta {{ unidad.capacidad_personas }} personas</span></span></div>{% endfor %}
-          {% for actividad, servicios in actividades %}<div class="mod"><b>{{ actividad.nombre_servicio_recreativo }}</b><span class="pr">{{ actividad.precio_base_pesos|pesos }}</span><span class="car"><span>Dura {{ actividad.duracion_minutos|horas_y_minutos }}</span></span></div>{% endfor %}
+        <div class="opc-l">
+          {% for unidad, servicios in unidades %}<div class="opc solo"><span class="opc-foto" aria-hidden="true"><span data-i="bed"></span></span><span class="opc-bd"><span class="opc-tipo">{{ unidad.tipo_servicio }}</span><b class="opc-nom">{{ unidad.nombre_unidad }}</b><span class="opc-datos"><span><span data-i="users"></span>Hasta {{ unidad.capacidad_personas }} personas</span></span></span><span class="opc-precio"><b>{{ unidad.precio_base_pesos|pesos }}</b><small>por noche</small></span></div>{% endfor %}
+          {% for actividad, servicios in actividades %}<div class="opc solo"><span class="opc-foto" aria-hidden="true"><span data-i="hike"></span></span><span class="opc-bd"><span class="opc-tipo">{{ actividad.tipo_servicio }}</span><b class="opc-nom">{{ actividad.nombre_servicio_recreativo }}</b><span class="opc-datos"><span><span data-i="cal"></span>Dura {{ actividad.duracion_minutos|horas_y_minutos }}</span></span></span><span class="opc-precio"><b>{{ actividad.precio_base_pesos|pesos }}</b><small>{% if actividad.tipo_ocupacion == 'por_cupos' %}por persona{% else %}por grupo{% endif %}</small></span></div>{% endfor %}
         </div>
         {% endif %}
       </section>
@@ -115,8 +129,12 @@
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><strong style="font-family:var(--f-display);font-size:22px"><span id="fPrice"></span> <small style="font-size:13px;color:var(--muted);font-family:var(--f-body)" id="fUnidad"></small></strong></div>
       <div style="font-size:14px;color:var(--muted)" id="fMod"></div>
       {% if lugar.politica_cancelacion %}<small style="color:var(--muted)">Cancelación {{ lugar.politica_cancelacion.nombre_politica|lower }} · <a href="#pol" class="lnk">ver condiciones</a></small>{% endif %}
-      <a class="btn b-solid pbtn" id="toStep2" href="#mods" style="width:100%;margin-top:4px">Reservar</a>
-      <p class="team-note">{% if qs_reserva %}Llevamos las fechas que buscaste al paso siguiente.{% else %}Eliges las fechas y las personas en el paso siguiente.{% endif %}</p>
+      {% if user.is_authenticated and not user.es_viajero %}
+      <p class="aviso-rol"><span data-i="info"></span><span>Las reservas las hacen los viajeros. Para probar una reserva, ingresa con una cuenta de viajero.</span></p>
+      {% else %}
+      <a class="btn b-solid pbtn" id="toStep2" href="{% if unidades %}{% url 'reservas:nueva_unidad' unidades.0.0.pk %}{% else %}{% url 'reservas:nueva_actividad' actividades.0.0.pk %}{% endif %}" style="width:100%;margin-top:4px">Reservar</a>
+      <p class="team-note">{% if not user.is_authenticated %}Te pediremos ingresar con tu cuenta. {% endif %}{% if qs_reserva %}Llevamos las fechas que buscaste al paso siguiente.{% else %}Eliges las fechas y las personas en el paso siguiente.{% endif %}</p>
+      {% endif %}
       {% else %}
       <b style="font-family:var(--f-display);font-size:18px">Contacto directo</b>
       <p style="margin:0;color:var(--muted)">Este lugar no recibe reservas por BioTour. Usa los datos de contacto de la ficha.</p>

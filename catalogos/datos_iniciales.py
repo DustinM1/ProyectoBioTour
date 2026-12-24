@@ -101,8 +101,13 @@ def cargar(obtener_modelo):
         TipoServicio.objects.get_or_create(nombre_tipo_servicio=nombre, defaults={"grupo_tipo_servicio": grupo})
     for nombre in COMODIDADES:
         Comodidad.objects.get_or_create(nombre_comodidad=nombre)
+    con_icono = any(campo.name == "icono_categoria" for campo in Categoria._meta.get_fields())
     for nombre in CATEGORIAS:
-        Categoria.objects.get_or_create(nombre_categoria=nombre)
+        categoria, _ = Categoria.objects.get_or_create(nombre_categoria=nombre)
+        if con_icono and not categoria.icono_categoria:
+            from portal.templatetags.biotour import icono_categoria
+            categoria.icono_categoria = icono_categoria(nombre)
+            categoria.save(update_fields=["icono_categoria"])
     for plan in PLANES:
         datos = dict(plan)
         PlanSuscripcion.objects.get_or_create(codigo_plan=datos.pop("codigo_plan"), defaults=datos)

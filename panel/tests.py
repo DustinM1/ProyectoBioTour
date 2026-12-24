@@ -136,8 +136,8 @@ class PruebasPanelContenidoYCuentas(TestCase):
                 "nombre_campana": "Prueba",
                 "tipo_descuento": "porcentaje",
                 "valor_descuento": 10,
-                "fecha_hora_inicio_campana": "2026-12-20T10:00",
-                "fecha_hora_fin_campana": "2026-12-19T10:00",
+                "fecha_hora_inicio_campana": (timezone.localtime() + timezone.timedelta(days=5)).strftime("%Y-%m-%dT%H:%M"),
+                "fecha_hora_fin_campana": (timezone.localtime() + timezone.timedelta(days=4)).strftime("%Y-%m-%dT%H:%M"),
                 "campana_activa": "on",
             },
         )
@@ -154,7 +154,7 @@ class PruebasPanelContenidoYCuentas(TestCase):
                 "publico_de_terminos": "viajeros",
                 "numero_version": "1.0",
                 "archivo_pdf_terminos": pdf(),
-                "fecha_hora_vigencia_terminos": "2026-12-01T00:00",
+                "fecha_hora_vigencia_terminos": timezone.localtime().strftime("%Y-%m-%dT%H:%M"),
                 "pedir_nueva_aceptacion": "on",
             },
         )
@@ -232,3 +232,21 @@ class PruebasPanelPlanes(TestCase):
         )
         respuesta = self.client.get(reverse("panel:videos"))
         self.assertContains(respuesta, "Ninguna. Todas tienen sus videos del mes.")
+
+
+class PruebaVisitasProximas(TestCase):
+    """A-02: el resumen muestra las visitas agendadas para hoy y mañana."""
+
+    def test_visita_de_manana_aparece_en_para_hacer_hoy(self):
+        from datetime import timedelta
+        from django.core.management import call_command
+        from django.utils import timezone
+        from cuentas.models import Emprendedor, Usuario
+        call_command('cargar_datos_ejemplo', verbosity=0)
+        pyme = Emprendedor.objects.get(estado_postulacion='visita_agendada')
+        pyme.fecha_hora_visita = timezone.localtime().replace(hour=10, minute=30) + timedelta(days=1)
+        pyme.save(update_fields=['fecha_hora_visita'])
+        self.client.force_login(Usuario.objects.get(correo_usuario='administradora@ejemplo.cl'))
+        respuesta = self.client.get('/panel/')
+        self.assertContains(respuesta, f'Visita mañana a {pyme.nombre_emprendimiento}')
+        self.assertContains(respuesta, '10:30')

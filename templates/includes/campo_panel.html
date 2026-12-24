@@ -1,6 +1,8 @@
 {% load biotour %}{% with tipo=campo|tipo_campo %}{% if tipo == "oculto" %}{{ campo }}{% else %}
 <div class="f{% if campo.errors %} err{% endif %}">
   {% if tipo == "casilla" %}<label class="chk" for="{{ campo.id_for_label }}">{{ campo }}<span>{{ campo.label }}</span></label>
+  {% elif campo.name == "icono_categoria" %}<span class="lb">{{ campo.label }}</span>
+    <div class="iconos-g" role="radiogroup" aria-label="{{ campo.label }}">{% for o in campo %}<label class="icono-op" title="{{ o.choice_label }}">{{ o.tag }}{{ o.data.value|svg_icono }}<span>{{ o.choice_label }}</span></label>{% endfor %}</div>
   {% elif tipo == "radios" or tipo == "casillas" %}<span class="lb">{{ campo.label }}{% if campo.field.required %} <span class="obl">(obligatorio)</span>{% endif %}</span>
     <div class="chks">{% for o in campo %}<label class="chk">{{ o.tag }}<span>{{ o.choice_label }}</span></label>{% endfor %}</div>
   {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} <span class="obl">(obligatorio)</span>{% endif %}</label>{{ campo }}{% endif %}

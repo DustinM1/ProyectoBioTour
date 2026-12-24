@@ -4,6 +4,18 @@
 {% block ruta %}Pymes › Suscripciones de las pymes{% endblock %}
 {% block contenido %}
 <div class="ph"><div class="t"><h1>Suscripciones de las pymes</h1><p>La cotización de BioTour a tu Medida se guarda en los datos comerciales de cada pyme.</p></div></div>
+<form method="get" class="filtros">
+  <div class="chips-f" role="group" aria-label="Filtrar suscripciones">
+    {% for f in filtros %}<a class="chip-f{% if f.valor == filtro %} on{% endif %}" href="?{% if f.valor %}filtro={{ f.valor }}{% endif %}{% if q %}{% if f.valor %}&{% endif %}q={{ q|urlencode }}{% endif %}" {% if f.valor == filtro %}aria-current="true"{% endif %}>{{ f.etiqueta }} <b>{{ f.n }}</b></a>{% endfor %}
+  </div>
+  <div class="busca-f">
+    {% if filtro %}<input type="hidden" name="filtro" value="{{ filtro }}">{% endif %}
+    <label class="search"><svg class="ico"><use href="#i-search"/></svg><span class="sr">Buscar</span><input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre de la pyme"></label>
+    <button type="submit" class="btn pri">Buscar</button>
+    {% if q or filtro %}<a class="btn sec" href="?">Quitar filtros</a>{% endif %}
+    <span class="count">{{ filas|length }} de {{ filtros.0.n }}</span>
+  </div>
+</form>
 <div class="tw"><table class="t">
   <thead><tr><th>Pyme</th><th>Plan de hoy</th><th>Pagado hasta</th><th>Gracia</th><th>Descenso programado</th><th class="num">Cuotas pendientes</th><th class="num">En revisión</th><th>Cotización</th><th class="go"><span class="sr">Abrir</span></th></tr></thead>
   <tbody>
